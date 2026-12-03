@@ -661,7 +661,7 @@ footer.doc-foot {
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-03</b></span>
-          <span class="chip">status <b>0.53.0 · vivo</b></span>
+          <span class="chip">status <b>0.54.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -698,6 +698,20 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>0.54.0 · Simplificação do kit, fatia 2: classificação das regras do <code>AGENTS.md</code> (cartão 313)</h3>
+        <p><strong>Status:</strong> concluído.</p>
+        <p><strong>Resumo:</strong> o <code>AGENTS.md</code> fica só com o inegociável e cai de 26.020 para 8.216 bytes; o detalhe que se consulta
+          foi para a skill, o comando ou o ADR dono, com 8 migrações feitas antes do corte. O ADR-015 registra a classe de cada regra e como a lista
+          muda (só por decisão do dono, no ADR e no <code>CHANGELOG.md</code>). A limpeza de worktree passa a ser automática para mesclados e defasados
+          (ADR-014); versionar o harness dir passa a ser decisão do time; o <code>/dh:setup</code> pode acrescentar a linha <code>Riscos do projeto:</code>
+          com o sim do dono.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.54.0; <code>docs/adr/ADR-014-limpeza-de-worktree.md</code>;
+          <code>docs/adr/ADR-015-classificacao-das-regras.md</code>; ADR-001; ADR-007; ADR-008; <code>.agents/coordinator.md</code>; <code>.commands/build.md</code>;
+          <code>.commands/setup.md</code>; <code>.skills/project-onboarding/SKILL.md</code>.</p>
+        <p><strong>Testado?</strong> <code>go test ./...</code>, <code>dh build</code> e <code>dh validate</code>; prova de clone limpo dos binários (a versão muda).</p>
+      </div>
 
       <div class="card">
         <h3>0.53.0 · Skill <code>go-way</code>: as premissas de Go do dono (cartão 353)</h3>
@@ -2017,7 +2031,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.53.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.54.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.54.0 — 2026-12-03
+
+- **Simplificação do kit, fatia 2: classificação das regras do `AGENTS.md` (cartão 313)**. O `AGENTS.md` fica só com o inegociável, e o que se consulta quando precisa fica na skill, no comando ou no ADR dono. Nenhuma regra se perde: cada trecho que saiu existe no destino. Muda a versão (e por isso o binário).
+  - **Migrações antes do corte (8)**: a trava do `FACTS.md` e o resíduo de `EPOCHAL.md` e `RISKS.md` em `context-handoff`; mod antes de hook de comando em `harness-authoring`; os 5 binários e o pprof no ADR-001; um `<home>` por ambiente, nunca compartilhado entre WSL e Windows, no ADR-007; o critério de `dh review run` em `external-clis`; a qualificação da CLI planejadora em `.commands/plan-loop.md`; seções do dono e Excalidraw em `doc-template-html`, e PR da feature, lote, `pdocs` e roadmap no `docs-guide`; o ticket de fonte do kit em `implementation-planning` e `harness-maintainer`.
+  - **`AGENTS.md` enxuto**: de 26.020 para 8.216 bytes, com os seis literais que os testes fixam e sem "única exceção". Regras mistas ficam com o núcleo e um ponteiro; R12 (licença), R16 (extensão VS Code) e R31 (deriva) saem sem ponteiro. Duas regras novas: consultar `RISKS.md` e `FACTS.md` antes de planejar, decidir arquitetura, corrigir área sensível ou escolher entre regras, com o caminho por `dh harness-path --json`; e a classe das regras, que só muda por decisão do dono, registrada no ADR e no CHANGELOG.
+  - **ADR-015, classificação das regras**: o estado inicial das 35 regras e das 2 novas, os critérios para subir ou descer de classe e o registro de mudanças.
+  - **Limpeza de worktree automática (ADR-014, substitui o ADR-008 D6 na remoção)**: worktree é efêmero e nunca é versionado; no fim do fluxo, o Coordenador remove sem perguntar o mesclado e descarta o defasado (sem PR aberto e sem commit há mais de 7 dias, ou PR fechada sem merge), depois de gravar branch e sha no `MEMORY.md`; alteração não commitada nunca sai, e nunca `--force`. `coordinator.md`, `.commands/build.md`, `.commands/auto.md`, `.commands/resume.md` (a retomada não varre) e o tutorial mudam junto.
+  - **Versionamento do harness dir**: "versionar o harness dir é decisão do time; o kit não exige" no `AGENTS.md`, em `.commands/setup.md`, em `project-onboarding` e no tutorial.
+  - **Linha `Riscos do projeto:`**: o `/dh:setup` a acrescenta ao arquivo de instruções do projeto com o mesmo sim da linha `Fatos do sistema:`, sem segunda pergunta e sem `@import`.
+- Sem comando, agente ou skill novo. Comandos: 20 + 1. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.53.0 — 2026-12-03
 
 - **Skill nova `go-way`: as premissas de Go do dono (cartão 353)**. As duas skills de Go do dono (`go-way` e `go-screaming-architecture`) viram uma skill só do kit, no estilo dele, sem a repetição entre elas, aberta sob demanda quando o projeto é Go. Muda a versão (e por isso o binário).
