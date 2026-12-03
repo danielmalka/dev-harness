@@ -120,8 +120,8 @@ body {
   top: 0;
   z-index: 8;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-wrap: nowrap;
+  align-items: baseline;
   gap: 6px 20px;
   background: var(--bg2);
   padding: 14px 24px;
@@ -519,7 +519,7 @@ pre code {
 
 @media (max-width: 860px) {
   .sheet { padding: 0 16px 90px; }
-  .sumario { padding: 10px 16px; gap: 4px 16px; margin-bottom: 24px; }
+  .sumario { flex-wrap: wrap; align-items: flex-start; padding: 10px 16px; gap: 4px 16px; margin-bottom: 24px; }
   .sum-titulo { font-size: 12px; }
   .sum-links { order: 2; flex: 1 1 100%; gap: 4px 14px; }
   .sumario a { font-size: 13.5px; }

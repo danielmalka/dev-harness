@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.55.0 — 2026-12-03
+
+- **Visual 2a nos documentos HTML do kit (cartão 313)**. A direção aprovada pelo dono vira o padrão da skill `doc-template-html` e das páginas de `docs/`. Muda a versão (e por isso o binário).
+  - **Casca**: serifada Newsreader sobre papel, âmbar como único sinal, tema escuro por padrão e troca para claro guardada em `localStorage` (`dh-doc-tema`); menu fixo no topo com scrollspy e o botão de tema na mesma linha no desktop; conteúdo em largura total, com recuo lateral apenas, e tabelas, código e Mermaid acompanhando.
+  - **Docs convertidos**: `docs/tutorial.html`, `docs/roadmap.html`, `docs/plano-produto.html`, `docs/inicio-rapido.html` e `docs/tutoriais/templates.html`, sem perder conteúdo, âncoras nem URLs. O `stamp.sh` emite a mesma casca e o `--sync` reembute CSS/JS nos exemplos.
+  - **Mermaid**: a tag do CDN fica só com a biblioteca (origem, versão exata e SRI); o `shell.js` inicializa e redesenha o diagrama no tema atual, sem variáveis de tema duplicadas nos HTML.
+  - **Prova**: `r17_rules_test.go`, `doc_counts`, `roadmap_check` e a suíte seguem verdes; contraste AA nos dois temas e sem rolagem horizontal a 390 px. Nenhum literal de teste mudou; só a checagem do `stamp.sh` passou de `--void:` para `--bg:`.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.54.0 — 2026-12-03
 
 - **Simplificação do kit, fatia 2: classificação das regras do `AGENTS.md` (cartão 313)**. O `AGENTS.md` fica só com o inegociável, e o que se consulta quando precisa fica na skill, no comando ou no ADR dono. Nenhuma regra se perde: cada trecho que saiu existe no destino. Muda a versão (e por isso o binário).

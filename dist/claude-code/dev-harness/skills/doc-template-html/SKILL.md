@@ -9,7 +9,7 @@ metadata:
 
 # Template de documento HTML (Harness)
 
-Documento interno de trabalho: um único arquivo `.html` autônomo, paleta papel-tinta, aberto no navegador. Não é página de site.
+Documento interno de trabalho: um único arquivo `.html` autônomo, editorial serifado em papel-tinta com âmbar, aberto no navegador. Não é página de site.
 
 ## Quando usar
 
@@ -45,18 +45,21 @@ Leia `types.md` antes de preencher. O HTML gerado não aponta para a pasta da sk
 
 ## Kit visual (não "corrigir")
 
-Papel de tinta sobre carvão frio. O neon é um sinal em números, tags, marca, cards `.card.in` e progresso. Todo o resto continua papel, areia ou carvão.
+Editorial serifado sobre papel. O âmbar é o único sinal: números de seção, links, foco, banner e a borda do progresso. Todo o resto continua papel, tinta ou carvão.
 
-- vazios `#0C0D10` / `#131418` / `#1A1C22`
-- texto `#F1EFE8` · atenuado `#9A978E`
-- neon primário `#3DFF9A`
-- destaque areia `#E2D2A8` (links, banner, callout do operador)
+- vazios `#141311` / `#1B1A17` / `#23221E` (tema escuro, o padrão)
+- tema claro: `#FAF7F0` / `#F1ECDF` / `#E6DFCD`, tinta `#201C15`
+- texto `#EDE8DE` · atenuado `#A29A8B` (escuro); `#201C15` · `#635C4E` (claro)
+- âmbar `#E3AA52` (escuro) / `#8A5A12` (claro)
+- verdes e vermelhos só em `.card.in` / `.card.out` e `.callout.stop`
 
-Tipografia: Outfit + Plus Jakarta Sans + JetBrains Mono. Não lave a página de verde. Não traga de volta o roxo nem o ciano.
+Tipografia: Newsreader (leitura) + JetBrains Mono (números, código, metadados). Sem Outfit, Plus Jakarta Sans, Inter ou emoji.
 
-Um arquivo. Sem React, Tailwind, emoji, CDN de ícones nem imagem remota.
+O documento abre em tema escuro; o botão `#tema` troca para claro e guarda a escolha em `localStorage` (chave `dh-doc-tema`). O menu do topo é fixo e o link da seção visível fica marcado (scrollspy). O conteúdo usa a largura toda, com recuo lateral apenas: não volte a impor `max-width` em `p`, `.lead` ou listas. Contraste AA nos dois temas e sem rolagem horizontal a 390 px.
 
-Diagramas: fonte Mermaid em `<pre class="mermaid">`, renderizada pelo CDN do Mermaid depois do script da casca. Duas exceções de CDN, Mermaid (origem e versão exata fixadas em `stamp.sh`) e Google Fonts; todo o resto embutido. Nunca embuta SVG pré-renderizado. Diagramas Excalidraw ficam num arquivo `.excalidraw` separado, só com link (origem: regra movida do `AGENTS.md`, cartão 313, 2026-12-03, decisão do dono).
+Um arquivo. Sem React, Tailwind, CDN de ícones nem imagem remota.
+
+Diagramas: fonte Mermaid em `<pre class="mermaid">`, renderizada pelo CDN do Mermaid; o `shell.js` inicializa e redesenha o diagrama quando o tema troca. Duas exceções de CDN, Mermaid (origem, versão exata e SRI fixados em `stamp.sh`) e Google Fonts; todo o resto embutido. Nunca embuta SVG pré-renderizado. Diagramas Excalidraw ficam num arquivo `.excalidraw` separado, só com link (origem: regra movida do `AGENTS.md`, cartão 313, 2026-12-03, decisão do dono).
 
 ## Fluxo
 
@@ -81,23 +84,24 @@ O carimbo emite esta ordem. Não reordene.
 
 ```html
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
   meta charset + viewport
   title: "Harness · {título} (não publicar)"
-  Google Fonts: JetBrains Mono 400;500 · Outfit 500;600;700;800 · Plus Jakarta Sans 400;500;600;700
+  Google Fonts: Newsreader 400;500;600 + itálico 400 · JetBrains Mono 400;500
   <style> /* assets/shell.css inteiro */ </style>
 </head>
 <body>
   progress + skip-link
-  aside.side: marca Harness. · doc interno · chip de tipo · nav 01…
-  wrap#conteudo: banner, hero, h2s do tipo, footer.doc-foot
+  .sheet
+    nav.sumario: "Sumário" + .sum-links (um <a> por h2[id]) + botão #tema
+    main.wrap#conteudo: banner, hero, h2s do tipo, footer.doc-foot
   <script> /* assets/shell.js inteiro */ </script>
 </body>
 </html>
 ```
 
-Nav: um `<a href="#id"><b>01</b>Rótulo</a>` por `h2[id]`. Números de dois dígitos. Marca: SVG `.mark` (círculo neon→areia) + `Harness<span>.</span>`.
+Nav: dentro de `.sum-links`, um `<a href="#id"><b>01</b>Rótulo</a>` por `h2[id]`. Números de dois dígitos; no celular os números somem e o menu quebra. A marca textual saiu: o topo começa em "Sumário".
 
 Chips do hero, nesta ordem quando presentes: data, status, dono, path, contato.
 
@@ -109,8 +113,8 @@ Chips do hero, nesta ordem quando presentes: data, status, dono, path, contato.
 
 ## Verificação
 
-1. Confirme que não há `href`/`src` para `shell.css` nem `shell.js`, e que `<style>` contém `--void:` e `<script>` contém `IntersectionObserver`.
-2. Abra o HTML: barra lateral, hero, entra/fora, rodapé.
+1. Confirme que não há `href`/`src` para `shell.css` nem `shell.js`, e que `<style>` contém `--bg:` e `<script>` contém `IntersectionObserver`.
+2. Abra o HTML: menu fixo no topo (tema na mesma linha no desktop), hero, entra/fora, rodapé. Troque o tema e confira que o diagrama Mermaid redesenha na paleta certa; recarregue e veja a escolha salva.
 3. Não afirme que a página foi vista se só o arquivo existe em disco.
 4. Um diagrama Mermaid precisa de rede. Em `file://` sem rede a página ainda deve mostrar a fonte do diagrama; nunca afirme que o diagrama foi renderizado a menos que o tenha visto renderizado.
 
