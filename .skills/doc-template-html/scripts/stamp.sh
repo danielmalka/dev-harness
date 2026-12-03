@@ -285,7 +285,7 @@ def main() -> None:
         r'src=["\'][^"\']*shell\.js', html_out
     ):
         die("shell points at an external shell.css/shell.js")
-    if "--bg:" not in html_out or "IntersectionObserver" not in html_out:
+    if "--bg:" not in html_out or "dh-doc-tema" not in html_out:
         die("shell is missing the CSS tokens or shell.js")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html_out, encoding="utf-8")

@@ -34,6 +34,7 @@
   --gold: var(--accent);
   --ok: var(--okc);
   --no: var(--danger);
+  --no-bg: var(--danger-bg);
   --warn: var(--accent);
   --font-display: var(--font);
   --font-mono: var(--mono);
@@ -174,7 +175,7 @@ body {
   padding: 7px 12px;
 }
 
-#tema:hover { color: var(--accent); }
+#tema:hover { color: var(--accent-hover); }
 
 .wrap { min-width: 0; overflow-wrap: anywhere; }
 

@@ -113,7 +113,7 @@ Chips do hero, nesta ordem quando presentes: data, status, dono, path, contato.
 
 ## Verificação
 
-1. Confirme que não há `href`/`src` para `shell.css` nem `shell.js`, e que `<style>` contém `--bg:` e `<script>` contém `IntersectionObserver`.
+1. Confirme que não há `href`/`src` para `shell.css` nem `shell.js`, e que `<style>` contém `--bg:` e `<script>` contém `dh-doc-tema`.
 2. Abra o HTML: menu fixo no topo (tema na mesma linha no desktop), hero, entra/fora, rodapé. Troque o tema e confira que o diagrama Mermaid redesenha na paleta certa; recarregue e veja a escolha salva.
 3. Não afirme que a página foi vista se só o arquivo existe em disco.
 4. Um diagrama Mermaid precisa de rede. Em `file://` sem rede a página ainda deve mostrar a fonte do diagrama; nunca afirme que o diagrama foi renderizado a menos que o tenha visto renderizado.

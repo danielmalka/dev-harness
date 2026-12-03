@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap"
     rel="stylesheet">
   <style>
 /* Harness Doc Shell — direção 2a
@@ -47,6 +47,7 @@
   --gold: var(--accent);
   --ok: var(--okc);
   --no: var(--danger);
+  --no-bg: var(--danger-bg);
   --warn: var(--accent);
   --font-display: var(--font);
   --font-mono: var(--mono);
@@ -187,7 +188,7 @@ body {
   padding: 7px 12px;
 }
 
-#tema:hover { color: var(--accent); }
+#tema:hover { color: var(--accent-hover); }
 
 .wrap { min-width: 0; overflow-wrap: anywhere; }
 
@@ -1843,31 +1844,38 @@ pre.mermaid svg { max-width: 100%; height: auto; }
   var root = document.documentElement;
   var bar = document.getElementById("progress");
   var btn = document.getElementById("tema");
+  var nav = document.querySelector(".sumario");
   var links = {};
   document.querySelectorAll(".sumario a[href^='#']").forEach(function (a) {
     var href = a.getAttribute("href");
     if (href) links[href.slice(1)] = a;
   });
-  var visible = new Set();
+  var headings = [].slice.call(document.querySelectorAll("h2[id]"));
+  var linked = headings.filter(function (h) { return !!links[h.id]; });
+  function markCurrent() {
+    if (!linked.length) return;
+    var offset = (nav ? nav.getBoundingClientRect().height : 0) + 24;
+    var y = window.scrollY + offset;
+    var current = linked[0].id;
+    linked.forEach(function (h) {
+      if (h.getBoundingClientRect().top + window.scrollY <= y) current = h.id;
+    });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+      current = linked[linked.length - 1].id;
+    }
+    Object.keys(links).forEach(function (id) {
+      links[id].classList.toggle("ativo", id === current);
+    });
+  }
   function onScroll() {
     var h = document.documentElement;
     var max = h.scrollHeight - h.clientHeight;
     if (bar && max > 0) bar.style.transform = "scaleX(" + (h.scrollTop / max) + ")";
+    markCurrent();
   }
   window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", markCurrent);
   onScroll();
-  if ("IntersectionObserver" in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        visible[e.isIntersecting ? "add" : "delete"](e.target.id);
-      });
-      var first = Object.keys(links).find(function (id) { return visible.has(id); });
-      Object.keys(links).forEach(function (id) {
-        links[id].classList.toggle("ativo", id === first);
-      });
-    }, { rootMargin: "0px 0px -70% 0px" });
-    document.querySelectorAll("h2[id]").forEach(function (h) { io.observe(h); });
-  }
 
   var nodes = [].slice.call(document.querySelectorAll("pre.mermaid"));
   nodes.forEach(function (n) {
