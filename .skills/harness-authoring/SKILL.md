@@ -106,6 +106,8 @@ Este procedimento produz ou muda um ativo deste kit: um agente, uma skill, um co
 
 Contrato por tipo de ativo. Todo campo é preenchido ou marcado como não aplicável, com o motivo.
 
+O núcleo do `## Contrato compartilhado` dos 12 especialistas, com o porquê de cada item e as duas diferenças entre papéis que não se igualam, está em [references/contrato-compartilhado.md](references/contrato-compartilhado.md).
+
 | Ativo | Contrato exigido |
 | --- | --- |
 | Agente | Missão; gatilhos positivos; gatilhos negativos; entradas mínimas e comportamento diante de entrada ausente; procedimento; política de ferramentas (omita `tools` para herdar tudo; lista de permissão só para papéis somente leitura; nada de `disallowedTools` como trava — o runtime não a aplicou (RISK-001, 2026-09-21); a trava é o mod runtime-guard do plugin (ADR-005), e o corpo do prompt de todo especialista ainda declara que só o Coordenador despacha, para os runtimes sem o mod); limites; formato de saída; handoff de contexto; condição de parada; exemplos avaliáveis; modelo padrão explícito (nunca herdar), com sobrescrita delimitada pelo Coordenador e o modelo efetivo registrado ou `unverified` |
