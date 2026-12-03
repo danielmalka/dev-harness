@@ -114,7 +114,7 @@ Fatos do sistema: mantidos pelo dev-harness fora deste repositório; caminho em 
 - Idempotência: quando o arquivo já tem uma linha que começa com `Fatos do sistema:`, não acrescente outra, seja qual for o texto dela; reporte em "Deixado intacto". A escrita é de um especialista despachado (`builder`, `lane` `infra`), não do Coordenador, e ele relê o arquivo depois de escrever.
 - Nunca inclua o `FACTS.md` por `@import` em arquivo de instruções nenhum: ele não deve ser carregado em toda sessão.
 - No modo `global`, o bloco gerado `<!-- dh:facts:inicio -->` a `<!-- dh:facts:fim -->` com as armadilhas fica desligado: o setup não o escreve. Um PRD próprio pode ligá-lo depois.
-- Não crie o `FACTS.md` no setup: o arquivo nasce na primeira gravação de candidatos pelo Coordenador. No modo `none` não há harness dir, então não há arquivo nem linha. O mesmo sim cobre também a linha `Como provar cada parte:` da seção seguinte; não faça uma segunda pergunta.
+- Não crie o `FACTS.md` no setup: o arquivo nasce na primeira gravação de candidatos pelo Coordenador. No modo `none` não há harness dir, então não há arquivo nem linha. O mesmo sim cobre também a linha `Como provar cada parte:` e a linha `Riscos do projeto:` das seções seguintes; não faça uma segunda pergunta.
 
 ## Linha de referência do mapa de verificação
 
@@ -135,6 +135,26 @@ Como provar cada parte: ver REPO-MAP §7 no harness dir (caminho em "dh harness-
 - Onde ela vai: no `AGENTS.md`, quando o projeto o tem; senão no `CLAUDE.md`, quando o projeto o tem; quando não há nenhum dos dois, o Coordenador pergunta se cria um `AGENTS.md` mínimo só com essa linha, e sem o sim do dono o setup não cria arquivo nenhum. Acrescente a linha ao fim do arquivo, sem reescrever nenhuma outra linha.
 - Idempotência: quando o arquivo já tem uma linha que começa com `Como provar cada parte:`, não acrescente outra, seja qual for o texto dela; reporte em "Deixado intacto". A escrita é de um especialista despachado (`builder`, `lane` `infra`), não do Coordenador, e ele relê o arquivo depois de escrever.
 - Nunca use `@import` para o mapa: a linha é um ponteiro, não uma cópia.
+
+## Linha de referência dos riscos
+
+Parte de `/dh:setup`, nos dois modos do harness dir. Leva ao projeto a regra de consultar riscos e fatos nos gatilhos certos, para quem não carrega o `coordinator` (um papel aberto sozinho, uma CLI externa). A linha usa o mesmo sim da linha do `Fatos do sistema:`; se o dono recusou aquela, esta também não é escrita, e não há uma segunda pergunta. Sem o sim, o setup não toca o arquivo (origem: cartão 313, decisão 6 do dono, 2026-12-03).
+
+- A linha, no modo `repo`:
+
+```
+Riscos do projeto: antes de planejar, decidir arquitetura, corrigir área sensível ou desempatar regras, consulte .harness/RISKS.md (incidentes e prevenção) e .harness/FACTS.md (só confirmado; o código vence).
+```
+
+- A linha, no modo `global`:
+
+```
+Riscos do projeto: antes de planejar, decidir arquitetura, corrigir área sensível ou desempatar regras, consulte RISKS.md (incidentes e prevenção) e FACTS.md (só confirmado; o código vence) no harness dir (caminho em "dh harness-path --json", campo harness).
+```
+
+- Onde ela vai: no mesmo arquivo de instruções das outras duas linhas, ao fim, sem reescrever nenhuma outra linha.
+- Idempotência: quando o arquivo já tem uma linha que começa com `Riscos do projeto:`, não acrescente outra, seja qual for o texto dela; reporte em "Deixado intacto". A escrita é de um especialista despachado (`builder`, `lane` `infra`), não do Coordenador.
+- Nunca use `@import` para o `RISKS.md` nem para o `FACTS.md`.
 
 ## Prova dos comandos
 
@@ -178,7 +198,7 @@ diagnóstico | diagnóstico + configuração (escopo autorizado: <caminhos>)
 ## Instruções existentes
 - Arquivos encontrados: <caminhos relativos> ou "nenhum encontrado"
 - Conflitos com a proposta: <campo>. O projeto diz X, a proposta dizia Y. Não resolvido.
-- Nada nesses arquivos foi modificado, exceto a linha de referência do `FACTS.md` e a linha `Como provar cada parte:` que o dono aceitou (ou "nenhuma linha acrescentada").
+- Nada nesses arquivos foi modificado, exceto a linha de referência do `FACTS.md`, a linha `Como provar cada parte:` e a linha `Riscos do projeto:` que o dono aceitou (ou "nenhuma linha acrescentada").
 
 ## Alterações aplicadas
 - Criado: <caminho relativo> (estava ausente), relido e verificado; inclui `REVIEW.md` quando estava ausente
