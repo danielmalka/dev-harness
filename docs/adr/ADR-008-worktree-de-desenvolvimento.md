@@ -163,3 +163,10 @@ A decisão original (2026-10-27) foi a opção A, a pasta irmã `<pai>/<nome-do-
 - `internal/harness/resolve.go`, `internal/harness/config.go`, `internal/harness/config_set.go`, `cmd/dh/main.go`
 - `adapters/claude-code/plugin/hooks/lib/gh-guard.ts`, `adapters/claude-code/plugin/hooks/lib/gate.ts`
 - `.skills/external-clis/references/clone-isolation.md`, `.skills/external-clis/references/live-tree-freeze.md`, `.skills/external-clis/references/local.yaml.example`
+
+## 8. Histórico movido do `AGENTS.md` (2026-12-03, cartão 313)
+
+Trechos que estavam nas regras do `AGENTS.md` e contam como a regra chegou à forma vigente. Saíram de lá na simplificação do cartão 313 (só regra vigente no `AGENTS.md`, ADR-003); a regra continua no `AGENTS.md`. Texto original, sem edição.
+
+- **Isolamento de CLI (caminhos do `.git` vivo):** «`worktrees/` e `refs/` como arquivos passam a ser cobertos, o ADR-008 registra o que encolheu».
+- **Pasta do worktree do kit:** origem «decisão do dono, 2026-11-16, PRD-033, emenda do ADR-008 D1»; «não existe mais a pasta irmã `<checkout>.worktrees`»; «Worktrees criados antes da 0.40.0, na pasta irmã, seguem aceitos pelo `/dh:resume` e pela oferta de limpeza».
