@@ -6,7 +6,7 @@
 
 > Este arquivo é a fonte que se edita; a publicação é [templates.html](templates.html), com as mesmas seções e âncoras. Edite aqui e leve a mudança ao HTML no mesmo commit (o HTML mantém o visual dos docs do kit). O teste `internal/kit/templates_doc_test.go` confere que os dois dizem o mesmo.
 
-Guia dos sete modelos do kit: o que cada um responde, quem escreve, quando abrir e fechar, e como se relacionam.
+Guia de sete dos oito modelos do kit: o que cada um responde, quem escreve, quando abrir e fechar, e como se relacionam. O oitavo, `REVIEW.md`, é o guia de revisão que o `/dh:setup` cria na raiz do projeto, e fica fora deste guia.
 
 <a id="posicionamento"></a>
 
@@ -268,7 +268,7 @@ flowchart LR
 
 ### Mapeado
 
-- Oito modelos em `templates/`, numa pasta só e todos em pt-BR.
+- Oito modelos em `templates/` (os sete deste guia e o `REVIEW.md`), numa pasta só e todos em pt-BR.
 - `.harness/tasks/<id>/` e os três registros de memória definidos pelo plano do produto.
 - Formato de resultado da task igual ao formato de resposta das skills.
 
