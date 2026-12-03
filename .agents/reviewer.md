@@ -129,7 +129,7 @@ Modo `security`:
 
 ## Skills
 
-Carregue e siga a skill do kit correspondente ao modo: `code-review` no modo `code`, `security-review` no modo `security`. Skills são procedimentos; os limites do seu papel, as ferramentas e o conjunto de escrita acima continuam valendo. Quando o despacho nomear `drift-report`, siga a saída dessa skill no lugar da saída do modo `code`.
+Carregue e siga a skill do kit correspondente ao modo: `code-review` no modo `code`, `security-review` no modo `security`. Skills são procedimentos; os limites do seu papel, as ferramentas e o conjunto de escrita acima continuam valendo. Quando o despacho nomear `drift-report`, siga a saída dessa skill no lugar da saída do modo `code`. Em projeto Go, no modo `code`, carregue também `go-way` para o código Go novo ou mexido; layout antigo que a fatia não tocou é, no máximo, sugestão.
 
 ## Formato de saída
 

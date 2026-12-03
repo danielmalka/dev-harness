@@ -661,7 +661,7 @@ footer.doc-foot {
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-03</b></span>
-          <span class="chip">status <b>0.52.0 · vivo</b></span>
+          <span class="chip">status <b>0.53.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -672,7 +672,7 @@ footer.doc-foot {
   cmd/                    ponto de entrada do binário Go dh (cmd/dh)
   internal/               pacotes do binário: snapshot, validate, build, doctor
   .agents/                13 papéis — fonte canônica
-  .skills/                23 skills — fonte canônica
+  .skills/                24 skills — fonte canônica
   .commands/              20 comandos — fonte canônica
   templates/              8 templates em pt-BR, numa pasta só — fonte canônica
   profiles/               7 perfis de stack — fonte canônica
@@ -681,7 +681,7 @@ footer.doc-foot {
   evals/                  cases, baselines, rubrics, fixtures de avaliação
   adapters/               guias de uso manual por outras IAs (generic) e o pacote Claude Code (claude-code)</code></pre>
       </div>
-      <p>Contagem atual (<code>harness-manifest.json</code>): 13 agentes, 20 comandos, 23 skills, 7 perfis, 8 templates
+      <p>Contagem atual (<code>harness-manifest.json</code>): 13 agentes, 20 comandos, 24 skills, 7 perfis, 8 templates
         (numa pasta só), 5 binários pré-compilados (linux amd64/arm64, darwin amd64/arm64, windows amd64).</p>
       <pre class="mermaid">
 flowchart LR
@@ -698,6 +698,19 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>0.53.0 · Skill <code>go-way</code>: as premissas de Go do dono (cartão 353)</h3>
+        <p><strong>Status:</strong> concluído.</p>
+        <p><strong>Resumo:</strong> as duas skills de Go do dono viram a skill <code>go-way</code> (24 skills), enxuta, com a árvore de pastas
+          e os exemplos em <code>references/</code>. O <code>builder</code> (lane <code>backend</code>) e o <code>reviewer</code> (modo <code>code</code>)
+          a abrem em projeto Go, e o perfil <code>go-api</code> aponta para ela. Decisões do dono de 2026-12-03: erro sobe até o <code>main</code>
+          (embrulhar com <code>%w</code> pode, tratar, engolir ou logar no meio não), sem reescrever histórico, telemetria só se o projeto já tiver,
+          e o layout é sugestão em módulo existente.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.53.0; <code>.skills/go-way/SKILL.md</code>; <code>.agents/builder.md</code>;
+          <code>.agents/reviewer.md</code>; <code>profiles/go-api.yaml</code>.</p>
+        <p><strong>Testado?</strong> <code>go test ./...</code>, <code>dh build</code> e <code>dh validate</code>; prova de clone limpo dos binários (a versão muda).</p>
+      </div>
 
       <div class="card">
         <h3>0.52.0 · Preparo do projeto: §7 no REPO-MAP, prova dos comandos e linha no AGENTS (cartão 314)</h3>
@@ -2004,7 +2017,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.52.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.53.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

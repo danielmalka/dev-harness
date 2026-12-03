@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.53.0 — 2026-12-03
+
+- **Skill nova `go-way`: as premissas de Go do dono (cartão 353)**. As duas skills de Go do dono (`go-way` e `go-screaming-architecture`) viram uma skill só do kit, no estilo dele, sem a repetição entre elas, aberta sob demanda quando o projeto é Go. Muda a versão (e por isso o binário).
+  - **O que a skill traz**: layout por domínio em `internal/`, sem pacote `util`, `helper`, `common` ou `shared`; domínio puro (`UseCase` e `Repository`, sem tags JSON nem framework); imports numa direção só; tipos próprios e semântica de valor para dado; nomes sem gagueira, sem `Get`, com o papel no lugar da lib; `context.Context` primeiro e `error` por último; testes por fluxo com a tag `integration`, `-race` e `vet`; entrega com commit que compila e evidência da funcionalidade rodando.
+  - **Decisões do dono de 2026-12-03**: o erro não é tratado, engolido nem logado em camada intermediária, pode ser embrulhado com `%w` e sobe até o `main`; a regra de reescrever histórico com `rebase -i --update-refs` saiu (vale a do kit: amend só antes do push, nunca `--force`); a telemetria é condicional (o agente confirma que o projeto tem telemetria, e pergunta se não houver evidência, antes de aplicar); a skill vale para código novo e mexido, e em módulo Go existente o layout é só sugestão, nunca regra nem bloqueio.
+  - **Enxuta**: o `SKILL.md` tem as regras; a árvore de pastas e os exemplos do domínio `book` ficam em `references/layout.md` e `references/exemplos.md`, lidos só quando preciso. Sem papel nem comando novo.
+  - **Quem a abre**: o `builder` na `lane` `backend` em projeto Go, o `reviewer` no modo `code` em projeto Go, e o perfil `go-api` aponta para ela.
+- Sem comando nem agente novo. Comandos: 20 + 1. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.52.0 — 2026-12-03
 
 - **Preparo do projeto no `/dh:setup` (cartão 314).** O setup passa a produzir uma forma de provar o comportamento e de medir o que falta para um agente entregar com segurança, sem comando, agente, skill ou template novo. A mudança entra separada do cartão 313.
