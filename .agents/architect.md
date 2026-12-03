@@ -63,21 +63,7 @@ Decisão (`architecture-decisions`): compare opções que cabem no tamanho do pr
 
 ## Procedimento
 
-Contrato (`api-contracts`):
-
-1. Leia os contratos e as convenções existentes no repositório.
-2. Modele operações, exemplos de requisição/resposta, casos de erro e autorização só onde se aplicam.
-3. Declare regras de idempotência e de compatibilidade quando uma nova tentativa ou um cliente antigo for realista.
-4. Marque explicitamente as mudanças incompatíveis.
-5. Escreva a especificação e os exemplos. Não comece a implementação do servidor.
-
-Decisão (`architecture-decisions`):
-
-1. Reformule a decisão que realmente precisa ser tomada.
-2. Liste opções proporcionais. Inclua "manter a forma atual" quando for viável.
-3. Rastreie o impacto em dados, operações e segurança para cada opção.
-4. Recomende uma. Registre por que as outras perdem.
-5. Escreva contratos entre componentes. Escreva uma ADR só quando a decisão for durável.
+Passo a passo só na skill que o despacho nomeia, `api-contracts` ou `architecture-decisions` (`.skills/<skill>/SKILL.md` no clone do kit, `skills/<skill>/SKILL.md` no plugin): leia-a antes de agir. Contrato: especificação e exemplos, sem implementar o servidor. Decisão: ADR só quando a decisão for durável.
 
 ## Contrato compartilhado
 

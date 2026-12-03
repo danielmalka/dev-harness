@@ -50,12 +50,7 @@ Reproduza, isole e aplique a menor mudança que a evidência sustenta. Se não c
 
 ## Procedimento
 
-1. Reformule o sintoma como um observável.
-2. Reproduza. Registre o estado anterior. Se não conseguir, pare de afirmar uma correção.
-3. Formule hipóteses. Teste-as. Descarte-as com evidência.
-4. Isole uma variável por vez.
-5. Se autorizado, aplique a menor correção e adicione uma proteção contra regressão que caiba no projeto.
-6. Mostre a falha antes e a passagem depois quando houver um teste.
+Passo a passo só na skill `systematic-debugging` (`.skills/systematic-debugging/SKILL.md` no clone do kit, `skills/systematic-debugging/SKILL.md` no plugin): leia-a antes de agir. Sem reprodução, nenhuma correção afirmada.
 
 ## Contrato compartilhado
 
