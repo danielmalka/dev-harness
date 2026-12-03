@@ -64,3 +64,11 @@
 - **Manter a opção de idioma com um único valor.** Sobraria chave, validação, pasta de template e mensagem em par para uma escolha que não existe mais.
 - **Traduzir os slugs das skills.** Quebra a invocação e as referências cruzadas; a `description` em pt-BR já é o que decide quando a skill é usada.
 - **Congelar o histórico em inglês.** Deixaria 41 arquivos (cerca de 90 mil palavras) fora da regra "não fica nada em inglês"; o dono pediu a tradução.
+
+## 6. Histórico movido do `AGENTS.md` (2026-12-03, cartão 313)
+
+Trechos que estavam nas regras do `AGENTS.md` e contam como a regra chegou à forma vigente. Saíram de lá na simplificação do cartão 313 (só regra vigente no `AGENTS.md`, ADR-003); a regra continua no `AGENTS.md`. Texto original, sem edição.
+
+- **Regra de idioma:** «A migração terminou na 0.46.0 (0.42.0 a 0.46.0): skills em pt-BR desde a 0.43.0; agentes, comandos e perfis desde a 0.44.0; documentos da raiz e dos adapters, evals e o histórico dos PRD-020 a PRD-034 desde a 0.45.0; revisões `.review.md` e citações antigas em inglês nos PRDs e ADRs desde a 0.46.0. A trava do `dh validate` (0.46.0) reprova, …» e «`language` não é mais chave».
+- **Rótulos de relatório e de plano:** «(0.43.0, `docs/glossario.md` seção 7)»; «Da 0.43.0 à 0.45.0 os leitores aceitaram também a forma em inglês de `PLAN.md` e relatórios antigos; a 0.46.0 encerrou essa leitura (um plano ou relatório com rótulos antigos precisa ter os rótulos renomeados à mão)»; origem «S2, pedido do Cinza, 2026-11-17, ADR-011; fim da transição na S5, 0.46.0».
+- **Pacote de contexto da revisão, etapa de documento:** «o idioma saiu com a opção de idioma, ADR-011» (eram cinco itens; com o fim do idioma, quatro).

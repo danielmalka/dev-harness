@@ -71,3 +71,9 @@
 - Proposta do dono, conversa de 2026-10-08, registrada em `.harness/projeto-harness-global.md`
 - `docs/prd/PRD-014-harness-global.md`
 - `docs/adr/ADR-001-runtime-go.md`, `docs/adr/ADR-005-trava-de-runtime-por-mod.md`, `docs/adr/ADR-006-painel-e-travas-de-commit.md`
+
+## 8. Histórico movido do `AGENTS.md` (2026-12-03, cartão 313)
+
+Trechos que estavam nas regras do `AGENTS.md` e contam como a regra chegou à forma vigente. Saíram de lá na simplificação do cartão 313 (só regra vigente no `AGENTS.md`, ADR-003); a regra continua no `AGENTS.md`. Texto original, sem edição.
+
+- **Pasta global do harness:** «contagem agora 20 + 1» (os subcomandos do `dh` não contam como comando `/dh:`) e «(as variáveis de ambiente antigas de raízes e sprites foram removidas)»: o dashboard passou a ler o `config.yaml`.
