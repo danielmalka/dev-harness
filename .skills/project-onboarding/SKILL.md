@@ -67,7 +67,7 @@ Dois movimentos, um procedimento: descobrir o que esta máquina e este projeto r
    - Guia de revisão, em `repo` e em `global`: quando o projeto não tem arquivo de guia de revisão, um especialista despachado (não o Coordenador) cria `REVIEW.md` na raiz do repositório a partir de `templates/REVIEW.md` e `review_guide: REVIEW.md` (um caminho relativo ao repositório, nunca absoluto nem com `..`) é escrito no `project.yaml`. O arquivo é escrito em pt-BR (ADR-011). Arquivo presente e chave ausente: registre a chave, deixe o arquivo intacto. Chave apontando para um arquivo existente: não mude nada. Nunca sobrescreva.
    - Crie `project.yaml` só se ele estiver ausente. Se estiver presente, compare e reporte cada divergência; atualizar um perfil existente é uma edição delimitada à parte, não inicialização de onboarding.
    - Só o Coordenador da sessão principal pode inicializar `MEMORY.md`, `EPOCHAL.md` e `RISKS.md` no harness dir a partir de `templates/`, dentro do escopo de configuração autorizado e só quando ausentes. Os outros papéis reportam registros ausentes ao Coordenador. Nunca sobrescreva, reformate nem trunque um registro existente.
-   - Nunca escreva dentro de arquivos de instruções de projeto existentes (`AGENTS.md`, `CLAUDE.md`). Conflitos são reportados, não mesclados. A única exceção é a linha de referência do `FACTS.md`, só com o sim do dono (seção "Linha de referência do arquivo de fatos").
+   - Nunca escreva dentro de arquivos de instruções de projeto existentes (`AGENTS.md`, `CLAUDE.md`). Conflitos são reportados, não mesclados. A única exceção é a linha de referência do `FACTS.md` e a linha `Como provar cada parte:`, só com o sim do dono (seções "Linha de referência do arquivo de fatos" e "Linha de referência do mapa de verificação").
    - Mantenha as preferências específicas da máquina em um arquivo local separado que o projeto ignora. Caminhos absolutos, diretórios pessoais e segredos nunca entram no `project.yaml`.
    - `local.yaml` no harness dir (binários de revisor CLI e slugs de modelo específicos da máquina, veja `external-clis`) é escrito pelo Coordenador na primeira invocação de revisor CLI, nunca por este procedimento; este procedimento nunca o cria e nunca edita o `.gitignore`.
 
@@ -81,16 +81,18 @@ Segunda fase opcional de `/dh:setup`, rodada só quando o dono aceita ou passa `
 
 - Entradas: o sha do `HEAD`, que o Coordenador obtém de uma execução de `qa-verifier` (`git rev-parse HEAD`) e passa no despacho. O redator o copia e não roda git. O redator lê o repositório e não roda código nem scripts do projeto.
 - Parada: mais de 15 diretórios de nível superior. Não escreva nada e devolva a contagem ao Coordenador, que pede ao dono para nomear o escopo.
-- Idioma: `conventions.code_language` no `project.yaml` quando definido. No máximo 200 linhas.
+- Idioma: `conventions.code_language` no `project.yaml` quando definido. No máximo 240 linhas; a parte 7 ocupa no máximo 40.
 - Toda afirmação cita um caminho relativo. Uma afirmação não verificada é marcada `hypothesis`.
-- Partes, em ordem. O título de cada parte é fixo e leva o número desta lista, para não variar de um mapa para outro: o cabeçalho (parte 1) é só o título do arquivo mais a linha de data e sha, sem `##`, e as partes 2 a 6 têm exatamente os títulos `## 2. Estrutura de nível superior`, `## 3. Pontos de entrada e comandos`, `## 4. Arquitetura`, `## 5. Áreas de risco` e `## 6. Convenções`.
+- Partes, em ordem. O título de cada parte é fixo e leva o número desta lista, para não variar de um mapa para outro: o cabeçalho (parte 1) é só o título do arquivo mais a linha de data e sha, sem `##`, e as partes 2 a 7 têm exatamente os títulos `## 2. Estrutura de nível superior`, `## 3. Pontos de entrada e comandos`, `## 4. Arquitetura`, `## 5. Áreas de risco`, `## 6. Convenções` e `## 7. Como provar`.
   1. Cabeçalho: data e o sha do `HEAD` vindo do despacho.
   2. `## 2. Estrutura de nível superior`: uma linha por diretório.
   3. `## 3. Pontos de entrada e comandos`: como rodar, testar, lintar e compilar, com a origem de cada comando.
   4. `## 4. Arquitetura`, em no máximo 15 linhas: principais componentes e como se conectam.
   5. `## 5. Áreas de risco`: caminhos onde uma mudança exige cuidado extra, com o motivo.
   6. `## 6. Convenções`, com a linha `Convenções: ver FACTS.md`, e nada mais: as convenções que o código mostra não ficam no mapa. O redator as devolve ao Coordenador como candidatos a fato (bloco `## Fatos candidatos` da resposta, no máximo 5, no formato da seção "Fatos candidatos" de `repository-mapping`, cada um com evidência `caminho:linha` que ele leu), e o Coordenador os grava no `FACTS.md` com `dh memory write --file FACTS.md` (PRD-035, R26). O redator nunca escreve o `FACTS.md`.
+  7. `## 7. Como provar`: de 5 a 10 funcionalidades principais, em uma tabela com `Funcionalidade`, `Como chegar` e `O que observar`; para interface, inclua o seletor estável. Traga os dados de teste e o que não dá para verificar localmente. No máximo 40 linhas. Marque `verificado` só o que foi exercitado; o resto é `não verificado`. A parte é derivada e regenerada junto com as partes 1–6; não é curada à mão.
 - Uma atualização (`bootstrap` nos argumentos) sobrescreve o arquivo. Este é o único registro que `/dh:setup` pode sobrescrever, porque o mapa é dado derivado. No modo `repo`, o arquivo é versionado junto com os outros registros internos.
+- As lacunas abertas do §7 viram pendências curtas no `MEMORY.md` › "Pendências, bloqueios e próximo passo", uma por lacuna e no máximo 1.200 caracteres cada; a tabela completa de 10 itens não é copiada para o `MEMORY.md`, e o arquivo continua com o teto de 40.000 bytes (PRD-032, R7).
 
 ## Linha de referência do arquivo de fatos
 
@@ -112,7 +114,36 @@ Fatos do sistema: mantidos pelo dev-harness fora deste repositório; caminho em 
 - Idempotência: quando o arquivo já tem uma linha que começa com `Fatos do sistema:`, não acrescente outra, seja qual for o texto dela; reporte em "Deixado intacto". A escrita é de um especialista despachado (`builder`, `lane` `infra`), não do Coordenador, e ele relê o arquivo depois de escrever.
 - Nunca inclua o `FACTS.md` por `@import` em arquivo de instruções nenhum: ele não deve ser carregado em toda sessão.
 - No modo `global`, o bloco gerado `<!-- dh:facts:inicio -->` a `<!-- dh:facts:fim -->` com as armadilhas fica desligado: o setup não o escreve. Um PRD próprio pode ligá-lo depois.
-- Não crie o `FACTS.md` no setup: o arquivo nasce na primeira gravação de candidatos pelo Coordenador. No modo `none` não há harness dir, então não há arquivo nem linha.
+- Não crie o `FACTS.md` no setup: o arquivo nasce na primeira gravação de candidatos pelo Coordenador. No modo `none` não há harness dir, então não há arquivo nem linha. O mesmo sim cobre também a linha `Como provar cada parte:` da seção seguinte; não faça uma segunda pergunta.
+
+## Linha de referência do mapa de verificação
+
+Parte de `/dh:setup`, depois do mapa e nos dois modos do harness dir. A linha usa o mesmo sim da linha do `Fatos do sistema:`; se o dono recusou aquela, esta também não é escrita, e não há uma segunda pergunta. Sem o sim, o setup não toca o arquivo.
+
+- A linha, no modo `repo`:
+
+```
+Como provar cada parte: ver REPO-MAP §7.
+```
+
+- A linha, no modo `global`:
+
+```
+Como provar cada parte: ver REPO-MAP §7 no harness dir (caminho em "dh harness-path --json", campo harness).
+```
+
+- Onde ela vai: no `AGENTS.md`, quando o projeto o tem; senão no `CLAUDE.md`, quando o projeto o tem; quando não há nenhum dos dois, o Coordenador pergunta se cria um `AGENTS.md` mínimo só com essa linha, e sem o sim do dono o setup não cria arquivo nenhum. Acrescente a linha ao fim do arquivo, sem reescrever nenhuma outra linha.
+- Idempotência: quando o arquivo já tem uma linha que começa com `Como provar cada parte:`, não acrescente outra, seja qual for o texto dela; reporte em "Deixado intacto". A escrita é de um especialista despachado (`builder`, `lane` `infra`), não do Coordenador, e ele relê o arquivo depois de escrever.
+- Nunca use `@import` para o mapa: a linha é um ponteiro, não uma cópia.
+
+## Prova dos comandos
+
+Parte opcional de `/dh:setup`, depois do mapa e do §7, e exige um consentimento **separado** do sim das linhas do `FACTS.md` e do mapa. O Coordenador pergunta ao dono, uma vez, se autoriza rodar `test`, `lint` e `build` uma vez, sem instalar, com teto de 10 minutos. Um não ou o silêncio deixa o resultado `not-run`.
+
+- Com o sim, o Coordenador despacha o `qa-verifier` (o papel com shell) com os comandos de `project.yaml` e o teto. Ele roda só esses comandos, uma vez, sem instalar, e não escreve teste, código nem documento; devolve a matriz `passed/failed/not-run` e o que ficou de fora.
+- Sem o sim, nenhum comando roda; o `MEMORY.md` e o relatório registram `not-run`.
+- O Coordenador grava uma entrada curta por lacuna aberta em `MEMORY.md` › "Pendências, bloqueios e próximo passo" (até 1.200 caracteres; não copie a tabela de 10 itens) e passa o resultado ao `docs-guide` para marcar `verificado` no §7.
+- O `project-onboarding` continua proibido de executar comando que leu do repositório; a execução é um despacho separado ao `qa-verifier`, nunca uma mudança nessa proibição.
 
 ## Formato de saída
 
@@ -147,7 +178,7 @@ diagnóstico | diagnóstico + configuração (escopo autorizado: <caminhos>)
 ## Instruções existentes
 - Arquivos encontrados: <caminhos relativos> ou "nenhum encontrado"
 - Conflitos com a proposta: <campo>. O projeto diz X, a proposta dizia Y. Não resolvido.
-- Nada nesses arquivos foi modificado, exceto a linha de referência do `FACTS.md` que o dono aceitou (ou "nenhuma linha acrescentada").
+- Nada nesses arquivos foi modificado, exceto a linha de referência do `FACTS.md` e a linha `Como provar cada parte:` que o dono aceitou (ou "nenhuma linha acrescentada").
 
 ## Alterações aplicadas
 - Criado: <caminho relativo> (estava ausente), relido e verificado; inclui `REVIEW.md` quando estava ausente

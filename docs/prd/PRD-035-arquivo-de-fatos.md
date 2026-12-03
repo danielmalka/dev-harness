@@ -16,7 +16,7 @@ Escopo: este PRD trata dos projetos consumidores que o kit administra. O reposit
 
 Fatos:
 
-- `REPO-MAP.md` (PRD-032) é uma foto do repositório, com até 200 linhas e seis partes. A parte 6 guarda as convenções que o código mostra (`.skills/project-onboarding/SKILL.md`, seção "Repository bootstrap").
+- `REPO-MAP.md` (PRD-032) é uma foto do repositório, com até 240 linhas e sete partes. A parte 6 guarda as convenções que o código mostra; a parte 7 (`## 7. Como provar`) lista 5 a 10 fluxos, como chegar e o que observar, com `verificado` ou `não verificado` (`.skills/project-onboarding/SKILL.md`, seção "Bootstrap do repositório").
 - Só o dono dispara a escrita do mapa, pelo `/dh:setup` com `bootstrap`. Cada escrita sobrescreve o arquivo inteiro (`.commands/setup.md`, Limites).
 - O `repo-scout` descobre estilo, dependências, padrões do design system e armadilhas durante as tarefas. Essas descobertas ficam no relatório da tarefa e no `MEMORY.md`, e se perdem na consolidação (`/dh:consolidate-memory`).
 - `MEMORY.md` guarda o estado do trabalho, não fatos do sistema. Entradas de até 1200 caracteres, arquivo de até 40000 bytes.

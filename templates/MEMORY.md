@@ -11,6 +11,7 @@ Memória operacional deste projeto. Escrita exclusiva do Coordenador.
 - Por despacho, registrar papel, modelo padrão, modelo solicitado, motivo da troca e modelo efetivo quando observável; caso contrário, registrar não verificado. Respeitar orçamento e disponibilidade autorizados.
 - Consolidar pelo procedimento consolidate-memory: preservar primeiro uma cópia integral em EPOCHAL.md, conferir a gravação e só então enxugar este arquivo. Nunca descartar estado ainda necessário à execução.
 - Orçamento: cada entrada nova ou alterada (um item, ou um parágrafo sob um título) tem no máximo 1200 caracteres, e o arquivo tem no máximo 40000 bytes. O detalhe vai para um arquivo da pasta da tarefa; a entrada guarda o caminho e uma frase. Entradas existentes ficam como estão.
+- No preparo do `/dh:setup`, cada lacuna aberta do §7 do `REPO-MAP.md` vira uma entrada curta em `## Pendências, bloqueios e próximo passo`, uma por lacuna e no máximo 1.200 caracteres; não copie a tabela de 10 itens nem o §7 inteiro.
 - Não carregar EPOCHAL.md ou RISKS.md automaticamente junto desta memória. Histórico exige necessidade concreta ou pedido explícito; incidentes exigem avaliação do risco da mudança.
 - Apenas uma sessão de Coordenador pode escrever os registros do projeto por vez. Esta regra de coordenação não constitui bloqueio técnico de arquivos.
 
@@ -32,7 +33,9 @@ Nenhuma decisão registrada.
 Nenhuma pendência registrada.
 
 <!-- Por item: ID da tarefa, responsável, dependência, condição de conclusão e
-próxima ação concreta. Incidente grave ainda aberto deve permanecer visível aqui. -->
+próxima ação concreta. Incidente grave ainda aberto deve permanecer visível aqui.
+Preparo para agentes: uma entrada curta por lacuna aberta do §7 do REPO-MAP, no
+máximo 1.200 caracteres cada; não copie a tabela de 10 itens. -->
 
 ## Evidências recentes
 
