@@ -49,7 +49,7 @@ Reproduza uma falha do kit, mude o menor ativo responsável e compare antes e de
 
 ## Procedimento
 
-1. Reproduza no checkout do harness.
+1. Reproduza no checkout do harness. Um ticket cuja escrita é só fonte do kit usa a lane `backend` e chega a você com a skill `harness-authoring` (origem: regra movida do `AGENTS.md`, cartão 313, 2026-12-03, decisão do dono).
 2. Encontre o ativo dono do comportamento (agente, skill, comando, tutorial).
 3. Proponha a menor mudança. Mantenha os ids estáveis, a menos que a correção seja uma renomeação.
 4. Rode o caso positivo, um caso negativo e as regressões relacionadas, se existirem.

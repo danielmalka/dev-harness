@@ -30,6 +30,7 @@
 - Motivo decisivo: latência da status line e ausência de interpretador no consumidor, com a promessa "clonou, funcionou" preservada; familiaridade do dono pesa na manutenção.
 - Descartadas: B, porque exige Python no consumidor e o dono não quer manter Python; C, porque a primeira execução compila e exige Go instalado, contrariando a portabilidade da v1.
 - Preferência declarada: familiaridade com Go é preferência do dono, não requisito técnico; o requisito técnico é latência e ausência de dependência.
+- Regra vigente: cada release gera e commita 5 binários, em `dist/.../bin/<os>_<arch>/`, para linux amd64 e arm64, darwin amd64 e arm64 e windows amd64. O dashboard fica no binário; o binário se otimiza por pprof, não se reduz. (origem: regra movida do `AGENTS.md`, cartão 313, 2026-12-03, decisão do dono)
 
 ## 4. Consequências
 
