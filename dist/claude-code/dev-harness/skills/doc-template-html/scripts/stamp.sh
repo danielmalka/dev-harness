@@ -24,7 +24,7 @@ TEXT = {
     "lead_default": "ainda não fechado",
     "status_default": "rascunho",
     "skip_link": "Ir ao conteúdo",
-    "side_sub": "Doc interno",
+    "sumario": "Sumário",
     "banner": "Doc interno. Não publicar.",
     "banner_warn": "Incidente interno. Não vazar.",
     "title_suffix": "(não publicar)",
@@ -49,29 +49,12 @@ LABELS = {
     "aprovacao": "Aprovação",
 }
 FONTS = (
-    "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500"
-    "&family=Outfit:wght@500;600;700;800"
-    "&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    "https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400"
+    "&family=JetBrains+Mono:wght@400;500&display=swap"
 )
 # Mermaid: the one place that pins origin, exact version and SRI hash (types.md quotes this, without the number).
-MERMAID_TAG = """  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js" integrity="sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2" crossorigin="anonymous"></script>
-  <script>
-    mermaid.initialize({ startOnLoad: true, theme: "base", themeVariables: {
-      fontFamily: "Plus Jakarta Sans, system-ui, sans-serif", background: "#0C0D10",
-      primaryColor: "#1A1C22", primaryTextColor: "#F1EFE8", primaryBorderColor: "#3DFF9A",
-      secondaryColor: "#131418", tertiaryColor: "#131418", lineColor: "#E2D2A8", textColor: "#F1EFE8",
-      clusterBkg: "#131418", clusterBorder: "#3DFF9A", edgeLabelBackground: "#1A1C22", mainBkg: "#1A1C22"
-    } });
-  </script>"""
-MARK = """        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-          <defs>
-            <linearGradient id="mark-grad" x1="4" y1="2" x2="28" y2="30">
-              <stop offset="0" stop-color="#3DFF9A"/>
-              <stop offset="1" stop-color="#E2D2A8"/>
-            </linearGradient>
-          </defs>
-          <circle cx="16" cy="16" r="15" fill="url(#mark-grad)"/>
-        </svg>"""
+# The shell.js initializes and re-renders it with the theme; this tag only loads the library.
+MERMAID_TAG = """  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js" integrity="sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2" crossorigin="anonymous" defer></script>"""
 H2_RE = re.compile(
     r'<h2 id="([^"]+)"><span class="n">(\d+)</span>([^<]+)</h2>'
 )
@@ -232,7 +215,7 @@ def render(ns: argparse.Namespace, css: str, js: str) -> str:
     doc_title = f"Harness · {esc_title} {strings['title_suffix']}"
     next_step = strings["next_step"]
     return f"""<!DOCTYPE html>
-<html lang="{strings['html_lang']}">
+<html lang="{strings['html_lang']}" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -247,19 +230,15 @@ def render(ns: argparse.Namespace, css: str, js: str) -> str:
 <body>
   <div class="progress" id="progress" aria-hidden="true"></div>
   <a class="skip-link" href="#conteudo">{strings['skip_link']}</a>
-  <div class="page">
-    <aside class="side">
-      <div class="side__brand">
-{MARK}
-        Harness<span>.</span>
-      </div>
-       <div class="side__sub">{strings['side_sub']}</div>
-      <div class="side__type">{html.escape(ns.type)}</div>
-      <nav>
+  <div class="sheet">
+    <nav class="sumario" aria-label="{strings['sumario']} do documento">
+      <p class="sum-titulo">{strings['sumario']}</p>
+      <div class="sum-links">
 {nav_from(skel)}
-      </nav>
-    </aside>
-    <div class="wrap" id="conteudo">
+      </div>
+      <p class="tema-wrap"><button id="tema" type="button" aria-pressed="false">Tema: escuro</button></p>
+    </nav>
+    <main class="wrap" id="conteudo">
       <div{banner_class}>{html.escape(banner_text)}</div>
       <header class="hero">
         <div class="eyebrow">{html.escape(eyebrow)}</div>
@@ -274,7 +253,7 @@ def render(ns: argparse.Namespace, css: str, js: str) -> str:
         <div>{strings['foot_file']}: <code>{html.escape(shown_path)}</code> · {strings['foot_type']} <code>{html.escape(ns.type)}</code></div>
         <div>{strings['foot_next']}: {next_step}</div>
       </footer>
-    </div>
+    </main>
   </div>
   <script>
 {js.rstrip()}
@@ -306,7 +285,7 @@ def main() -> None:
         r'src=["\'][^"\']*shell\.js', html_out
     ):
         die("shell points at an external shell.css/shell.js")
-    if "--void:" not in html_out or "IntersectionObserver" not in html_out:
+    if "--bg:" not in html_out or "IntersectionObserver" not in html_out:
         die("shell is missing the CSS tokens or shell.js")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html_out, encoding="utf-8")
