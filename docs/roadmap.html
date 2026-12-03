@@ -1792,6 +1792,18 @@ profiles/"] --> B["dh build"]
       <p>Itens com PRD ou decisão fixada, sem release ainda.</p>
 
       <div class="card">
+        <h3>Simplificação do kit (cartão 313)</h3>
+        <p><strong>Descrição:</strong> reduzir o texto que se relê a cada sessão sem perder nenhuma regra; texto longo
+          (história, how-to) fica em documento consultado só sob demanda. Cortes 1 e 2 feitos: o <code>AGENTS.md</code>
+          só com regra vigente (a história foi para os ADRs de origem e para o ADR-012) e o procedimento do
+          <code>debugger</code> e do <code>architect</code> só nas skills.</p>
+        <p><strong>Status:</strong> em andamento; os cortes 1 e 2 estão no <code>CHANGELOG.md</code>, em «Em andamento», e
+          ganham versão no merge. Os demais cortes do relatório dependem das respostas do dono.</p>
+        <p><strong>Relações:</strong> <code>docs/adr/ADR-012-historico-das-regras.md</code>; ADR-003; ADR-007; ADR-008; ADR-011;
+          <code>.agents/debugger.md</code>; <code>.agents/architect.md</code>; <code>CHANGELOG.md</code>.</p>
+      </div>
+
+      <div class="card">
         <h3>Sonda H3 do <code>agy</code> (cwd do processo)</h3>
         <p><strong>Descrição:</strong> o <code>agy</code> segue na árvore viva, só como revisor e nunca planejando,
           até uma sonda datada mostrar que ele opera no cwd do processo. Depois dessa sonda, ele pode rodar no clone
