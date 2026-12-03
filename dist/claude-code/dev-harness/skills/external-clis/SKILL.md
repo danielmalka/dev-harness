@@ -24,7 +24,7 @@ Um revisor de CLI externa é invocado sem interface, com o mesmo prompt de papel
 - O papel de `builder`, em qualquer raia ou modo. Uma CLI nunca escreve código de produção, e uma chamada de planejamento nunca escreve arquivo algum: ela devolve texto de plano, e `docs-guide` é o único que escreve arquivos de plano.
 - Uso interativo ou TUI de qualquer CLI (toda chamada aqui é sem interface e de disparo único), ou instalar, autenticar ou atualizar uma: um binário não instalado e autenticado aqui é reportado como `not-run`, nunca provisionado.
 - A etapa `verify` (`qa-verifier`), fora de escopo até existir um contrato de revisor somente leitura para o QA.
-- Escolher revisores, mesclar N vereditos ou escrever `.harness/local.yaml`: o procedimento do próprio Coordenador.
+- Escolher revisores, mesclar N vereditos ou escrever `.harness/local.yaml`: é procedimento do próprio Coordenador, em [references/coordenador.md](references/coordenador.md); o delegado não o executa.
 
 ## Quem executa a chamada
 
