@@ -2,7 +2,7 @@
 
 Os esqueletos ficam em `assets/skeletons/`; o placeholder é “ainda não fechado”.
 
-O chrome (barra lateral, hero, banner, rodapé) vem de `scripts/stamp.sh`. O que fica aqui é o esqueleto de `h2` de cada tipo e o markup das primitivas.
+O chrome (menu fixo do topo, hero, banner, rodapé) vem de `scripts/stamp.sh`. O que fica aqui é o esqueleto de `h2` de cada tipo e o markup das primitivas.
 
 Não invente uma seção nem uma classe. Uma lacuna vira “ainda não fechado”. IDs em kebab-case, idênticos na nav e no `h2 id`.
 
@@ -259,9 +259,6 @@ Diagrama: fonte Mermaid em `<pre class="mermaid">`, renderizada pelo CDN do Merm
 flowchart LR
     A[Entrada] --> B[Saída]
 </pre>
-<!-- emitido por stamp.sh depois do <script> da casca, no fim do body; origem e versão exata ficam fixadas lá, nunca digitadas aqui -->
-<script src="<origem, versão exata e hash SRI fixados em stamp.sh>" crossorigin="anonymous"></script>
-<script>
-  mermaid.initialize({ startOnLoad: true, theme: "base", themeVariables: { /* variáveis de tema: veja stamp.sh */ } });
-</script>
+<!-- emitido por stamp.sh depois do <script> da casca, no fim do body; origem, versão exata e SRI ficam fixados lá, nunca digitados aqui. O shell.js inicializa e redesenha o diagrama no tema atual. -->
+<script src="<origem, versão exata e hash SRI fixados em stamp.sh>" crossorigin="anonymous" defer></script>
 ```

@@ -65,7 +65,7 @@ Abra o arquivo em `file://`. Preencha todo “ainda não fechado”. Uma lacuna 
 | `assets/projeto-modelo.html` | visão geral do projeto preenchida, sem precisar de casca |
 | `assets/shell.css` + `shell.js` | tokens; não linke, o carimbo embute |
 
-Paleta: carvão `#0C0D10`, papel `#F1EFE8`, neon `#3DFF9A` nos destaques, areia `#E2D2A8` em links e banners. O carimbo se recusa a sobrescrever os exemplos da skill sem `--force`.
+Paleta: carvão `#141311`, papel `#EDE8DE`, âmbar `#E3AA52` nos destaques, com tema claro e troca salva em `localStorage`. Fontes: Newsreader + JetBrains Mono. O carimbo se recusa a sobrescrever os exemplos da skill sem `--force`.
 
 Depois de editar `shell.css` / `shell.js`:
 
