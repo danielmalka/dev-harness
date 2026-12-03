@@ -50,7 +50,7 @@ func TestHarnessUnregisteredAndBoth(t *testing.T) {
 	repo, home := t.TempDir(), t.TempDir()
 	mk(t, filepath.Join(repo, ".harness", "project.yaml"), "x\n")
 	out := report(t, repo, home, "")
-	if !strings.Contains(out, "aviso: "+repo+" não está registrado em "+home+"/config.yaml: não aparece no dashboard até o dh link") {
+	if !strings.Contains(out, "aviso: "+repo+" não está registrado em "+home+"/config.yaml: não aparece em dh projects até o dh link") {
 		t.Errorf("no unregistered warning:\n%s", out)
 	}
 	mk(t, filepath.Join(home, "config.yaml"), "projects:\n  \""+repo+"\": p\n")

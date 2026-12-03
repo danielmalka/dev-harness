@@ -5,10 +5,10 @@ export type Ev = Record<string, any>
 export type Snap = Record<string, any>
 export type Limits = { five_hour?: number; seven_day?: number }
 
-// Keys are the snapshot's own event kinds (the names the dashboard and `dh snapshot event` know), not engine
+// Keys are the snapshot's own event kinds (the names `dh snapshot event` knows), not engine
 // events: BUG-001 maps session.start/prompt.submit/tool.call/agent.spawn/turn.complete/session.end onto them,
 // because the engine floors every `classic.*` hook on Team accounts. There is no un-floored "waiting" source.
-// state is the schema 1 vocabulary; activity is the dashboard's (R13 table).
+// state is the schema 1 vocabulary; activity follows the PRD-012 R13 table.
 const MAP: Record<string, { activity: string; state: string }> = {
   SessionStart: { activity: 'idle', state: 'idle' },
   UserPromptSubmit: { activity: 'working', state: 'active' },

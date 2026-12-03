@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.56.0 — 2026-12-03
+
+- **Simplificação do kit, fatia 3: o dashboard sai (cartão 313)**. Decisão do dono de 2026-12-03 ("Remove", porque não usa o dashboard há meses), registrada no ADR-016, que substitui a decisão de 2026-10-13 de manter o dashboard no binário (PRD-021; ADR-001). Muda a versão (e por isso o binário). **Quebra**: `dh dashboard`, o comando `/dashboard` e `/api/state` deixam de existir.
+  - **Código**: saem `internal/dashboard`, o subcomando `dh dashboard`, o mod `hooks/dashboard-command.ts` com o encadeamento no `panel.ts`, a pasta `<home>/dashboard/` (token de parada) e a chave `dashboard.sprites`, mais o que só o dashboard usava no `internal/snapshot` (`ReadCappedIn`, `OpenRegularIn`, `OpenRegular` e o `openIn` por plataforma). A classificação de ticket e PRD que a trava de deriva usa passa para `internal/kit/ticket_status.go`, com a fixture e os testes; os testes da `doc-template-html` que moravam no pacote do dashboard passam para `internal/kit/pdocs_template_test.go`; os testes do snapshot e da trava de commit do mod ficam em `hooks/snapshot.engine.test.ts`.
+  - **Compatibilidade**: um `config.yaml` antigo com `dashboard:` e `sprites:` continua sendo lido; o bloco é ignorado e preservado ao salvar, e `dh config` e `dh doctor` avisam que a chave não existe mais. `dh config set dashboard.sprites` responde chave desconhecida. Teste: `TestConfigReadsLegacyDashboardSpritesWithWarning` e `TestLegacyDashboardBlockIsIgnoredAndKept`.
+  - **Binários**: cerca de 52% menores (linux amd64 de 8.114.300 para 3.850.364 bytes).
+  - **Docs**: README, tutorial (a seção do dashboard vira "Documentação do projeto"; a da extensão VS Code diz que ela perde a view e a barra de status), SECURITY, avisos de terceiros, glossário, `REVIEW.md`, ADR-001, ADR-007, ADR-011, roadmap (sai o card planejado "Editar o config.yaml pelo dashboard"); PRD-012 e PRD-016 marcados como substituídos, PRD-013 com a nota da extensão.
+- Sem comando, agente ou skill novo; sai o comando registrado pelo mod. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.55.0 — 2026-12-03
 
 - **Visual 2a nos documentos HTML do kit (cartão 313)**. A direção aprovada pelo dono vira o padrão da skill `doc-template-html` e das páginas de `docs/`. Muda a versão (e por isso o binário).

@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | entregue em 2026-10-08 |
+| Status | entregue em 2026-10-08; sem o dashboard (ADR-016, 2026-12-03), a view e a barra de status ficam sem fonte, e o kit não mantém mais a extensão |
 | Dono | Daniel Malka |
 | Criado / atualizado | 2026-10-07 / 2026-10-07 |
 | Tickets | T-1401..T-1407 (`.harness/tasks/`) |

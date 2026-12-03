@@ -6,7 +6,7 @@ import (
 	"sort"
 )
 
-// MaxProjects caps the list `dh projects` and the dashboard show.
+// MaxProjects caps the list `dh projects` shows.
 const MaxProjects = 100
 
 // Project is one registered repository with a resolvable harness.

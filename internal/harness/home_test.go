@@ -27,16 +27,19 @@ func TestEnsureHomeCreatesAndIsIdempotent(t *testing.T) {
 			t.Fatalf("EnsureHome = %q, %v", got, err)
 		}
 	}
-	for _, d := range []string{"projects", "sessions", "dashboard"} {
+	for _, d := range []string{"projects", "sessions"} {
 		if !isDir(filepath.Join(home, d)) {
 			t.Errorf("%s missing", d)
 		}
+	}
+	if isDir(filepath.Join(home, "dashboard")) { // removed in 0.56.0 (ADR-016)
+		t.Error("dashboard/ must not be created")
 	}
 	b, _ := os.ReadFile(filepath.Join(home, "config.yaml"))
 	if string(b) != "projects:\n" {
 		t.Errorf("config = %q", b)
 	}
-	if SessionsDir() != filepath.Join(home, "sessions") || DashboardDir() != filepath.Join(home, "dashboard") {
+	if SessionsDir() != filepath.Join(home, "sessions") {
 		t.Error("dirs")
 	}
 }
@@ -73,8 +76,8 @@ func TestNoHome(t *testing.T) {
 	t.Setenv("DH_HOME", "")
 	t.Setenv("HOME", "")
 	t.Setenv("USERPROFILE", "")
-	if Home() != "" || SessionsDir() != "" || DashboardDir() != "" {
-		t.Fatalf("want empty dirs, got %q %q %q", Home(), SessionsDir(), DashboardDir())
+	if Home() != "" || SessionsDir() != "" {
+		t.Fatalf("want empty dirs, got %q %q", Home(), SessionsDir())
 	}
 	if _, err := EnsureHome(); err == nil {
 		t.Fatal("EnsureHome: want error")

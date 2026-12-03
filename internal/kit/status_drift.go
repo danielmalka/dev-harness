@@ -7,7 +7,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/danielmalka/dev-harness/internal/dashboard"
 	"github.com/danielmalka/dev-harness/internal/harness"
 )
 
@@ -16,7 +15,7 @@ var driftPRDFile = lazyRe(`^(PRD-\d+)`)
 // checkStatusDrift (PRD-012, R19) fails when tickets and their PRD disagree:
 // (a) an open ticket links to a PRD whose Status starts with "entregue em" or "delivered on";
 // (b) every linked ticket (at least one) is done but the PRD is neither.
-// Classification and linking come from internal/dashboard. Tickets and extra PRDs are read from
+// Classification and linking come from ticket_status.go. Tickets and extra PRDs are read from
 // the resolved harness folder (<repo>/.harness or <home>/projects/<name>, PRD-014 R19); silent
 // when it has no tasks (CI never has them).
 func checkStatusDrift(root string, errors *[]string) {
@@ -42,7 +41,7 @@ func checkStatusDrift(root string, errors *[]string) {
 				continue
 			}
 			if b, err := os.ReadFile(f); err == nil {
-				status[id] = dashboard.PRDStatus(string(b))
+				status[id] = PRDStatus(string(b))
 			}
 		}
 	}
@@ -56,7 +55,7 @@ func checkStatusDrift(root string, errors *[]string) {
 		if err != nil {
 			continue
 		}
-		id := dashboard.PRDLink(string(b))
+		id := PRDLink(string(b))
 		if _, known := status[id]; id == "" || !known {
 			continue
 		}
@@ -66,7 +65,7 @@ func checkStatusDrift(root string, errors *[]string) {
 			byPRD[id] = c
 		}
 		c.total++
-		if dashboard.TaskStatus(string(b)) == "done" {
+		if TaskStatus(string(b)) == "done" {
 			c.done++
 		} else {
 			c.open = append(c.open, filepath.Base(filepath.Dir(f)))

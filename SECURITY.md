@@ -12,4 +12,4 @@ Este é um projeto pequeno, com um único mantenedor. O mantenedor lê os relato
 
 ## Escopo
 
-O kit roda na sua máquina: o binário `dh`, o mod do plugin do Claude Code e um dashboard local ligado a `127.0.0.1`. Relatos sobre esses itens estão no escopo. Falhas no próprio Claude Code ou em uma ferramenta de terceiros estão fora do escopo; reporte-as aos responsáveis.
+O kit roda na sua máquina: o binário `dh` e o mod do plugin do Claude Code. Relatos sobre esses itens estão no escopo. Falhas no próprio Claude Code ou em uma ferramenta de terceiros estão fora do escopo; reporte-as aos responsáveis.

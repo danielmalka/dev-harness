@@ -273,7 +273,7 @@ O contrato desta tabela é conferido por `internal/kit/rotulos_test.go`.
 
 ## 8. Agentes, comandos e perfis (0.44.0)
 
-Termos de prosa: agent → agente; command → comando; subagent → subagente; mod → mod; hook → hook; dashboard → dashboard; lane → `lane` (como o `AGENTS.md` já usa, entre crases quando é o valor do ticket: `backend`, `frontend`, `dados`, `infra`); frontmatter → frontmatter; tool (do agente) → ferramenta; reply cap → limite de resposta; dispatch → despacho; context handoff → handoff de contexto; executed summary → resumo executado; model (haiku, sonnet, opus) → modelo (os nomes ficam).
+Termos de prosa: agent → agente; command → comando; subagent → subagente; mod → mod; hook → hook; lane → `lane` (como o `AGENTS.md` já usa, entre crases quando é o valor do ticket: `backend`, `frontend`, `dados`, `infra`); frontmatter → frontmatter; tool (do agente) → ferramenta; reply cap → limite de resposta; dispatch → despacho; context handoff → handoff de contexto; executed summary → resumo executado; model (haiku, sonnet, opus) → modelo (os nomes ficam).
 
 Títulos de seção que se repetem nos arquivos de agente e de comando (um nome só, em todos):
 

@@ -70,7 +70,7 @@ func printHarnessFor(out io.Writer, cwd, home, settings string) int {
 				res.Dir, filepath.Join(home, "projects", name))
 		}
 		if !registered {
-			fmt.Fprintf(out, "aviso: %s não está registrado em %s: não aparece no dashboard até o dh link\n",
+			fmt.Fprintf(out, "aviso: %s não está registrado em %s: não aparece em dh projects até o dh link\n",
 				repo, filepath.Join(home, "config.yaml"))
 		}
 		if isFile(filepath.Join(res.Dir, "local.yaml")) && notIgnored(repo, ".harness/local.yaml") {
@@ -88,7 +88,7 @@ func printHarnessFor(out io.Writer, cwd, home, settings string) int {
 	return problems
 }
 
-// printLegacyAndConventions warns about the legacy `language:` line (config.yaml in home and project.yaml in the harness dir: read, ignored, never rewritten, exit unchanged)
+// printLegacyAndConventions warns about the legacy `language:` line and `dashboard:` block (config.yaml in home and project.yaml in the harness dir: read, ignored, never rewritten, exit unchanged)
 // and fails an invalid `conventions.code_language`. It returns how many problems fail.
 func printLegacyAndConventions(out io.Writer, home string, res harness.Resolved) int {
 	legacyHint := func(file string) {
@@ -96,8 +96,12 @@ func printLegacyAndConventions(out io.Writer, home string, res harness.Resolved)
 	}
 	if home != "" {
 		path := filepath.Join(home, "config.yaml")
-		if data, err := os.ReadFile(path); err == nil && harness.HasLegacyLanguage(string(data)) {
+		data, err := os.ReadFile(path)
+		if err == nil && harness.HasLegacyLanguage(string(data)) {
 			legacyHint(path)
+		}
+		if err == nil && harness.HasLegacyDashboard(string(data)) {
+			fmt.Fprintf(out, "aviso: `dashboard.sprites` não existe mais e é ignorada (o dashboard saiu na 0.56.0); pode apagar o bloco `dashboard:` de %s\n", path)
 		}
 	}
 	if res.Dir == "" {

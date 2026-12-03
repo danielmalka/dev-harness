@@ -1,5 +1,5 @@
-// PRD-012 R19/R20: ticket/PRD status drift. Pure, mirrors internal/dashboard + internal/kit/status_drift.go.
-// Shared fixture: internal/dashboard/testdata/status-cases.json.
+// PRD-012 R19/R20: ticket/PRD status drift. Pure, mirrors internal/kit/ticket_status.go + internal/kit/status_drift.go.
+// Shared fixture: internal/kit/testdata/status-cases.json.
 const STATUS_ROW = /^\|\s*Status\s*\|\s*([^|]+)\|/m
 const STATUS_BOLD = /\*\*Status:?\*\*:?\s*([^\n]+)/
 const PRD_FIELD = /^\|\s*(?:Story \/ PRD|PRD \(RF-[^)]*\))\s*\|\s*([^|]+)\|/m

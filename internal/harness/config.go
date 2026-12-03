@@ -11,10 +11,10 @@ import (
 	"sync"
 )
 
-// Config is the modeled part of <home>/config.yaml. Every other line is preserved on save, including a legacy `language:` line (the option no longer exists: ADR-011).
+// Config is the modeled part of <home>/config.yaml. Every other line is preserved on save, including a legacy `language:` line
+// (the option no longer exists: ADR-011) and a legacy `dashboard:` block (the dashboard was removed in 0.56.0: ADR-016).
 type Config struct {
 	Mode         string            // default setup mode: "repo" or "global"
-	Sprites      string            // dashboard.sprites
 	Worktree     string            // "always" or "on-request"; not checked on load
 	ReviewersRaw string            // the reviewers: block (header included), verbatim, never parsed
 	Projects     map[string]string // absolute repository path -> name
@@ -207,21 +207,6 @@ func parseConfig(data string) (Config, []*seg, error) {
 				c.Mode = v
 			} else {
 				c.Worktree = v
-			}
-		case "dashboard":
-			for i, l := range body {
-				t := strings.TrimSpace(eol(l))
-				if isBlank(l) || !strings.HasPrefix(t, "sprites:") {
-					continue
-				}
-				if c.Sprites != "" {
-					return c, nil, cfgErr(s.line+1+i, "chave duplicada \"sprites\"")
-				}
-				v, err := scalar(strings.TrimPrefix(t, "sprites:"), s.line+1+i)
-				if err != nil {
-					return c, nil, err
-				}
-				c.Sprites = v
 			}
 		case "reviewers":
 			c.ReviewersRaw = strings.TrimRight(strings.Join(s.lines, ""), "\r\n \t")

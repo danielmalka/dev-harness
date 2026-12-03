@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"github.com/danielmalka/dev-harness/internal/build"
-	"github.com/danielmalka/dev-harness/internal/dashboard"
 	"github.com/danielmalka/dev-harness/internal/doctor"
 	"github.com/danielmalka/dev-harness/internal/harness"
 	"github.com/danielmalka/dev-harness/internal/kit"
@@ -40,9 +39,6 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			target = args[1]
 		}
 		return doctor.Run(target, stdout)
-	}
-	if args[0] == "dashboard" {
-		return dashboard.Run(args[1:], stdout, stderr)
 	}
 	switch args[0] {
 	case "harness-path":
@@ -369,7 +365,7 @@ func projectHarness(pos []string, stderr io.Writer) (repo, dir string, ok bool) 
 }
 
 func usage() string {
-	return "uso: dh <memory <hash|write>|facts check [pasta]|snapshot <event|subagents|statusline|prune>|validate [--source-only] [caminho]|build [--targets os/arch,...] [--no-binaries]|doctor [pasta-do-plugin-ou-raiz-do-kit]|dashboard [--port N] [--stale D] [--done-decay D] [--detach]|harness-path [pasta] [--json]|link [nome] [--off] [pasta] [--json]|projects [--json]|config [--json]|config set <chave> <valor>|config unset <chave>>"
+	return "uso: dh <memory <hash|write>|facts check [pasta]|snapshot <event|subagents|statusline|prune>|validate [--source-only] [caminho]|build [--targets os/arch,...] [--no-binaries]|doctor [pasta-do-plugin-ou-raiz-do-kit]|harness-path [pasta] [--json]|link [nome] [--off] [pasta] [--json]|projects [--json]|config [--json]|config set <chave> <valor>|config unset <chave>>"
 }
 
 func pruneDays(args []string) (int, error) {
@@ -562,6 +558,15 @@ func runProjects(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
+// warnLegacyDashboard flags a `dashboard:` block left in config.yaml from before 0.56.0 (ADR-016): it is
+// read, ignored and kept on save, never an error.
+func warnLegacyDashboard(home string, stderr io.Writer) {
+	path := filepath.Join(home, "config.yaml")
+	if data, err := os.ReadFile(path); err == nil && harness.HasLegacyDashboard(string(data)) {
+		printError(stderr, "aviso: `dashboard.sprites` não existe mais e é ignorada (o dashboard saiu na 0.56.0); pode apagar o bloco `dashboard:` de "+path)
+	}
+}
+
 func runConfig(args []string, stdout, stderr io.Writer) int {
 	pos, f, ok := splitArgs(args, "--json")
 	if !ok || len(pos) > 3 || (len(pos) > 0 && (pos[0] != "set" || len(pos) != 3) && (pos[0] != "unset" || len(pos) != 2)) {
@@ -589,14 +594,14 @@ func runConfig(args []string, stdout, stderr io.Writer) int {
 		printError(stderr, err.Error())
 		return 1
 	}
+	warnLegacyDashboard(home, stderr)
 	if f["--json"] {
 		writeJSON(stdout, struct {
 			Mode     string `json:"mode"`
-			Sprites  string `json:"dashboard.sprites"`
 			Worktree string `json:"worktree"`
-		}{c.Mode, c.Sprites, c.Worktree})
+		}{c.Mode, c.Worktree})
 		return 0
 	}
-	fmt.Fprintf(stdout, "mode: %s\ndashboard.sprites: %s\nworktree: %s\n", c.Mode, c.Sprites, c.Worktree)
+	fmt.Fprintf(stdout, "mode: %s\nworktree: %s\n", c.Mode, c.Worktree)
 	return 0
 }

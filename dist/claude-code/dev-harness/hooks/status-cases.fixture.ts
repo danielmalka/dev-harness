@@ -1,4 +1,4 @@
-// Copy of internal/dashboard/testdata/status-cases.json (a plugin test cannot read outside the plugin folder). Keep content identical (checked by cmp of the JSON parsed in both).
+// Copy of internal/kit/testdata/status-cases.json (a plugin test cannot read outside the plugin folder). Keep content identical (checked by cmp of the JSON parsed in both).
 export const STATUS_CASES: { name: string; md: string; want: string }[] = [
   {
     "name": "table done",

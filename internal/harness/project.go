@@ -88,10 +88,15 @@ func isCodeLanguage(v string) bool {
 	return false
 }
 
+// HasLegacyDashboard says whether the text of a config.yaml has the top-level `dashboard:` block (dashboard.sprites) from before 0.56.0.
+func HasLegacyDashboard(configYAML string) bool { return hasTopKey(configYAML, "dashboard") }
+
 // HasLegacyLanguage says whether the text of a config.yaml has the top-level `language:` key from before 0.42.0.
-func HasLegacyLanguage(configYAML string) bool {
+func HasLegacyLanguage(configYAML string) bool { return hasTopKey(configYAML, "language") }
+
+func hasTopKey(configYAML, key string) bool {
 	for _, line := range strings.Split(configYAML, "\n") {
-		if m := topKeyRe.FindStringSubmatch(strings.TrimRight(line, "\r")); m != nil && m[1] == "language" {
+		if m := topKeyRe.FindStringSubmatch(strings.TrimRight(line, "\r")); m != nil && m[1] == key {
 			return true
 		}
 	}

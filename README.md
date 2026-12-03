@@ -34,7 +34,7 @@ O plugin vem da tag fixada em `.claude-plugin/marketplace.json`. Para uma versã
 ## Desinstalar e remover dados
 
 1. Na sessão: `/plugin uninstall dh@dev-harness`. Isso remove o plugin; não apaga seus dados.
-2. Pasta global: apague `~/.harness` (ou o caminho de `DH_HOME`) para remover o registro de projetos, os registros do modo global, os snapshots e o token do dashboard.
+2. Pasta global: apague `~/.harness` (ou o caminho de `DH_HOME`) para remover o registro de projetos, os registros do modo global e os snapshots.
 3. Se você adicionou `~/.harness` em `additionalDirectories` no `~/.claude/settings.json`, remova essa entrada.
 4. Em cada repositório em modo repositório: apague a pasta `.harness/` (memória, tarefas, PRDs e ADRs do projeto). O kit nunca a apaga sozinho.
 
@@ -45,15 +45,13 @@ No modo global, a pasta `~/.harness/` (`DH_HOME` muda o lugar) é única por má
 | Onde | O que | Quem grava |
 | --- | --- | --- |
 | `<repositório>/.harness/` | modo repositório: MEMORY, EPOCHAL, RISKS, `project.yaml`, tarefas, PRDs, ADRs, propostas do `/dh:dream` | Coordenador e comandos `/dh:` |
-| `~/.harness/config.yaml` | registro de projetos e padrões (`mode`, `worktree`, `dashboard.sprites`) | só o `dh` (`dh config`, `dh link`) |
+| `~/.harness/config.yaml` | registro de projetos e padrões (`mode`, `worktree`) | só o `dh` (`dh config`, `dh link`) |
 | `~/.harness/projects/<nome>/` | modo global: os mesmos registros do `.harness/` | Coordenador e comandos `/dh:` |
 | `<repositório>/REVIEW.md` | guia de revisão do projeto, criado pelo `/dh:setup` quando falta, nos dois modos; em modo global é, com a linha `.worktrees/` do `.gitignore`, tudo o que o setup grava na árvore; nunca sobrescreve | `/dh:setup` (via especialista) |
 | `<pasta do harness>/FACTS.md` | fatos curtos do sistema, cada um com evidência `caminho:linha` no código (até 150 linhas, 12 KB): é dica, o código vence | candidatos: Coordenador (trava de hash); confirma: o curador (`docs-guide`); lê: os especialistas, só os `confirmado` |
 | `<pasta do harness>/REPO-MAP.md` | mapa derivado do repositório, até 240 linhas; a parte `## 7. Como provar` (até 40) lista 5 a 10 fluxos com como chegar e o que observar, `verificado` ou `não verificado` | `docs-guide` no bootstrap opcional; o setup pergunta se acrescenta ao `AGENTS.md` do projeto a linha `Como provar cada parte: ver REPO-MAP §7.` |
 | `~/.harness/sessions/` | snapshot por sessão do Claude Code (`dh snapshot prune` apaga os com mais de 7 dias) | mod do plugin |
-| `~/.harness/dashboard/` | token de parada do dashboard, por porta | dashboard |
 | `~/.harness/projects/<nome>/pdocs/` | documentação HTML do projeto (`/dh:document pdocs`) | docs-guide |
-| `127.0.0.1:4747` | dashboard local, só nesta máquina, quando você o inicia com `/dashboard` | binário `dh` |
 
 Com `worktree` em `always` (ou quando você pede), `/dh:build` e `/dh:auto` trabalham num worktree em `.worktrees/<id>`, dentro do checkout e ignorado pelo git (o `/dh:setup` acrescenta a linha `.worktrees/` ao `.gitignore`). Quando o `/dh:plan` deixa decisões em aberto, ele gera uma página HTML de aprovação em `pdocs`. Detalhes na seção "Configuração" do [tutorial](docs/tutorial.html).
 
@@ -65,14 +63,12 @@ O Coordenador grava o `MEMORY.md` por uma trava de hash (`dh memory hash` ao ler
 
 ## Desligar
 
-- Dashboard: `dh dashboard --stop` (`--port N` para outra porta). Ele não mata processo de outro programa.
 - Plugin: `claude plugin disable dh@dev-harness` (ou desinstale, como acima); o mod e as travas saem junto.
 - Não há chave por hook para o mod nem para a trava de commit: desligar é desabilitar o plugin inteiro.
 
 ## Se algo falhar
 
 - Rode `/dh:doctor` na sessão ou `dh doctor` no terminal; ele aponta o que falta.
-- Porta ocupada: o dashboard avisa; use `/dashboard --port N` e `dh dashboard --stop --port N`.
 - Plugin não encontrado: confira `/plugin marketplace add ...` e `/plugin install dh@dev-harness`; ao carregar de um clone, não use `~` entre aspas em `--plugin-dir` (o Claude ignora o plugin em silêncio).
 - Não resolveu: abra uma issue em [GitHub Issues](https://github.com/danielmalka/dev-harness/issues). Vulnerabilidade: ver [`SECURITY.md`](SECURITY.md).
 

@@ -1,8 +1,13 @@
 import { resolvePath } from '../runtime-guard.ts'
-import { dhPath } from '../dashboard-command.ts'
 import { statusValue } from '../status-drift.ts'
 
 // Pure helpers of the commit gate and the harness resolver, used by panel.ts.
+
+// The plugin's own dh binary: bin/dh, or bin\dh.cmd when the plugin root is a Windows path.
+export function dhPath(root: string): string {
+  return /^[A-Za-z]:[\\/]|^\\\\/.test(root) ? `${root}\\bin\\dh.cmd` : `${root}/bin/dh`
+}
+
 export type Harness = { mode: 'repo' | 'global' | 'none'; dir: string }
 
 // Commit/PR text that mentions AI: an empty `attribution` covers the default footer, this covers the rest.

@@ -50,10 +50,6 @@ func SaveConfig(home string, c Config) error {
 			if c.Worktree != old.Worktree {
 				raw = scalarKeep("worktree", c.Worktree, s)
 			}
-		case "dashboard":
-			if c.Sprites != old.Sprites {
-				raw = replaceSprites(s, c.Sprites)
-			}
 		case "reviewers":
 			if c.ReviewersRaw != old.ReviewersRaw {
 				raw = nl(c.ReviewersRaw)
@@ -71,9 +67,6 @@ func SaveConfig(home string, c Config) error {
 	}
 	if !have["worktree"] {
 		tail += scalarLine("worktree", c.Worktree)
-	}
-	if !have["dashboard"] && c.Sprites != "" {
-		tail += "dashboard:\n  sprites: " + quoteVal(c.Sprites) + "\n"
 	}
 	if !have["reviewers"] {
 		tail += nl(c.ReviewersRaw)
@@ -95,26 +88,6 @@ func scalarLine(key, v string) string {
 		return ""
 	}
 	return key + ": " + quoteVal(v) + "\n"
-}
-
-func replaceSprites(s *seg, v string) string {
-	var b strings.Builder
-	b.WriteString(nl(s.lines[0]))
-	done := false
-	for _, l := range s.lines[1:] {
-		if strings.HasPrefix(strings.TrimSpace(l), "sprites:") {
-			if v != "" {
-				b.WriteString("  sprites: " + quoteVal(v) + "\n")
-			}
-			done = true
-			continue
-		}
-		b.WriteString(nl(l))
-	}
-	if !done && v != "" {
-		b.WriteString("  sprites: " + quoteVal(v) + "\n")
-	}
-	return b.String()
 }
 
 // rewriteProjects keeps the header's comments, unchanged entries and foreign lines in place,

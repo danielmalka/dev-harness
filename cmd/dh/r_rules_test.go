@@ -2,16 +2,12 @@ package main
 
 import (
 	"encoding/json"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 
-	"github.com/danielmalka/dev-harness/internal/dashboard"
 	"github.com/danielmalka/dev-harness/internal/harness"
 	"github.com/danielmalka/dev-harness/internal/snapshot"
 )
@@ -49,7 +45,7 @@ func TestR1_HomeFromDHHomeCreatedOnFirstUse(t *testing.T) {
 		if code, _, e := dh(t, args...); code != 0 {
 			t.Fatalf("%v: exit %d %s", args, code, e)
 		}
-		for _, d := range []string{"projects", "sessions", "dashboard"} {
+		for _, d := range []string{"projects", "sessions"} {
 			if st, err := os.Stat(filepath.Join(home, d)); err != nil || !st.IsDir() {
 				t.Errorf("%v: %s missing", args, d)
 			}
@@ -213,8 +209,8 @@ func TestR10_SnapshotDirOnlyDHHome(t *testing.T) {
 	}
 }
 
-func TestR18_ProjectsJSONParityWithAPIState(t *testing.T) {
-	home, _ := env(t)
+func TestR18_ProjectsJSONOmitsMissing(t *testing.T) {
+	env(t)
 	if code, out, _ := dh(t, "projects", "--json"); code != 0 || strings.TrimSpace(out) != "[]" {
 		t.Fatalf("no config: %d %q", code, out)
 	}
@@ -236,21 +232,12 @@ func TestR18_ProjectsJSONParityWithAPIState(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &cli); err != nil || len(cli) != 3 {
 		t.Fatalf("%v %q", err, out)
 	}
-	r := httptest.NewRequest("GET", "http://127.0.0.1:1/api/state", nil)
-	r.Host = "127.0.0.1:1"
-	w := httptest.NewRecorder()
-	dashboard.Handler(dashboard.Config{Home: home, SnapshotDir: t.TempDir()}).ServeHTTP(w, r)
-	if w.Code != http.StatusOK {
-		t.Fatal(w.Code)
+	names := []string{}
+	for _, p := range cli {
+		names = append(names, p.Name)
 	}
-	var st struct {
-		Projects []harness.Project `json:"projects"`
-	}
-	if err := json.Unmarshal(w.Body.Bytes(), &st); err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(st.Projects, cli) {
-		t.Errorf("api %+v\ncli %+v", st.Projects, cli)
+	if strings.Contains(strings.Join(names, ","), "gone") {
+		t.Errorf("missing project listed: %v", names)
 	}
 }
 
