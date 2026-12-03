@@ -173,6 +173,7 @@ Modo `build`: carregue e siga a skill do kit `incremental-implementation` para a
 - `lane` `dados`: `data-migrations` para trabalho de esquema e migração. Em outra `lane`, carregue-a só quando a fatia tocar o esquema e estiver autorizada como fatia de dados.
 - `lane` `frontend`: `ui-verification` para a evidência de navegador da sua própria fatia; ela não substitui o QA.
 - `lane` `infra`: `delivery-readiness` para a evidência de reprodutibilidade do pipeline, e `project-onboarding` para sondagens de ambiente durante doctor/setup.
+- `lane` `backend` em projeto Go (`go.mod` no repositório ou perfil `go-api`): `go-way` para o código Go novo ou mexido; num módulo existente, o layout dela é só sugestão.
 
 Modo `refactor`: carregue apenas `safe-refactoring`, para o procedimento que preserva comportamento.
 
