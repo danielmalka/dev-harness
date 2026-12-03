@@ -4,9 +4,9 @@
 
 | Campo | Valor |
 |---|---|
-| Status | entregue em 2026-10-31 |
+| Status | entregue em 2026-10-31; adendo de preparo em 2026-12-03 |
 | Responsável | Daniel Malka |
-| Criado / atualizado | 2026-10-30 / 2026-10-31 |
+| Criado / atualizado | 2026-10-30 / 2026-12-03 |
 | Tickets | a definir pelo planejador |
 | Origem | Pedido do dono em 2026-10-30, fonte `tasks/PRD-032/SOURCE.md` no harness dir |
 | Depende de | PRD-031 (fluxo enxuto do builder), mesclado em `main` na 0.36.0 (commit de merge 40538a49). Este PRD parte desse estado. |
@@ -84,15 +84,16 @@ A parte A é R1 a R4 (respostas dos especialistas). A parte B é R5 a R8 (o que 
 ### Parte C · Bootstrap do repositório
 
 - R9 Mecanismo. O bootstrap estende o `/dh:setup` como uma segunda fase opcional. Não é um comando novo. Depois do perfil, o `/dh:setup` oferece escrever o mapa do repositório. O dono aceita ou recusa. Uma nova execução com a nota `bootstrap` nos argumentos atualiza o mapa sem refazer o perfil. As contagens de comandos continuam em 19 + 1. Verificável: o `setup.md` contém a oferta, o argumento `bootstrap` e o caminho do mapa. A contagem de comandos em `go run ./cmd/dh validate` não muda.
-- R10 Arquivo do mapa e escritor. O mapa é `<harness dir>/REPO-MAP.md`, um arquivo markdown no `language` do `project.yaml`. Não tem template nem chave em `project.yaml`. A skill `project-onboarding` ganha uma seção "Bootstrap do repositório" que define o formato e o procedimento. Uma execução do `docs-guide` (modelo `sonnet`) com as skills `repository-mapping` e `project-onboarding` lê o repositório e escreve o arquivo. A resposta dele segue a R1. O mapa tem no máximo 200 linhas e estas partes:
+- R10 Arquivo do mapa e escritor. O mapa é `<harness dir>/REPO-MAP.md`, um arquivo markdown no `language` do `project.yaml`. Não tem template nem chave em `project.yaml`. A skill `project-onboarding` ganha uma seção "Bootstrap do repositório" que define o formato e o procedimento. Uma execução do `docs-guide` (modelo `sonnet`) com as skills `repository-mapping` e `project-onboarding` lê o repositório e escreve o arquivo. A resposta dele segue a R1. O mapa tem no máximo 240 linhas e estas partes:
   1. Cabeçalho: data e o sha do `HEAD`. O Coordenador obtém o sha de uma execução do `qa-verifier` (`git rev-parse HEAD`) e o passa no despacho. O escritor o copia e não roda o git.
   2. Estrutura de nível superior: uma linha por diretório.
   3. Pontos de entrada e como rodar, testar, fazer lint e fazer build, com a fonte de cada comando.
   4. Arquitetura em no máximo 15 linhas: os componentes principais e como se ligam.
   5. Áreas de risco: caminhos em que uma mudança exige cuidado extra, com o motivo.
   6. Convenções que o código mostra, cada uma com um caminho de exemplo.
-  Toda afirmação cita um caminho relativo. Uma afirmação que o escritor não verificou é marcada como `hypothesis`. Quando o repositório tem mais de 15 diretórios de nível superior, o escritor para e o Coordenador pede ao dono que nomeie o escopo (o gate de segurança do EGM, adaptado). O escritor lê o repositório e não roda código nem scripts do projeto. Verificável: uma execução em uma fixture produz um mapa de no máximo 200 linhas com as seis partes e um sha no cabeçalho.
-- R11 Reutilização. O `repo-scout` lê o `REPO-MAP.md` primeiro quando ele existe e o trata como uma dica. O Coordenador acrescenta o caminho do mapa em `sources` nos despachos para o `repo-scout`, o `implementation-planner` e o `builder`. O Coordenador não lê o mapa por conta própria. O `builder` e o `implementation-planner` tratam o mapa como uma dica e o verificam contra a árvore, como o `repo-scout` faz. A `repository-mapping` ganha uma linha: use o mapa como ponteiro e verifique qualquer afirmação antes de ela sustentar um plano. Verificável: `repo-scout.md`, `builder.md`, `implementation-planner.md` e `repository-mapping` contêm cada um `REPO-MAP.md`. O `coordinator.md` não manda o Coordenador lê-lo.
+  7. Como provar: 5 a 10 funcionalidades, como chegar, o que observar e os dados de teste, com `verificado` ou `não verificado`; no máximo 40 linhas, derivada e regenerada com as partes 1–6.
+  Toda afirmação cita um caminho relativo. Uma afirmação que o escritor não verificou é marcada como `hypothesis`. Quando o repositório tem mais de 15 diretórios de nível superior, o escritor para e o Coordenador pede ao dono que nomeie o escopo (o gate de segurança do EGM, adaptado). O escritor lê o repositório e não roda código nem scripts do projeto. Verificável: uma execução em uma fixture produz um mapa de no máximo 240 linhas com as sete partes e um sha no cabeçalho.
+- R11 Reutilização. O `repo-scout` lê o `REPO-MAP.md` primeiro quando ele existe e o trata como uma dica. O Coordenador acrescenta o caminho do mapa em `sources` nos despachos para o `repo-scout`, o `implementation-planner`, o `builder` e o `qa-verifier` (neste, só a parte `## 7. Como provar`, no `/dh:verify`). O Coordenador não lê o mapa por conta própria. O `builder` e o `implementation-planner` tratam o mapa como uma dica e o verificam contra a árvore, como o `repo-scout` faz. A `repository-mapping` ganha uma linha: use o mapa como ponteiro e verifique qualquer afirmação antes de ela sustentar um plano. Verificável: `repo-scout.md`, `builder.md`, `implementation-planner.md` e `repository-mapping` contêm cada um `REPO-MAP.md`. O `coordinator.md` não manda o Coordenador lê-lo.
 - R12 Defasagem e atualização. O Coordenador passa o sha atual do `HEAD` (do `qa-verifier`) em cada despacho do `repo-scout`. Quando o sha do cabeçalho difere dele, o `repo-scout` reporta o mapa como desatualizado e ainda o usa como ponteiro. A atualização é disparada pelo dono (R9). O `/dh:setup` pode sobrescrever o `REPO-MAP.md`, a única exceção à sua regra "nunca sobrescreva um registro existente", porque o arquivo é dado derivado. No modo `repo`, o `.harness/REPO-MAP.md` é versionado como os outros registros internos. Verificável: os Limites do `setup.md` nomeiam a exceção para este único arquivo. O relatório do `repo-scout` tem uma linha `Map: fresh | stale | none`.
 
 ### Parte D · Limites e prova
@@ -270,3 +271,15 @@ Revalidação do documento depois da emenda de 2026-10-31 (D1 revertida): `evide
 **Docs:** `AGENTS.md` (regras atuais), `docs/adr/ADR-010-lean-coordinator-context.md`, os tutoriais e o fluxo de PRD, os dois roadmaps, `CHANGELOG.md` 0.37.0, a reconstrução do `dist/` e este PRD (linha de base, resultado, Resumo executado, Status). Fonte: tabela de posse do PLAN.md, T-3213 a T-3215.
 
 **Fora de escopo:** inalterado em relação à seção acima: hooks do EGM e o brainstorm de seis lentes, uma mudança de modelo do Coordenador, avaliações pagas e contagem de tokens, consolidação automática do `MEMORY.md` e mudanças nas regras de revisão. Um comando de bootstrap separado e uma regra de trava de runtime para uma escrita estreita do revisor continuam candidatos futuros.
+
+## Adendo 2026-12-03 · Preparo do projeto (0.51.0)
+
+O `/dh:setup` passa a preparar o projeto para agentes sem criar comando, skill ou template novo. A decisão veio da avaliação do cartão 314 e vale em mudança separada do cartão 313.
+
+- **R18 · §7 derivado no `REPO-MAP.md`.** O mapa passa a ter no máximo 240 linhas, e a parte `## 7. Como provar` ocupa no máximo 40. Ela lista 5 a 10 funcionalidades, como chegar, o que observar e os dados de teste, com `verificado` ou `não verificado`. É derivada e regenerada junto com as partes 1–6; não é curada à mão. `AGENTS.md:21` e `project-onboarding` são as fontes.
+- **R19 · Pendências curtas no `MEMORY.md`.** Cada lacuna aberta do §7 vira uma entrada em `## Pendências, bloqueios e próximo passo`, uma por lacuna e no máximo 1.200 caracteres; a tabela de 10 itens não é copiada, e o arquivo continua com o teto de 40.000 bytes.
+- **R20 · Prova dos comandos com consentimento.** O padrão é `not-run`. Com o sim explícito do dono, o Coordenador despacha o `qa-verifier` para rodar `test`, `lint` e `build` uma vez, sem instalar, com teto de 10 minutos; ele devolve `passed/failed/not-run` e não escreve teste, código ou documento. O `project-onboarding` continua proibido de executar comando que leu do repositório.
+- **R21 · Linha no `AGENTS.md` do projeto.** Com o mesmo sim e o mesmo mecanismo da linha `Fatos do sistema:`, o setup acrescenta `Como provar cada parte: ver REPO-MAP §7.` (no modo `global`, com o caminho do harness), só se ainda não existir, sem reescrever outra linha e sem uma segunda pergunta.
+- **R22 · Quem lê o §7.** O `coordinator.md` passa a incluir o `qa-verifier` entre os que recebem o mapa em `sources`; o `/dh:verify` passa o §7 no despacho; o `qa-verifier` usa o §7 como dica de fluxo, e o código vence. Sem esses três, o §7 fica inerte.
+
+**Validação:** teste de contrato em `internal/kit/preparar_contract_test.go`, `go test ./...`, `go vet ./...`, `dh validate .`, `go run ./cmd/dh build` e prova de clone limpo. A aderência dos agentes em sessão real fica para o Verificador.

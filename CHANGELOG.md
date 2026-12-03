@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.52.0 — 2026-12-03
+
+- **Preparo do projeto no `/dh:setup` (cartão 314).** O setup passa a produzir uma forma de provar o comportamento e de medir o que falta para um agente entregar com segurança, sem comando, agente, skill ou template novo. A mudança entra separada do cartão 313.
+  - **Mapa de verificação derivado.** O `REPO-MAP.md` ganha a parte `## 7. Como provar`, com 5 a 10 funcionalidades, como chegar, o que observar, dados de teste e `verificado` ou `não verificado`. O mapa sobe de 200 para 240 linhas, e o §7 ocupa no máximo 40. A parte é derivada e regenerada junto com as partes 1–6; não é curada à mão. `AGENTS.md`, `README.md`, o tutorial, `.skills/project-onboarding/SKILL.md` e `.agents/docs-guide.md` descrevem a mudança.
+  - **Pendências curtas no `MEMORY.md`.** Cada lacuna aberta do §7 vira uma entrada em `## Pendências, bloqueios e próximo passo`, uma por lacuna e no máximo 1.200 caracteres; a tabela de 10 itens não é copiada, e o teto de 40.000 bytes do arquivo continua. O template e o `project-onboarding` registram a regra.
+  - **Prova dos comandos com consentimento.** O padrão é `not-run`. Com o sim explícito do dono, o Coordenador despacha o `qa-verifier` para rodar `test`, `lint` e `build` uma vez, sem instalar, com teto de 10 minutos; ele devolve `passed/failed/not-run` e não escreve teste, código ou documento. O `project-onboarding` continua proibido de executar comando que leu do repositório; a execução é um despacho separado.
+  - **Linha no `AGENTS.md` do projeto.** Com o mesmo sim e o mesmo mecanismo da linha `Fatos do sistema:`, o setup acrescenta `Como provar cada parte: ver REPO-MAP §7.` (no modo `global`, com o caminho do harness), só quando a linha ainda não existe, sem reescrever outra linha.
+  - **Quem lê o §7.** O `coordinator` passa a incluir o `qa-verifier` entre os que recebem o `REPO-MAP` em `sources`; o `/dh:verify` passa o §7 no despacho; o `qa-verifier` usa o §7 como dica de fluxo, e o código vence. Sem esses três, o §7 ficaria inerte.
+  - **Docs.** `AGENTS.md`, `README.md`, `docs/tutorial.html`, `docs/prd/PRD-032-lean-coordinator-context.md` (adendo), `docs/adr/ADR-013-preparo-do-projeto.md`, `CHANGELOG.md`, `docs/roadmap.html`, `harness-manifest.json` e `dist/` regenerado por `go run ./cmd/dh build`.
+  - **Teste de contrato.** `internal/kit/preparar_contract_test.go` prende o §7, o teto de 240/40, a prova com `not-run` e consentimento, a entrada curta no `MEMORY` e a linha no `AGENTS.md` do projeto nos arquivos que precisam concordar. Sem eval paga.
+- Sem comando, agente, skill ou template novo. Comandos: 20 + 1. Agentes: 13. Skills: 23. Templates: 8.
+
 ## 0.51.0 — 2026-12-03
 
 - **Simplificação do kit, cortes 1 e 2 (cartão 313)**: menos texto relido a cada sessão, sem perder nenhuma regra. Muda a versão (e por isso o binário).

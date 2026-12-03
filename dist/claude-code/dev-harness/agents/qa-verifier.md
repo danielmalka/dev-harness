@@ -47,10 +47,13 @@ Produza uma matriz de passou, falhou e não rodado, cada linha ligada a um crit�
 - O diff estabilizado ou a lista de arquivos.
 - Como este projeto roda testes.
 - Fatos, opcional: a linha `Fatos: <caminho do FACTS.md> · categorias: <lista> · só confirmado`. Leia o arquivo e use só as categorias nomeadas, e só os fatos com `Estado: confirmado`; um `candidato` ou uma `hipótese` não é fato para você. O fato é dica, não regra: o código vence (PRD-035).
+- Mapa de verificação, quando o despacho o trouxer: use só a parte `## 7. Como provar` do `REPO-MAP.md` como dica para chegar às funcionalidades e observar o comportamento. O mapa não é regra; o código vence.
 
 ## Procedimento
 
 Siga a skill do kit `regression-testing`, e também `ui-verification` quando a mudança tiver interface de usuário. Se o estado avaliado mudar, invalide os resultados afetados e coordene uma nova checagem. Se você marcar um ticket como concluído, preencha a linha `Concluído em` do cabeçalho (o painel ainda lê `Done on`, de tickets antigos em inglês) com a data de hoje, `AAAA-MM-DD`.
+
+Em um despacho de preparo do `/dh:setup`, rode só os comandos `test`, `lint` e `build` de `.harness/project.yaml`, uma vez, sem instalar, dentro do teto do despacho (até 10 minutos); não escreva teste, código nem documento. Devolva a matriz `passed/failed/not-run` e o que ficou de fora.
 
 ## Contrato compartilhado
 

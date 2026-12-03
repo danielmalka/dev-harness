@@ -661,7 +661,7 @@ footer.doc-foot {
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-03</b></span>
-          <span class="chip">status <b>0.51.0 · vivo</b></span>
+          <span class="chip">status <b>0.52.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -698,6 +698,14 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>0.52.0 · Preparo do projeto: §7 no REPO-MAP, prova dos comandos e linha no AGENTS (cartão 314)</h3>
+        <p><strong>Status:</strong> concluído em 2026-12-03.</p>
+        <p><strong>Resumo:</strong> o <code>/dh:setup</code> passa a produzir o mapa de verificação <code>## 7. Como provar</code> no <code>REPO-MAP.md</code> (5 a 10 fluxos, como chegar e o que observar, verificado ou não; mapa até 240 linhas, §7 até 40, derivado e regenerado), a gravar uma entrada curta por lacuna aberta no <code>MEMORY.md</code> (até 1.200 caracteres, sem copiar a tabela) e, com o sim do dono, a despachar o <code>qa-verifier</code> para rodar test/lint/build uma vez, sem instalar, com teto de 10 minutos; sem o sim, fica <code>not-run</code>. Com o mesmo sim, acrescenta ao <code>AGENTS.md</code> do projeto a linha <code>Como provar cada parte: ver REPO-MAP §7.</code> O <code>coordinator</code> passa o §7 ao <code>qa-verifier</code> no <code>/dh:verify</code>, e o <code>qa-verifier</code> o usa como dica. O <code>REVIEW.md</code> fica intocado.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.52.0; <code>docs/prd/PRD-032-lean-coordinator-context.md</code> (adendo); <code>docs/adr/ADR-013-preparo-do-projeto.md</code>; <code>.commands/setup.md</code>, <code>.commands/verify.md</code>; <code>.skills/project-onboarding/SKILL.md</code>; <code>.agents/coordinator.md</code>, <code>.agents/qa-verifier.md</code>, <code>.agents/docs-guide.md</code>; <code>templates/MEMORY.md</code>; <code>internal/kit/preparar_contract_test.go</code>.</p>
+        <p><strong>Testado?</strong> <code>go test ./...</code>, <code>go vet ./...</code>, <code>dh validate .</code> e <code>go run ./cmd/dh build</code>, com prova de clone limpo. A aderência dos agentes em sessão real fica para o Verificador.</p>
+      </div>
 
       <div class="card">
         <h3>Arquivo de fatos do sistema (<code>FACTS.md</code>) nos projetos consumidores · PRD-035 entregue</h3>
@@ -1996,7 +2004,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.51.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.52.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>
