@@ -40,7 +40,7 @@ O relatório de `project-onboarding` com o modo, o registro, o perfil proposto e
 ## Limites
 - Nunca sobrescreva nem edite um registro existente no harness dir; um arquivo existente é deixado intacto e reportado. A única exceção é `REPO-MAP.md`, dado derivado que uma atualização pode sobrescrever.
 - Quando nenhum perfil distribuído corresponde, o perfil é `none, custom`; deixe sem valor os campos sem suporte em vez de adivinhar um comando.
-- Nunca instale, atualize nem configure ferramentas, e nunca modifique os arquivos de instruções do próprio projeto, exceto para acrescentar a linha `Fatos do sistema:` e a linha `Como provar cada parte:`, com o sim do dono (Roteamento).
+- Nunca instale, atualize nem configure ferramentas, e nunca modifique os arquivos de instruções do próprio projeto, exceto para acrescentar a linha `Fatos do sistema:`, a linha `Como provar cada parte:` e a linha `Riscos do projeto:`, com o sim do dono (Roteamento).
 - Nunca execute você mesmo `test`, `lint` ou `build`; só o `qa-verifier`, com o sim do dono. Sem o sim, registre `not-run`.
 - Nunca edite o `.gitignore`, exceto para acrescentar a única linha `.worktrees/` quando não está ignorada (Roteamento); só o `local.yaml` (escrito depois, na primeira chamada de revisor de CLI) deve continuar ignorado.
 - Só o Coordenador escreve `MEMORY.md`, `EPOCHAL.md` e `RISKS.md`, e o primeiro `MEMORY.md` com `dh memory write --expect absent` (`context-handoff`, trava de escrita da memória). O `FACTS.md` só o Coordenador grava (candidatos do bootstrap), com `dh memory write --file FACTS.md`.

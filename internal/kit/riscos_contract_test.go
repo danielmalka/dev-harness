@@ -47,6 +47,15 @@ func TestSetupRiscosLineContract(t *testing.T) {
 		"a linha `Como provar cada parte:` e a linha `Riscos do projeto:` no mesmo arquivo, pelo mesmo mecanismo e com o mesmo sim",
 		"O mesmo sim cobre a linha `Como provar cada parte:` e a linha `Riscos do projeto:` das seções seguintes; não faça uma segunda pergunta.",
 	)
+	// the closed lists of what setup may write into the project's own instruction file name the risks line too
+	mustContain(t, setup,
+		"nunca modifique os arquivos de instruções do próprio projeto, exceto para acrescentar a linha `Fatos do sistema:`, a linha `Como provar cada parte:` e a linha `Riscos do projeto:`, com o sim do dono",
+	)
+	mustContain(t, onboarding,
+		"As únicas exceções são a linha de referência do `FACTS.md`, a linha `Como provar cada parte:` e a linha `Riscos do projeto:`, só com o sim do dono",
+		"\"Linha de referência dos riscos\")",
+		"exceto a linha de referência do `FACTS.md`, a linha `Como provar cada parte:` e a linha `Riscos do projeto:` que o dono aceitou",
+	)
 	mustContain(t, onboarding,
 		"O mesmo sim cobre também a linha `Como provar cada parte:` e a linha `Riscos do projeto:` das seções seguintes; não faça uma segunda pergunta.",
 	)
