@@ -56,11 +56,11 @@ Tipografia: Outfit + Plus Jakarta Sans + JetBrains Mono. Não lave a página de 
 
 Um arquivo. Sem React, Tailwind, emoji, CDN de ícones nem imagem remota.
 
-Diagramas: fonte Mermaid em `<pre class="mermaid">`, renderizada pelo CDN do Mermaid depois do script da casca. Duas exceções de CDN, Mermaid (origem e versão exata fixadas em `stamp.sh`) e Google Fonts; todo o resto embutido. Nunca embuta SVG pré-renderizado.
+Diagramas: fonte Mermaid em `<pre class="mermaid">`, renderizada pelo CDN do Mermaid depois do script da casca. Duas exceções de CDN, Mermaid (origem e versão exata fixadas em `stamp.sh`) e Google Fonts; todo o resto embutido. Nunca embuta SVG pré-renderizado. Diagramas Excalidraw ficam num arquivo `.excalidraw` separado, só com link (origem: regra movida do `AGENTS.md`, cartão 313, 2026-12-03, decisão do dono).
 
 ## Fluxo
 
-1. Escolha o tipo em `references/types.md`. Se o usuário não nomeou um tipo, infira-o e declare-o no hero.
+1. Escolha o tipo em `references/types.md`. Se o usuário não nomeou um tipo, infira-o e declare-o no hero. Seções nomeadas pelo dono prevalecem sobre os títulos fixos: declare no hero o tipo mais próximo, com uma nota de desvio (origem: regra movida do `AGENTS.md`, cartão 313, 2026-12-03, decisão do dono).
 2. Confirme o caminho se não for óbvio. Padrão: `docs/<slug>.html`. Para `pdocs`, o caminho vem de `dh harness-path --json` (`pdocs`), nunca digitado nem inferido.
 3. Gere a casca. Rode o carimbo pelo caminho dele dentro da pasta desta skill (`<skill-folder>/scripts/stamp.sh`), resolvido a partir de onde o kit está instalado. `--out` aceita um caminho absoluto ou relativo ao diretório atual.
 

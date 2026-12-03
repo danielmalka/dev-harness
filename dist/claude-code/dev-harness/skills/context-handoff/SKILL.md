@@ -25,7 +25,7 @@ Toda escrita de `<harness dir>/MEMORY.md` pelo kit é uma operação de comparar
 4. No código de saída 3, o arquivo mudou desde que você o leu e nada foi escrito. Não repita o mesmo conteúdo: leia o `MEMORY.md` de novo, refaça a edição sobre o novo conteúdo e escreva mais uma vez. Um segundo código de saída 3 vai ao dono como uma pergunta numerada.
 5. Qualquer outra falha (código de saída 1) não escreveu nada: reporte-a e não recorra a editar o arquivo no local. Um runtime sem o binário compara o `sha256sum` do arquivo ao ler e de novo logo antes de escrever, e para se os dois diferirem.
 
-Resíduo, declarado: a trava protege os chamadores de `dh memory write`. Um escritor que edita o arquivo diretamente só é detectado quando a escrita dele cai antes da comparação, e o mod do Claude Code não força o uso do comando. A trava cobre só o `MEMORY.md`.
+Resíduo, declarado: a trava protege os chamadores de `dh memory write`. Um escritor que edita o arquivo diretamente só é detectado quando a escrita dele cai antes da comparação, e o mod do Claude Code não força o uso do comando. A trava cobre o `MEMORY.md` e o `FACTS.md` (`dh memory write --file FACTS.md`; lista fechada, só esses dois nomes, e outro nome sai com 1 e lista os dois); a trava do `FACTS.md` é o arquivo `FACTS.md.lock` do harness dir. Ela não cobre o `EPOCHAL.md` nem o `RISKS.md`, que ficam só com a regra organizacional. (origem: regra movida do `AGENTS.md`, cartão 313, 2026-12-03, decisão do dono)
 
 ## Quando usar
 

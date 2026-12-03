@@ -172,6 +172,7 @@ Os caminhos de binário específicos da máquina e os slugs de modelo medidos fi
 ## Referência rápida
 
 - Um comando, a primeira palavra é o binário; flags e entrada do prompt vêm da receita; compare o congelamento depois de toda chamada.
+- Os passos ficam em prosa nesta skill, sem subcomando `dh`. Promova a um `dh review run` só quando uma chamada precisar de kill ou de nova rodada manual dentro de um lote (decisão do dono, 2026-10-21; regra movida do `AGENTS.md`, cartão 313, 2026-12-03).
 - O resultado é o sinal de veredito da etapa, nunca o código de saída. `not-run`: uma classe, sem rodada, sem nova tentativa, dono avisado de imediato.
 
 ## Erros comuns
