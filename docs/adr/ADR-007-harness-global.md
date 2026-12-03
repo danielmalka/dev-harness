@@ -7,6 +7,7 @@
 | Decisor | Daniel Lemos (dono) |
 | Origem | PRD-014; T-1601; `.harness/projeto-harness-global.md` §8 (regra final aprovada); proposta do dono, conversa de 2026-10-08, registrada em `.harness/projeto-harness-global.md` |
 | Reversibilidade | cara: muda onde vivem memória, sessões e token do dashboard, remove `DH_DASHBOARD_ROOTS`/`DH_DASHBOARD_SPRITES` e exige versão nova da extensão VS Code |
+| Alterado por | ADR-016 (2026-12-03): o dashboard saiu; o token de parada em `<home>/dashboard/`, a chave `dashboard.sprites` e `/api/state` deixam de existir |
 | Relação | altera ADR-005 §2 (a trava casa também `<home>/projects/*/`) e ADR-006 D2 (`language` da pasta resolvida) e D5 (escrita em `<home>/projects/*/` não marca o gate), PRD-014 R19 |
 
 ## 1. Contexto

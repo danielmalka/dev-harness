@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | entregue em 2026-10-09 |
+| Status | entregue em 2026-10-09; substituído em 2026-12-03 pelo ADR-016, que removeu o dashboard |
 | Dono | Daniel Malka |
 | Criado / atualizado | 2026-10-08 / 2026-10-08 |
 | Tickets | (ainda sem tickets; o plano vem depois da aprovação) |

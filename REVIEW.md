@@ -16,7 +16,7 @@ Uma entrada por problema recorrente. Copie o bloco para cada regra nova.
 
 ### Contagem nos docs deriva da contagem real
 
-- Sintoma: um doc, README ou tutorial afirma uma contagem (13 agentes; 20 comandos em arquivos mais 1 registrado pelo mod) que não bate mais com as fontes.
+- Sintoma: um doc, README ou tutorial afirma uma contagem (13 agentes; 20 comandos) que não bate mais com as fontes.
 - Por que importa: o dono confia nas contagens declaradas; o `AGENTS.md` as fixa ("Agentes (13)"). Um número desatualizado diz que o kit perdeu ou ganhou capacidade quando isso não aconteceu.
 - Exemplo: `docs/tutorial.html:781`
 
