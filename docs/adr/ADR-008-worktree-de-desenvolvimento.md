@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | aceito (validação de documento aprovada em 2026-10-27, rodada 2); D1 emendada em 2026-11-16 pelo PRD-033 (a pasta passa a ser `<checkout>/.worktrees/<task-id>`) |
+| Status | aceito (validação de documento aprovada em 2026-10-27, rodada 2); D1 emendada em 2026-11-16 pelo PRD-033 (a pasta passa a ser `<checkout>/.worktrees/<task-id>`); D6 (remoção e interrupção) substituída em 2026-12-03 pelo ADR-014 (limpeza automática de worktree) |
 | Data | 2026-10-27 |
 | Decisor | Daniel Malka (dono), PRD-028 aprovado em 2026-10-27 com as suposições A1–A8 |
 | Origem | PRD-028 (R1–R36, R56, R61–R63); pendências do PRD: pasta do worktree (A5) e ferramenta do motor × `git worktree add` |
@@ -71,7 +71,7 @@ A decisão original (2026-10-27) foi a opção A, a pasta irmã `<pai>/<nome-do-
 - Ignore: a pasta fica dentro da árvore, então precisa estar no `.gitignore` do projeto. O `/dh:setup` acrescenta a linha `.worktrees/` (a única edição de `.gitignore` que ele faz) e o `/dh:build` confere com `git check-ignore` antes de criar; sem o ignore, encerra pela R17 e pede o `/dh:setup` ou a linha, sem editar nada. Sem o ignore, os arquivos do worktree entrariam como não rastreados no checkout principal e no clone do isolamento de CLI.
 - O `dh validate` ignora a pasta `.worktrees/` ao varrer o repositório; sem isso a cópia do repositório dentro dela era validada como se fosse parte dele (caminho privado, link quebrado) e falhava.
 - Registro (R16): o caminho entra no registro da tarefa relativo ao checkout principal, `.worktrees/<task-id>`, mais a branch. O despacho ao builder (R14) leva o caminho absoluto, calculado na hora e nunca gravado em arquivo versionado. Assim, nem o registro em modo `repo` (versionado) nem este ADR carregam caminho absoluto privado.
-- Compatibilidade: um registro anterior à 0.40.0 guarda a pasta irmã antiga `../<nome>.worktrees/<task-id>`. O `/dh:resume` e a oferta de limpeza aceitam esse caminho para esse worktree existente; todo worktree novo usa o caminho novo. Nada é migrado ou movido.
+- Compatibilidade: um registro anterior à 0.40.0 guarda a pasta irmã antiga `../<nome>.worktrees/<task-id>`. O `/dh:resume` e a limpeza aceitam esse caminho para esse worktree existente; todo worktree novo usa o caminho novo. Nada é migrado ou movido.
 - Resolvedor e trava de commit não mudam: o resolvedor (D3) lê o gitfile e não depende de onde a pasta está; um worktree em `<repo>/.worktrees/<id>/` não tem `/.harness/` no caminho (`gate.ts` linha 40), então o código do builder não vira registro.
 - Motivo decisivo: uma regra só para os bots e para o kit; no Claude Code a pasta fica dentro do diretório da sessão e não pede permissão de escrita extra, o que também fecha a pendência medida na consequência abaixo.
 - Residual aceito: com o `<project>` de uma chamada de CLI sendo o checkout principal, os worktrees da pasta `.worktrees/` entram na foto `--ignored`, e uma escrita do builder lá durante a chamada descarta o veredito (alarme falso, nunca omissão); a revisão aponta o caminho do worktree, não o do checkout principal, enquanto um worktree está sendo escrito (`clone-isolation.md`, seção 7).
@@ -125,6 +125,8 @@ A decisão original (2026-10-27) foi a opção A, a pasta irmã `<pai>/<nome-do-
 - Sem parser Go de `local.yaml`; `references/local.yaml.example` documenta a chave.
 
 ### D6 · Limpeza e falha
+
+> Substituída em 2026-12-03 pelo ADR-014 na remoção e na varredura: a limpeza é automática, inclui o worktree defasado e não pede o sim do dono. O texto abaixo fica como registro da decisão de 2026-10-27; a falha na criação continua valendo.
 
 - Remoção (R22–R24), só pelo Coordenador e só depois do merge e da tag: `git -C <wt> status --porcelain` vazio; e o `HEAD` do worktree é o `headRefOid` do PR mergeado (`gh pr view <n> --json state,headRefOid`) ou `git rev-list HEAD --not --remotes` sai vazio. A primeira forma cobre o merge squash com a branch remota apagada, em que os commits não estão em nenhuma ref remota mas o GitHub guarda `refs/pull/<n>/head`. Passando, `git worktree remove <caminho>` (sem `--force`) e `git branch -D <branch>` (o squash impede `-d`; a condição acima prova que o remoto tem os commits). Falhando, nada se remove e o Coordenador relata caminho e motivo.
 - Falha na criação (R17): caminho existente, branch já em uso em outro worktree, `task-id` inválido, `git worktree add` com erro ou a conferência de D2 divergente: o Coordenador relata a causa e para, sem voltar ao checkout principal sem a resposta do dono. Worktree criado que falhou na conferência fica onde está e é relatado.
