@@ -14,7 +14,7 @@ func TestConfigRoundTripPreservesBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Mode != "global" || c.Sprites != `C:\sprites dir\x` ||
+	if c.Mode != "global" ||
 		c.Projects[`C:\Users\me\repo`] != "win" || c.Projects["/a/b"] != "ab" {
 		t.Fatalf("parsed %+v", c)
 	}
@@ -39,7 +39,7 @@ func TestConfigRoundTripPreservesBytes(t *testing.T) {
 	}
 	b, _ = os.ReadFile(filepath.Join(home, "config.yaml"))
 	got := string(b)
-	for _, must := range []string{"language: pt-br\n", "mode: repo\n", "  other: keep\n", "    - cli:codex/gpt\n", "extra: 1\n", "  # first\n", "  \"/a/b\": ab2\n", "  \"/c/d\": cd\n"} {
+	for _, must := range []string{"language: pt-br\n", "mode: repo\n", "dashboard:\n", "  other: keep\n", "    - cli:codex/gpt\n", "extra: 1\n", "  # first\n", "  \"/a/b\": ab2\n", "  \"/c/d\": cd\n"} {
 		if !strings.Contains(got, must) {
 			t.Errorf("missing %q in\n%s", must, got)
 		}

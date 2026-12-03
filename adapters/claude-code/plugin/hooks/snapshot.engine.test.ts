@@ -1,7 +1,7 @@
 import { expect, test, mock } from 'claude-code/testing'
 import { applyEvent } from './snapshot-writer'
 
-// Engine-level tests of the mod's snapshot writer, /dh:dashboard command and R20 commit trap.
+// Engine-level tests of the mod's snapshot writer and R20 commit trap.
 // The world is an in-memory filesystem under the plugin; mock.clock moves only when told.
 const CWD = '/proj'
 const DH = '/dh-home' // DH_HOME of every test: nothing touches a real ~/.harness
@@ -10,7 +10,7 @@ const SID = 'sess-1'
 const FILE = `${SNAP}/${SID}.json`
 const T0 = Date.parse('2026-10-07T10:00:00Z')
 
-type Opts = { files?: Record<string, string>; limits?: { kind: string; percentUsed: number }[]; writeFails?: boolean; toolGate?: boolean; procFails?: boolean; env?: Record<string, string>; harness?: string }
+type Opts = { files?: Record<string, string>; limits?: { kind: string; percentUsed: number }[]; writeFails?: boolean; toolGate?: boolean; env?: Record<string, string>; harness?: string }
 
 function world(on: any, o: Opts = {}) {
   const files = new Map(Object.entries(o.files ?? {}))
@@ -38,13 +38,12 @@ function world(on: any, o: Opts = {}) {
   })
   on('command.register', (_$: any, e: any) => { registered.push(e); return { value: undefined } as any })
   on('process.run', (_$: any, e: any) => {
-    if (o.procFails) throw new Error('spawn failed')
     // `dh harness-path --json <dir>` answers o.harness (JSON) or fails like a dh without the subcommand.
     // git (repo root lookups) answers "not a repository": the mod falls back to the dir itself.
     if (e.argv[0] === 'git') return { value: { exitCode: 128, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as any
     if (e.argv[1] === 'harness-path') return { value: { exitCode: o.harness ? 0 : 2, stdout: o.harness ?? '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as any
     runs.push(e.argv)
-    return { value: { exitCode: 0, stdout: 'http://127.0.0.1:4747/\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as any
+    return { value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as any
   })
   on('session.start', () => ({ cwd: CWD }) as any)
   on('tool.call', async () => { if (o.toolGate && w.toolGate) await w.toolGate; return { result: 'ok' } as any })
@@ -282,14 +281,11 @@ test('heartbeat refreshes only updated_at every 30s and stops at SessionEnd', as
   expect(snap(w)).toEqual(closed)
 })
 
-test('R6 mod registers the dashboard command and runs dh dashboard --detach, returning the URL', async ($, on) => {
+test('the mod registers no slash command (none since 0.56.0, ADR-016)', async ($, on) => {
   const w = world(on)
   await $.session.start({ source: 'startup', cwd: CWD })
-  expect(w.registered.map((c: any) => c.name)).toEqual(['dashboard'])
-  const r: any = await $.command.run({ command: 'dashboard', args: '', origin: { kind: 'composer' }, presentation: { layout: 'main', columns: 80 } } as any)
-  expect(r.text).toBe('http://127.0.0.1:4747/')
-  expect(w.runs[0]!.slice(1)).toEqual(['dashboard', '--detach'])
-  expect(w.runs[0]![0]).toMatch(/bin\/dh(\.cmd)?$/)
+  expect(w.registered).toEqual([])
+  expect(w.runs).toEqual([])
 })
 
 test('heartbeat refreshes rate_limits from usage and keeps them when usage fails', async ($, on) => {
@@ -301,24 +297,6 @@ test('heartbeat refreshes rate_limits from usage and keeps them when usage fails
   await w.clock.advance(30_000)
   expect(snap(w).rate_limits).toEqual({ five_hour: 41 })
   expect(snap(w).updated_at).toBe('2026-10-07T10:00:30Z')
-})
-
-test('R6 extra args with shell metacharacters run nothing', async ($, on) => {
-  const w = world(on)
-  for (const args of ['& calc', '--port=1;rm', '$(x)', '--a|b', '"q"']) {
-    const r: any = await $.command.run({ command: 'dashboard', args, origin: { kind: 'composer' }, presentation: { layout: 'main', columns: 80 } } as any)
-    expect(r.text).toContain('unsupported argument')
-  }
-  expect(w.runs.length).toBe(0)
-  const ok: any = await $.command.run({ command: 'dashboard', args: '--port=4748', origin: { kind: 'composer' }, presentation: { layout: 'main', columns: 80 } } as any)
-  expect(ok.text).toBe('http://127.0.0.1:4747/')
-  expect(w.runs[0]!.slice(1)).toEqual(['dashboard', '--detach', '--port=4748'])
-})
-
-test('R6 a failing dh is reported in the command text, not thrown', async ($, on) => {
-  world(on, { procFails: true })
-  const r: any = await $.command.run({ command: 'dashboard', args: '', origin: { kind: 'composer' }, presentation: { layout: 'main', columns: 80 } } as any)
-  expect(r.text).toContain('failed')
 })
 
 // R20 trap

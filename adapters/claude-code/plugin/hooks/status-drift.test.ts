@@ -3,12 +3,12 @@ import { taskStatus } from './panel'
 import { driftMessage, findDrift, prdLink, statusValue } from './status-drift'
 import { STATUS_CASES } from './status-cases.fixture'
 
-// The same table internal/dashboard/dashboard_test.go (TestStatusCasesFixture) reads.
+// The same table internal/kit/ticket_status_test.go (TestStatusCasesFixture) reads.
 for (const c of STATUS_CASES) {
   test(`fixture status: ${c.name}`, () => expect(taskStatus(c.md)).toBe(c.want))
 }
 
-// Same cases as TestPRDLink in internal/dashboard/dashboard_test.go.
+// Same cases as TestPRDLink in internal/kit/ticket_status_test.go.
 const LINKS: Record<string, string> = {
   '| Story / PRD | PRD-003 (RF-1) |': 'PRD-003',
   '| PRD (RF-<n>) | PRD-011 (R1, R2) |': 'PRD-011',

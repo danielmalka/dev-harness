@@ -19,29 +19,22 @@ func cfgHome(t *testing.T, body string) (string, string) {
 }
 
 func TestSetConfigValue(t *testing.T) {
-	dir := t.TempDir()
 	home, p := cfgHome(t, cfgBody)
-	for _, c := range []struct{ k, v string }{{"mode", "global"}, {"dashboard.sprites", dir}} {
+	for _, c := range []struct{ k, v string }{{"mode", "global"}, {"worktree", "always"}} {
 		if err := SetConfigValue(home, c.k, c.v, false); err != nil {
 			t.Fatalf("%s: %v", c.k, err)
 		}
 	}
 	got, _ := LoadConfig(home)
-	if got.Mode != "global" || got.Sprites != dir || got.Projects["/a"] != "a" {
+	if got.Mode != "global" || got.Worktree != "always" || got.Projects["/a"] != "a" {
 		t.Fatalf("%+v", got)
 	}
 	b, _ := os.ReadFile(p)
-	if !strings.Contains(string(b), "# mine\nlanguage: en\n") || !strings.Contains(string(b), "reviewers:\n  code: [claude]\n") {
-		t.Errorf("unmodeled lines lost:\n%s", b)
-	}
-	// "~/" is stored as typed
-	t.Setenv("HOME", dir)
-	os.Mkdir(filepath.Join(dir, "sp"), 0o755)
-	if err := SetConfigValue(home, "dashboard.sprites", "~/sp", false); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ := LoadConfig(home); got.Sprites != "~/sp" {
-		t.Errorf("sprites %q", got.Sprites)
+	// unmodeled lines survive, the legacy `language` line and the legacy `dashboard:` block among them
+	for _, must := range []string{"# mine\nlanguage: en\n", "dashboard:\n  sprites: /old\n", "reviewers:\n  code: [claude]\n"} {
+		if !strings.Contains(string(b), must) {
+			t.Errorf("unmodeled line %q lost:\n%s", must, b)
+		}
 	}
 }
 
@@ -49,11 +42,11 @@ func TestSetConfigValueRefusedLeavesFileIntact(t *testing.T) {
 	home, p := cfgHome(t, cfgBody)
 	for _, c := range []struct{ k, v, msg string }{
 		{"language", "fr", "chave desconhecida"}, {"mode", "foo", "mode inválido"},
-		{"dashboard.sprites", "relativo", "não é um diretório absoluto"}, {"dashboard.sprites", "/no/such/dir", "não é um diretório absoluto"},
+		{"dashboard.sprites", "/tmp", "chave desconhecida"},
 		{"reviewers", "x", "à mão"}, {"projects", "x", "dh link"}, {"nope", "x", "chave desconhecida"},
 	} {
 		for _, unset := range []bool{false, true} {
-			if unset && c.k != "reviewers" && c.k != "projects" && c.k != "nope" && c.k != "language" {
+			if unset && c.k != "reviewers" && c.k != "projects" && c.k != "nope" && c.k != "language" && c.k != "dashboard.sprites" {
 				continue
 			}
 			err := SetConfigValue(home, c.k, c.v, unset)
@@ -83,7 +76,7 @@ func TestUnsetAndCreate(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if c, _ := LoadConfig(home); c.Mode != "" || c.Sprites != "" || c.Projects["/a"] != "a" {
+	if c, _ := LoadConfig(home); c.Mode != "" || c.Worktree != "" || c.Projects["/a"] != "a" {
 		t.Errorf("%+v", c)
 	}
 	home, _ = cfgHome(t, "") // no config.yaml yet
@@ -111,7 +104,7 @@ func TestLanguageIsUnknownKeyLikeAnyOtherNonexistentKey(t *testing.T) {
 			}
 		}
 	}
-	if err := SetConfigValue(home, "language", "en", false); err == nil || err.Error() != `chave desconhecida "language" (mode, dashboard.sprites, worktree)` {
+	if err := SetConfigValue(home, "language", "en", false); err == nil || err.Error() != `chave desconhecida "language" (mode, worktree)` {
 		t.Errorf("mensagem: %v", err)
 	}
 	if strings.Contains(strings.Join(ConfigKeys, ","), "language") {
@@ -119,5 +112,31 @@ func TestLanguageIsUnknownKeyLikeAnyOtherNonexistentKey(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(p); string(b) != cfgBody {
 		t.Errorf("o arquivo mudou:\n%s", b)
+	}
+}
+
+// ADR-016: the dashboard is gone. A config.yaml written before 0.56.0 still has `dashboard:` with `sprites:`;
+// it loads without error, the block is ignored and kept byte for byte on save, and HasLegacyDashboard flags it
+// so `dh config` and `dh doctor` can warn.
+func TestLegacyDashboardBlockIsIgnoredAndKept(t *testing.T) {
+	home, p := cfgHome(t, cfgBody)
+	c, err := LoadConfig(home)
+	if err != nil || c.Mode != "repo" || c.Projects["/a"] != "a" {
+		t.Fatalf("legacy config must still load: %+v, %v", c, err)
+	}
+	if !HasLegacyDashboard(cfgBody) {
+		t.Error("HasLegacyDashboard must see the top-level dashboard: block")
+	}
+	if HasLegacyDashboard("mode: repo\nreviewers:\n  dashboard: x\n# dashboard: y\n") {
+		t.Error("HasLegacyDashboard must read only a top-level key")
+	}
+	if err := SaveConfig(home, c); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(p); string(b) != cfgBody {
+		t.Errorf("an unchanged save must keep the legacy block:\n%s", b)
+	}
+	if err := SetConfigValue(home, "dashboard.sprites", "/tmp", false); err == nil || err.Error() != `chave desconhecida "dashboard.sprites" (mode, worktree)` {
+		t.Errorf("dashboard.sprites must be an unknown key: %v", err)
 	}
 }

@@ -1,6 +1,5 @@
 import type { EngineInterface, Register } from 'claude-code'
 import { denyCuratorShell, denySpawn, forceCuratorModel, guardFile, homeFrom, noteSpawn, resolvePath, warnThenNext } from './runtime-guard.ts'
-import { DASHBOARD_COMMAND, registerDashboard } from './dashboard-command.ts'
 import { applyEvent, iso, limitsFrom, type Ev, type Limits, type Snap } from './snapshot-writer.ts'
 import { driftMessage, findDrift, statusValue } from './status-drift.ts'
 import {
@@ -251,7 +250,7 @@ async function write($: EngineInterface, name: string, e: Ev): Promise<void> {
     const next = applyEvent(prev, name, e, now, limits)
     if (!next) return
     // After /clear or a resume the process continues under a new id and no session.start fires:
-    // fill what only that event would have written, so the dashboard can attribute the file to a project.
+    // fill what only that event would have written, so a reader of the snapshot can attribute the file to a project.
     if (name !== 'SessionEnd') {
       if (!next.cwd) { const c = await $.session.cwd().catch(() => undefined); if (typeof c === 'string' && c) next.cwd = c }
       if (!next.model?.id) { const m = await $.session.model().catch(() => undefined); if (typeof m === 'string' && m) next.model = { ...(next.model ?? {}), id: m } }
@@ -314,11 +313,8 @@ const failOpen = ($: EngineInterface, e: any, next: any) => next(e)
 // so panel.ts is the entry and chains the runtime-guard checks (ADR-005) ahead of its own.
 // The loader refuses $ passed across an import: denySpawn gets `{}`, guardFile gets <home> as a string.
 export const register: Register = on => {
-  registerDashboard(on)
-
   on('session.start', async ($, e, next) => {
     const r = await next(e)
-    await $.command.register(DASHBOARD_COMMAND).catch(() => undefined)
     await recordStart($, e)
     return r
   })

@@ -185,28 +185,27 @@ func TestHarnessPathPdocsField(t *testing.T) {
 func TestConfigCommand(t *testing.T) {
 	env(t)
 	code, out, _ := dh(t, "config")
-	if code != 0 || out != "mode: \ndashboard.sprites: \nworktree: \n" {
+	if code != 0 || out != "mode: \nworktree: \n" {
 		t.Fatalf("empty: %d %q", code, out)
 	}
-	sp := t.TempDir()
-	for _, a := range [][]string{{"mode", "global"}, {"dashboard.sprites", sp}} {
+	for _, a := range [][]string{{"mode", "global"}, {"worktree", "always"}} {
 		if code, _, e := dh(t, "config", "set", a[0], a[1]); code != 0 {
 			t.Fatalf("set %v: %s", a, e)
 		}
 	}
-	if _, out, _ = dh(t, "config"); out != "mode: global\ndashboard.sprites: "+sp+"\nworktree: \n" {
+	if _, out, _ = dh(t, "config"); out != "mode: global\nworktree: always\n" {
 		t.Errorf("text: %q", out)
 	}
-	if _, out, _ = dh(t, "config", "--json"); out != `{"mode":"global","dashboard.sprites":"`+sp+"\",\"worktree\":\"\"}\n" {
+	if _, out, _ = dh(t, "config", "--json"); out != `{"mode":"global","worktree":"always"}`+"\n" {
 		t.Errorf("json: %q", out)
 	}
 	if code, _, e := dh(t, "config", "set", "mode", "foo"); code != 1 || e == "" {
 		t.Errorf("invalid: %d %q", code, e)
 	}
-	if code, _, _ := dh(t, "config", "unset", "dashboard.sprites"); code != 0 {
+	if code, _, _ := dh(t, "config", "unset", "worktree"); code != 0 {
 		t.Error("unset")
 	}
-	if _, out, _ = dh(t, "config"); !strings.HasSuffix(out, "dashboard.sprites: \nworktree: \n") {
+	if _, out, _ = dh(t, "config"); out != "mode: global\nworktree: \n" {
 		t.Errorf("after unset: %q", out)
 	}
 }
@@ -220,7 +219,7 @@ func TestConfigSetLanguageIsUnknownKeyLikeFoo(t *testing.T) {
 	if codeLang == 0 || codeLang != codeFoo {
 		t.Fatalf("exit: language=%d foo=%d", codeLang, codeFoo)
 	}
-	if strings.Replace(errLang, `"language"`, `"foo"`, 1) != errFoo || !strings.Contains(errLang, `chave desconhecida "language" (mode, dashboard.sprites, worktree)`) {
+	if strings.Replace(errLang, `"language"`, `"foo"`, 1) != errFoo || !strings.Contains(errLang, `chave desconhecida "language" (mode, worktree)`) {
 		t.Errorf("mensagens:\n  language: %q\n  foo:      %q", errLang, errFoo)
 	}
 	if code, _, e := dh(t, "config", "unset", "language"); code == 0 || !strings.Contains(e, "chave desconhecida") {
@@ -261,5 +260,39 @@ func TestLinkNoWarningWhenHarness(t *testing.T) {
 	code, _, e := dh(t, "link", repo)
 	if code != 0 || e != "" {
 		t.Errorf("%d %q", code, e)
+	}
+}
+
+// ADR-016: a config.yaml from before 0.56.0 still has `dashboard:` with `sprites:`. `dh config` reads it without
+// breaking (exit 0, same output as without the block), warns once on stderr, and a `config set` of another key
+// keeps the block; `dh config set dashboard.sprites` is an unknown key.
+func TestConfigReadsLegacyDashboardSpritesWithWarning(t *testing.T) {
+	home, _ := env(t)
+	p := filepath.Join(home, "config.yaml")
+	legacy := "mode: global\ndashboard:\n  sprites: \"/old/sprites\"\nprojects:\n"
+	os.MkdirAll(home, 0o755)
+	os.WriteFile(p, []byte(legacy), 0o600)
+	code, out, e := dh(t, "config")
+	if code != 0 || out != "mode: global\nworktree: \n" {
+		t.Fatalf("legacy config: %d %q %q", code, out, e)
+	}
+	if !strings.Contains(e, "aviso: `dashboard.sprites` não existe mais e é ignorada") || !strings.Contains(e, p) {
+		t.Errorf("warning: %q", e)
+	}
+	if code, out, _ := dh(t, "config", "--json"); code != 0 || out != `{"mode":"global","worktree":""}`+"\n" {
+		t.Errorf("json: %d %q", code, out)
+	}
+	if code, _, e := dh(t, "config", "set", "worktree", "always"); code != 0 {
+		t.Fatalf("set worktree: %s", e)
+	}
+	if b, _ := os.ReadFile(p); !strings.Contains(string(b), "dashboard:\n  sprites: \"/old/sprites\"\n") {
+		t.Errorf("legacy block lost:\n%s", b)
+	}
+	if code, _, e := dh(t, "config", "set", "dashboard.sprites", "/tmp"); code == 0 || !strings.Contains(e, `chave desconhecida "dashboard.sprites"`) {
+		t.Errorf("set dashboard.sprites: %d %q", code, e)
+	}
+	os.WriteFile(p, []byte("mode: repo\n"), 0o600)
+	if _, _, e := dh(t, "config"); strings.Contains(e, "dashboard") {
+		t.Errorf("no legacy block, no warning: %q", e)
 	}
 }

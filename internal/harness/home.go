@@ -34,9 +34,8 @@ func Home() string {
 	return ""
 }
 
-// SessionsDir and DashboardDir are empty when Home is unknown, never a relative path.
-func SessionsDir() string  { return sub("sessions") }
-func DashboardDir() string { return sub("dashboard") }
+// SessionsDir is empty when Home is unknown, never a relative path.
+func SessionsDir() string { return sub("sessions") }
 
 func sub(name string) string {
 	if h := Home(); h != "" {
@@ -45,7 +44,7 @@ func sub(name string) string {
 	return ""
 }
 
-// EnsureHome creates <home>, projects/, sessions/, dashboard/ and an empty config.yaml when
+// EnsureHome creates <home>, projects/, sessions/ and an empty config.yaml when
 // missing. It is idempotent and never touches a repository. It returns the home path.
 func EnsureHome() (string, error) {
 	home := Home()
@@ -57,7 +56,7 @@ func EnsureHome() (string, error) {
 			return "", err
 		}
 	}
-	for _, d := range []string{home, "projects", "sessions", "dashboard"} {
+	for _, d := range []string{home, "projects", "sessions"} {
 		if d != home {
 			d = filepath.Join(home, d)
 		}

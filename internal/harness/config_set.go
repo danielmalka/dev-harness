@@ -2,26 +2,24 @@ package harness
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 )
 
 // ConfigKeys are the scalar keys `dh config` can read and write, in display order.
-var ConfigKeys = []string{"mode", "dashboard.sprites", "worktree"}
+var ConfigKeys = []string{"mode", "worktree"}
 
 // SetConfigValue sets (or, with value "" and unset, clears) one scalar key of <home>/config.yaml.
 // The load-modify-save runs under config.lock like Link; an invalid existing file is an error and
-// is never overwritten. dashboard.sprites is stored as typed, so a leading "~/" stays portable.
+// is never overwritten.
 func SetConfigValue(home, key, value string, unset bool) error {
 	switch key {
 	case "reviewers":
 		return fmt.Errorf("reviewers não é editável aqui: edite config.yaml ou .harness/project.yaml à mão")
 	case "projects":
 		return fmt.Errorf("projects não é editável aqui: use dh link")
-	case "mode", "dashboard.sprites", "worktree":
+	case "mode", "worktree":
 	default:
-		// `language` lands here like any nonexistent key: the option is gone (ADR-011), with no special message.
+		// `language` and `dashboard.sprites` land here like any nonexistent key: the options are gone (ADR-011, ADR-016).
 		return fmt.Errorf("chave desconhecida %q (%s)", key, strings.Join(ConfigKeys, ", "))
 	}
 	if unset {
@@ -38,13 +36,10 @@ func SetConfigValue(home, key, value string, unset bool) error {
 	if err != nil {
 		return err
 	}
-	switch key {
-	case "mode":
+	if key == "mode" {
 		c.Mode = value
-	case "worktree":
+	} else {
 		c.Worktree = value
-	default:
-		c.Sprites = value
 	}
 	return SaveConfig(home, c)
 }
@@ -58,16 +53,6 @@ func validConfigValue(key, v string) error {
 	case "worktree":
 		if v != "always" && v != "on-request" {
 			return fmt.Errorf("worktree inválido %q (always, on-request)", v)
-		}
-	default: // same rule as the dashboard's spritesDirOf
-		p := v
-		if strings.HasPrefix(p, "~/") {
-			if uh, err := os.UserHomeDir(); err == nil && uh != "" {
-				p = filepath.Join(uh, p[2:])
-			}
-		}
-		if fi, err := os.Stat(p); !filepath.IsAbs(p) || err != nil || !fi.IsDir() {
-			return fmt.Errorf("dashboard.sprites %q não é um diretório absoluto que exista", v)
 		}
 	}
 	return nil

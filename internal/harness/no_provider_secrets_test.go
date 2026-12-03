@@ -116,7 +116,7 @@ func TestNoProviderShapedSecretLiteralsInTests(t *testing.T) {
 
 func TestIsTestOrFixture(t *testing.T) {
 	for _, rel := range []string{"internal/harness/facts_test.go", "adapters/claude-code/plugin/hooks/panel.test.ts", "testdata/a.txt", "testdata/sub/b.json",
-		"internal/dashboard/testdata/legacy-en/TASK.md", "a/b/testdata/c", "evals/cases/x/prompt.md", "evals/fixtures/slice-01/BRIEF.md", "evals/not-run/y/README.md"} {
+		"internal/kit/testdata/legacy-en/TASK.md", "a/b/testdata/c", "evals/cases/x/prompt.md", "evals/fixtures/slice-01/BRIEF.md", "evals/not-run/y/README.md"} {
 		if !isTestOrFixture(rel) {
 			t.Errorf("%s must be scanned", rel)
 		}
