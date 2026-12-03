@@ -594,7 +594,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-03</b></span>
-          <span class="chip">status <b>0.57.0 · vivo</b></span>
+          <span class="chip">status <b>0.58.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -631,6 +631,18 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>0.58.0 · Simplificação do kit, fatia 5: guia de templates e comandos raros (cartão 313)</h3>
+        <p><strong>Status:</strong> concluído.</p>
+        <p><strong>Resumo:</strong> o <code>templates.md</code> passa a ser a fonte do guia de templates, e o <code>templates.html</code> a publicação,
+          com as mesmas seções e âncoras e um teste de paridade. O README encurta de 10.018 para 7.768 bytes, com o detalhe no tutorial
+          (<code>#registros</code>). Os comandos <code>/dh:consolidate-memory</code>, <code>/dh:dream</code> e <code>/dh:improve</code> vão para a seção
+          avançada (<code>#manutencao</code>), sem sair do kit. Os links e as âncoras antigos continuam resolvendo.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.58.0; <code>docs/tutoriais/templates.md</code>; <code>docs/tutoriais/templates.html</code>;
+          <code>internal/kit/templates_doc_test.go</code>; <code>README.md</code>; <code>docs/tutorial.html</code>.</p>
+        <p><strong>Testado?</strong> <code>go test ./...</code>, <code>dh build</code> e <code>dh validate</code>; navegação pelos links e âncoras antigos; prova de clone limpo dos binários (a versão muda).</p>
+      </div>
 
       <div class="card">
         <h3>0.57.0 · Simplificação do kit, fatia 4: cortes 3, 4a e 7 (cartão 313)</h3>
@@ -1994,7 +2006,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.57.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.58.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

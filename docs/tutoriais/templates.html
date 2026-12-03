@@ -596,7 +596,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
       <header class="hero">
         <div class="eyebrow">Catálogo · rascunho</div>
         <h1>Templates: quando usar cada um</h1>
-        <p class="lead">Guia dos sete modelos do kit: o que cada um responde, quem escreve, quando abrir e fechar, e como se relacionam.</p>
+        <p class="lead">Guia de sete dos oito modelos do kit: o que cada um responde, quem escreve, quando abrir e fechar, e como se relacionam. O oitavo, <code>REVIEW.md</code>, é o guia de revisão que o <code>/dh:setup</code> cria na raiz do projeto, e fica fora deste guia.</p>
         <div class="chips">
           <span class="chip">data <b>2026-09-20</b></span>
           <span class="chip">status <b>rascunho</b></span>
@@ -617,9 +617,19 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <h3>O que isto é</h3>
         <p>Os modelos vivem em <code>templates/</code> no kit, numa pasta só e todos em pt-BR (não há subpasta de idioma nem opção de idioma). No projeto consumidor, cada um é copiado para <code>.harness/</code> e preenchido. Quatro descrevem trabalho (PRD, Task/Bug, ADR, RFC); três guardam estado (MEMORY, EPOCHAL, RISKS). Este guia diz qual usar, quem escreve, quando abrir e quando fechar.</p>
       </div>
-      <div class="callout gold">Fato, hipótese e decisão ficam marcados como tal. Caminhos relativos ao projeto. Sem segredos. Cada critério de aceite é “quando X, então Y” e aponta o cenário ou teste que o prova. Evidência só existe com estado explícito: passou, falhou ou não executado. Typecheck não prova comportamento.</div>
+      <div class="callout gold">Fato, hipótese e decisão ficam marcados como tal. Caminhos relativos ao projeto. Sem segredos, tokens ou caminhos pessoais. Cada critério de aceite é “quando X, então Y” e aponta o cenário ou teste que o prova. Evidência só existe com estado explícito: passou, falhou ou não executado. Typecheck não prova comportamento.</div>
       <div class="callout stop">Os três registros de memória são escritos apenas pelo Coordenador. Os demais papéis reportam fatos, evidências e incidentes; não editam <code>MEMORY.md</code>, <code>EPOCHAL.md</code> nem <code>RISKS.md</code>.</div>
       <div class="callout">Os comentários HTML dentro dos templates são guia de preenchimento. Saem do arquivo final.</div>
+      <div class="card">
+        <h3>Como escolher</h3>
+        <ul>
+          <li><strong>Começa por uma dor de usuário ou de negócio?</strong> PRD. Cada requisito observável vira regra <code>R&lt;n&gt;</code> e é coberto por pelo menos um ticket de lane de teste (o <code>/dh:plan</code> exige isso). Se o escopo já é claro e cabe em um ticket, pule o PRD e abra o ticket com a story e as regras escritas nele.</li>
+          <li><strong>É uma fatia de trabalho para um agente executar?</strong> Ticket (<code>TASK.md</code>), com a story em uma frase e o comportamento no Fluxo. Se não cabe em poucos passos observáveis, divida antes de planejar. Se é um defeito, o mesmo arquivo com a reprodução no Fluxo e o teste de regressão no "Pronto quando".</li>
+          <li><strong>É uma escolha técnica cara de reverter?</strong> ADR. Inclua sempre a opção "manter como está" e a condição de revisão.</li>
+          <li><strong>É uma mudança técnica ampla sem PRD e com impacto além do autor?</strong> RFC, se quiser discussão formal antes. Em desenvolvimento solo com agentes, um ADR com status <code>proposto</code> costuma bastar; o RFC é opcional.</li>
+          <li><strong>É estado, histórico ou incidente?</strong> Nenhum dos anteriores. Reporte ao Coordenador, que escreve em <code>MEMORY.md</code>, <code>EPOCHAL.md</code> ou <code>RISKS.md</code>.</li>
+        </ul>
+      </div>
 
       <h2 id="prd"><span class="n">02</span>PRD</h2>
       <span class="tag">Produto · por quê e o quê</span>
@@ -646,11 +656,11 @@ pre.mermaid svg { max-width: 100%; height: auto; }
 
       <h2 id="fluxo"><span class="n">03</span>Fluxo novo: do PRD ao ticket</h2>
       <span class="tag">Produto · sem STORY.md</span>
-      <p>Não existe mais <code>STORY.md</code>: a story é uma frase dentro do ticket. O PRD nasce no <code>/dh:discover</code> e passa pelo <code>document-validator</code> (um validador, até duas rodadas) antes de chegar ao dono. Aprovado, o <code>/dh:plan</code> o quebra em tickets por lane, e cada regra observável <code>R&lt;n&gt;</code> precisa ser citada por um ticket de teste. O <code>/dh:build</code> roteia cada ticket pela lane; o ticket de implementação passa por <code>qa-verifier</code> e um revisor na primeira entrada (Claude quando <code>reviewers.code</code> o lista); uma reentrada da mesma tarefa avança uma entrada configurada, e o de teste só por <code>qa-verifier</code>. Com todos aprovados, <code>/dh:review feature PRD-&lt;n&gt;</code> faz a revisão final da feature (integração e aderência ao PRD) e termina em <code>FEATURE APROVADA</code>, <code>FEATURE REPROVADA</code> ou <code>FEATURE BLOQUEADA</code>. Ao fechar o lote, o Coordenador escreve a seção "Resumo executado" no fim do PRD e muda o status para <code>entregue em &lt;data&gt;</code>, mas só se nenhuma regra <code>R&lt;n&gt;</code> ficou "Não honrada" sem uma decisão registrada do dono; caso contrário o PRD não é marcado como entregue. Detalhes: <a href="../novo-fluxo-prd.md">docs/novo-fluxo-prd.md</a> e <a href="../prd/PRD-007-fluxo-prd-e-tickets.md">docs/prd/PRD-007-fluxo-prd-e-tickets.md</a>.</p>
+      <p>Não existe mais <code>STORY.md</code>: a story é uma frase dentro do ticket. O PRD nasce no <code>/dh:discover</code> e passa pelo <code>document-validator</code> (um validador, até <code>approved</code> ou duas rodadas) antes de chegar ao dono; o relatório fica em <code>&lt;documento&gt;.review.md</code>, ao lado do PRD. Aprovado, o <code>/dh:plan</code> o quebra em tickets por lane, e cada regra observável <code>R&lt;n&gt;</code> precisa ser citada por um ticket de teste. O <code>/dh:build</code> roteia cada ticket pela lane; o ticket de implementação passa por <code>qa-verifier</code> e um revisor na primeira entrada (Claude quando <code>reviewers.code</code> o lista); uma reentrada da mesma tarefa avança uma entrada configurada, e o de teste só por <code>qa-verifier</code>. Com todos aprovados, <code>/dh:review feature PRD-&lt;n&gt;</code> faz a revisão final da feature (integração e aderência ao PRD) e termina em <code>FEATURE APROVADA</code>, <code>FEATURE REPROVADA</code> ou <code>FEATURE BLOQUEADA</code>. Ao fechar o lote, o Coordenador escreve a seção "Resumo executado" no fim do PRD e muda o status para <code>entregue em &lt;data&gt;</code>, mas só se nenhuma regra <code>R&lt;n&gt;</code> ficou "Não honrada" sem uma decisão registrada do dono; caso contrário o PRD não é marcado como entregue. Detalhes: <a href="../novo-fluxo-prd.md">docs/novo-fluxo-prd.md</a> e <a href="../prd/PRD-007-fluxo-prd-e-tickets.md">docs/prd/PRD-007-fluxo-prd-e-tickets.md</a>.</p>
 
       <h2 id="task"><span class="n">04</span>Task e Bug</h2>
       <span class="tag">Execução · como executar uma fatia</span>
-      <p>O ticket que um agente recebe. Tudo que ele precisa para começar sem perguntar está no arquivo, sem ler o PRD inteiro. Depois do cabeçalho vêm Lane, Story, Fluxo, Regras (cópia literal das <code>R&lt;n&gt;</code> do PRD), Docs, Pronto quando, Resultado e Riscos e limites. A lane é <code>backend</code>, <code>frontend</code>, <code>dados</code>, <code>infra</code>, <code>teste (unitário)</code>, <code>teste (integração)</code> ou <code>teste (unitário e integração)</code>, e o <code>/dh:build</code> roteia por ela. Task e bug usam o mesmo modelo; no bug a reprodução entra no Fluxo e o teste de regressão verde entra no Pronto quando. Escreve <code>implementation-planner</code> (task) ou <code>debugger</code> (bug). Vive em <code>.harness/tasks/&lt;id&gt;/TASK.md</code>. Modelo: <code>templates/&lt;lang&gt;/TASK.md</code>.</p>
+      <p>O ticket que um agente recebe. Tudo que ele precisa para começar sem perguntar está no arquivo, sem ler o PRD inteiro. Depois do cabeçalho vêm Lane, Story, Fluxo, Regras (cópia literal das <code>R&lt;n&gt;</code> do PRD que o ticket honra), Docs, Pronto quando, Resultado e Riscos e limites. A lane é <code>backend</code>, <code>frontend</code>, <code>dados</code>, <code>infra</code>, <code>teste (unitário)</code>, <code>teste (integração)</code> ou <code>teste (unitário e integração)</code>, e o <code>/dh:build</code> roteia por ela. Task e bug usam o mesmo modelo, e o ticket de bug não tem seção de defeito: a reprodução entra no Fluxo e o teste de regressão verde entra no Pronto quando. Escreve <code>implementation-planner</code> (task) ou <code>debugger</code> (bug). Vive em <code>.harness/tasks/&lt;id&gt;/TASK.md</code>. Modelo: <code>templates/TASK.md</code>.</p>
       <div class="grid-2">
         <div class="card in">
           <h3>Entra</h3>
@@ -675,7 +685,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
 
       <h2 id="adr"><span class="n">05</span>ADR</h2>
       <span class="tag">Decisão · o que foi decidido e por quê</span>
-      <p>Uma decisão durável, cara de reverter, com contexto, opções, escolha, consequências e condição de revisão. Escreve <code>architect</code>; aprova o dono. Tem a mesma forma que a skill <code>architecture-decisions</code> produz. Fecha com status aceito e é revisto quando a condição de revisão ocorrer. Modelo: <code>templates/&lt;lang&gt;/ADR.md</code>.</p>
+      <p>Uma decisão durável, cara de reverter, com contexto, opções, escolha, consequências e condição de revisão. Escreve <code>architect</code>; aprova o dono. Tem a mesma forma que a skill <code>architecture-decisions</code> produz. Fecha com status aceito e é revisto quando a condição de revisão ocorrer. Modelo: <code>templates/ADR.md</code>.</p>
       <div class="grid-2">
         <div class="card in">
           <h3>Entra</h3>
@@ -698,7 +708,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
 
       <h2 id="rfc"><span class="n">06</span>RFC</h2>
       <span class="tag">Decisão · proposta antes de construir · opcional</span>
-      <p>Propõe uma mudança técnica ampla e coleta objeções antes de construir. Aprovado, gera ADR para a decisão durável e tickets para o trabalho. Em desenvolvimento solo com agentes a função de coletar objeções quase não existe; um ADR com status proposto costuma bastar. Modelo: <code>templates/&lt;lang&gt;/RFC.md</code>.</p>
+      <p>Propõe uma mudança técnica ampla e coleta objeções antes de construir. Aprovado, gera ADR para a decisão durável e tickets para o trabalho. Em desenvolvimento solo com agentes a função de coletar objeções quase não existe; um ADR com status proposto costuma bastar. Modelo: <code>templates/RFC.md</code>.</p>
       <div class="grid-2">
         <div class="card in">
           <h3>Entra</h3>
@@ -802,14 +812,14 @@ flowchart TB
             <tr><th>Template</th><th>Responde</th><th>Quem escreve</th><th>Abrir quando</th><th>Fechar quando</th></tr>
           </thead>
           <tbody>
-            <tr><td><code>PRD.md</code></td><td>Por quê e o quê</td><td>Dono do produto, com product-discovery</td><td>Dor sem escopo e aceite claros</td><td>Regras e aceite aprovados; status entregue em &lt;data&gt; só sem regra "Não honrada" sem decisão do dono</td></tr>
-            <tr><td><code>TASK.md</code> (ticket)</td><td>Como executar uma fatia</td><td>implementation-planner; executa o builder</td><td>PRD aprovado</td><td>Checks passaram, revisão feita, resultado preenchido</td></tr>
-            <tr><td><code>TASK.md</code> (bug)</td><td>O que falha e por quê</td><td>debugger</td><td>Defeito reportado ou observado</td><td>Reprodução no Fluxo e regressão verde no Pronto quando, ou inconclusivo com lacuna</td></tr>
-            <tr><td><code>ADR.md</code></td><td>Qual decisão durável</td><td>architect; aprova o dono</td><td>Escolha cara de reverter</td><td>Status aceito; revisto na condição de revisão</td></tr>
-            <tr><td><code>RFC.md</code></td><td>Qual mudança técnica se propõe</td><td>Engenharia</td><td>Mudança ampla sem PRD, impacto além do autor</td><td>Aprovado (gera ADR e tickets), rejeitado ou retirado</td></tr>
-            <tr><td><code>MEMORY.md</code></td><td>Estado vigente</td><td>Só o Coordenador</td><td>setup do projeto</td><td>Nunca; enxugado por consolidate-memory</td></tr>
-            <tr><td><code>EPOCHAL.md</code></td><td>Histórico bruto</td><td>Só o Coordenador</td><td>Primeiro consolidate-memory</td><td>Nunca; só recebe lotes</td></tr>
-            <tr><td><code>RISKS.md</code></td><td>Incidentes e prevenção</td><td>Só o Coordenador</td><td>setup do projeto</td><td>Nunca; incidentes resolvidos permanecem</td></tr>
+            <tr><td><code>PRD.md</code></td><td>Por quê e o quê (produto)</td><td>Dono do produto, com <code>product-discovery</code></td><td>Uma dor ou oportunidade ainda não tem escopo e aceite claros</td><td>Requisitos (regras) e aceite aprovados; status <code>entregue em &lt;data&gt;</code> só quando nenhuma regra ficou "Não honrada" sem decisão registrada do dono</td></tr>
+            <tr><td><code>TASK.md</code> (ticket)</td><td>Como executar uma fatia</td><td><code>implementation-planner</code>; executado pelo builder</td><td>O PRD foi aprovado</td><td>Checks passaram, revisão feita, resultado preenchido</td></tr>
+            <tr><td><code>TASK.md</code> (bug)</td><td>O que falha e por quê</td><td><code>debugger</code></td><td>Um defeito foi reportado ou observado</td><td>Reprodução no Fluxo e teste de regressão verde no "Pronto quando", ou status inconclusivo com lacuna declarada</td></tr>
+            <tr><td><code>ADR.md</code></td><td>Qual decisão durável foi tomada e por quê</td><td><code>architect</code>, aprovado pelo dono</td><td>Uma escolha cara de reverter precisa de registro</td><td>Status <code>aceito</code>; revisado quando a condição de revisão ocorrer</td></tr>
+            <tr><td><code>RFC.md</code> (opcional)</td><td>Qual mudança técnica se propõe, antes de construir</td><td>Engenharia</td><td>Mudança ampla sem PRD, com impacto além do autor</td><td>Aprovado (gera ADR e tickets), rejeitado ou retirado</td></tr>
+            <tr><td><code>MEMORY.md</code></td><td>Estado vigente da execução</td><td>Só o Coordenador</td><td>Na inicialização do projeto (<code>setup</code>)</td><td>Nunca fecha; é enxugado por <code>consolidate-memory</code></td></tr>
+            <tr><td><code>EPOCHAL.md</code></td><td>Histórico bruto das memórias anteriores</td><td>Só o Coordenador</td><td>No primeiro <code>consolidate-memory</code></td><td>Nunca fecha; só recebe lotes</td></tr>
+            <tr><td><code>RISKS.md</code></td><td>Incidentes graves e prevenção</td><td>Só o Coordenador</td><td>Na inicialização do projeto</td><td>Nunca fecha; incidentes resolvidos permanecem</td></tr>
           </tbody>
         </table>
       </div>
@@ -850,7 +860,7 @@ flowchart LR
       </div>
       <div class="card">
         <h3>Locais sugeridos no projeto consumidor</h3>
-        <p><code>.harness/project.yaml</code> · <code>.harness/MEMORY.md</code> · <code>.harness/EPOCHAL.md</code> · <code>.harness/RISKS.md</code> · <code>.harness/prd/PRD-001.md</code> · <code>.harness/adr/ADR-001.md</code> · <code>.harness/rfc/RFC-001.md</code> · <code>.harness/tasks/T-001/TASK.md</code> · <code>.harness/tasks/BUG-001/TASK.md</code></p>
+        <p><code>.harness/project.yaml</code> (perfil do projeto, do <code>setup</code>) · <code>.harness/MEMORY.md</code> · <code>.harness/EPOCHAL.md</code> · <code>.harness/RISKS.md</code> · <code>.harness/prd/PRD-001.md</code> · <code>.harness/adr/ADR-001.md</code> · <code>.harness/rfc/RFC-001.md</code> (opcional) · <code>.harness/tasks/T-001/TASK.md</code> · <code>.harness/tasks/BUG-001/TASK.md</code></p>
       </div>
 
       <h2 id="aberto"><span class="n">11</span>Mapeado vs. em aberto</h2>
@@ -858,7 +868,7 @@ flowchart LR
         <div class="card in">
           <h3>Mapeado</h3>
           <ul>
-            <li>Oito modelos em <code>templates/</code>, numa pasta só e todos em pt-BR.</li>
+            <li>Oito modelos em <code>templates/</code> (os sete deste guia e o <code>REVIEW.md</code>), numa pasta só e todos em pt-BR.</li>
             <li><code>.harness/tasks/&lt;id&gt;/</code> e os três registros de memória definidos pelo plano do produto.</li>
             <li>Formato de resultado da task igual ao formato de resposta das skills.</li>
           </ul>
@@ -866,7 +876,7 @@ flowchart LR
         <div class="card out">
           <h3>Em aberto</h3>
           <ul>
-            <li>Diretórios <code>prd/</code>, <code>adr/</code> e <code>rfc/</code> são convenção sugerida, não decisão do plano.</li>
+            <li>Diretórios <code>prd/</code>, <code>adr/</code> e <code>rfc/</code> são convenção sugerida, não decisão do plano, e podem mudar no perfil do projeto.</li>
             <li>Manter ou descartar o RFC como template de primeira linha.</li>
             <li>Modelo separado de “plano”, “evidência”, “revisão” e “handoff”: a fatia usa <code>TASK.md</code>; evidência
               fica em <code>.harness/tasks/&lt;id&gt;/evidence/</code>; handoff é o comando
@@ -876,7 +886,7 @@ flowchart LR
       </div>
 
       <footer class="doc-foot">
-        <div>Arquivo: <code>docs/tutoriais/templates.html</code> · tipo <code>catalogo</code></div>
+        <div>Arquivo: <code>docs/tutoriais/templates.html</code> · tipo <code>catalogo</code> · publicação de <a href="templates.md">templates.md</a>, a fonte que se edita (mesmas seções e âncoras)</div>
         <div>Próximo passo: usar os templates via <code>/dh:setup</code> na fixture slice-01.</div>
       </footer>
     </main>

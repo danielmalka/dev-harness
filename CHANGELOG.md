@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.58.0 — 2026-12-03
+
+- **Simplificação do kit, fatia 5: corte 6 e comandos raros (cartão 313)**. Sem perder regra nem informação. Muda a versão (e por isso o binário).
+  - **Guia de templates unificado (corte 6)**: `docs/tutoriais/templates.md` é a fonte que se edita, e `templates.html` é a publicação, no visual 2a, com as mesmas seções e âncoras. O que só um dos dois dizia passou para os dois (o "Como escolher", os "Entra" e "Fica de fora" de cada modelo, a tabela com a redação completa, o relatório `.review.md` do PRD). Os modelos de TASK, ADR e RFC no HTML apontavam para `templates/<lang>/`, que não existe; agora apontam para `templates/`. As âncoras antigas do Markdown continuam como apelidos. O teste `internal/kit/templates_doc_test.go` falha quando os dois deixam de dizer o mesmo, quando uma seção do HTML não tem âncora no Markdown ou quando os diagramas divergem.
+  - **README mais curto**: de 10.018 para 7.768 bytes. Os parágrafos longos sobre o `FACTS.md`, o §7 do `REPO-MAP.md` com a prova dos comandos e a trava de hash do `MEMORY.md` foram para a nova subseção "Como o kit grava os registros" do tutorial (`#registros`), e o README ficou com links. As células da tabela "O que o kit grava e onde" ficaram curtas.
+  - **Comandos raros perdem só o destaque (decisão 3 do dono)**: `/dh:consolidate-memory`, `/dh:dream` e `/dh:improve` saem do caminho principal do tutorial para "Manutenção e avaliação", na seção Avançado (`#manutencao`), e para uma tabela própria no fim da referência dos comandos; o README aponta para lá. Nenhum comando nem skill foi removido.
+  - **Navegação**: os 67 links e as 126 âncoras da versão anterior (README, CONTRIBUTING, SECURITY, AGENTS, tutorial, início rápido, roadmap, plano de produto e guias de `docs/tutoriais/`) continuam resolvendo.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.57.0 — 2026-12-03
 
 - **Simplificação do kit, fatia 4: cortes 3, 4a e 7 (cartão 313)**. Menos texto relido, sem perder regra; o conteúdo longo vai para documentos lidos sob demanda. Muda a versão (e por isso o binário).
