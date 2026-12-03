@@ -1,8 +1,8 @@
 # Changelog
 
-## Em andamento (cartão 313, ainda sem versão)
+## 0.51.0 — 2026-12-03
 
-- **Simplificação do kit, cortes 1 e 2 (cartão 313)**: menos texto relido a cada sessão, sem perder nenhuma regra. A versão sai com o merge: o número vive em `internal/build/build.go`, que esta fatia não toca.
+- **Simplificação do kit, cortes 1 e 2 (cartão 313)**: menos texto relido a cada sessão, sem perder nenhuma regra. Muda a versão (e por isso o binário).
   - **`AGENTS.md` só com regra vigente** (corte 1): saiu a narrativa de versões e transições (idioma, rótulos, arquivo de fatos, contagens, worktree, extensão), e as origens ficaram curtas. A história foi, literal, para o ADR de origem (ADR-007, ADR-008 e ADR-011, seção «Histórico movido do `AGENTS.md`») e, para as regras sem ADR próprio, para o ADR-012 (novo). Nenhuma regra, link ou literal fixado por teste saiu ("quatro itens"; "Mermaid" e "Google Fonts").
   - **Procedimento do `debugger` e do `architect` só na skill** (corte 2): o `## Procedimento` dos dois papéis virou um ponteiro para `systematic-debugging`, `api-contracts` e `architecture-decisions`, com o caminho no clone e no plugin e a regra que não pode faltar. Os passos que estavam nos papéis já estavam todos nas skills; as skills não mudaram. No papel ficam o limite de escrita, o gatilho, o nome da skill e o formato da entrega, e o bullet de leitura do `FACTS.md` continua em `## Entradas mínimas`.
 - Sem comando, agente ou skill novo. Comandos: 20 + 1. Agentes: 13. Skills: 23. Templates: 8.

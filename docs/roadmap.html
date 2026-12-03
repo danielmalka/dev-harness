@@ -660,8 +660,8 @@ footer.doc-foot {
         <h1>Roadmap · Dev Harness</h1>
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
-           <span class="chip">data <b>2026-11-18</b></span>
-          <span class="chip">status <b>0.50.0 · vivo</b></span>
+           <span class="chip">data <b>2026-12-03</b></span>
+          <span class="chip">status <b>0.51.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -708,6 +708,18 @@ profiles/"] --> B["dh build"]
         <p><strong>Status:</strong> entregue em 2026-11-18, em quatro fatias: F1 (trava, mod e <code>dh facts check</code>) na 0.47.0, F2 (escrita dos candidatos) na 0.48.0, F3 (curadoria) na 0.49.0 e F4 (leitura pelos especialistas) na 0.50.0, cada uma com revisão e verificação em sessão real.</p>
         <p><strong>Eval paga dispensada:</strong> a F5, a prova com eval paga (3 casos, 2 braços, 3 repetições, teto de US$ 80), foi dispensada pelo dono em 2026-11-18 (D12 do PRD). Não foi executada: o efeito do arquivo no resultado e no custo dos agentes não foi medido. A preparação ficou na branch <code>feat/facts-f5</code>, parada e fora da <code>main</code>.</p>
         <p><strong>Relações:</strong> <code>docs/prd/PRD-035-arquivo-de-fatos.md</code> (D12); PRD-032; PRD-034; ADR-005; ADR-007; <code>CHANGELOG.md</code> 0.47.0 a 0.50.0.</p>
+      </div>
+
+      <div class="card">
+        <h3>0.51.0 · Simplificação do kit, cortes 1 e 2 (cartão 313)</h3>
+        <p><strong>Status:</strong> concluído (primeira fatia da simplificação; os demais cortes do relatório dependem das respostas do dono).</p>
+        <p><strong>Resumo:</strong> menos texto relido a cada sessão, sem perder regra. O <code>AGENTS.md</code> fica só com regra vigente:
+          a história das regras foi, literal, para o ADR de origem (ADR-007, ADR-008, ADR-011) e, para as regras sem ADR, para o ADR-012.
+          O procedimento do <code>debugger</code> e do <code>architect</code> fica só nas skills (<code>systematic-debugging</code>,
+          <code>api-contracts</code>, <code>architecture-decisions</code>), com ponteiro e caminho no papel.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.51.0; <code>docs/adr/ADR-012-historico-das-regras.md</code>; ADR-003; ADR-007; ADR-008; ADR-011;
+          <code>.agents/debugger.md</code>; <code>.agents/architect.md</code>.</p>
+        <p><strong>Testado?</strong> <code>go test ./...</code>, <code>dh build</code> e <code>dh validate</code>; prova de clone limpo dos binários (a versão muda).</p>
       </div>
 
       <div class="card">
@@ -1792,18 +1804,6 @@ profiles/"] --> B["dh build"]
       <p>Itens com PRD ou decisão fixada, sem release ainda.</p>
 
       <div class="card">
-        <h3>Simplificação do kit (cartão 313)</h3>
-        <p><strong>Descrição:</strong> reduzir o texto que se relê a cada sessão sem perder nenhuma regra; texto longo
-          (história, how-to) fica em documento consultado só sob demanda. Cortes 1 e 2 feitos: o <code>AGENTS.md</code>
-          só com regra vigente (a história foi para os ADRs de origem e para o ADR-012) e o procedimento do
-          <code>debugger</code> e do <code>architect</code> só nas skills.</p>
-        <p><strong>Status:</strong> em andamento; os cortes 1 e 2 estão no <code>CHANGELOG.md</code>, em «Em andamento», e
-          ganham versão no merge. Os demais cortes do relatório dependem das respostas do dono.</p>
-        <p><strong>Relações:</strong> <code>docs/adr/ADR-012-historico-das-regras.md</code>; ADR-003; ADR-007; ADR-008; ADR-011;
-          <code>.agents/debugger.md</code>; <code>.agents/architect.md</code>; <code>CHANGELOG.md</code>.</p>
-      </div>
-
-      <div class="card">
         <h3>Sonda H3 do <code>agy</code> (cwd do processo)</h3>
         <p><strong>Descrição:</strong> o <code>agy</code> segue na árvore viva, só como revisor e nunca planejando,
           até uma sonda datada mostrar que ele opera no cwd do processo. Depois dessa sonda, ele pode rodar no clone
@@ -1996,7 +1996,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.50.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.51.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>
