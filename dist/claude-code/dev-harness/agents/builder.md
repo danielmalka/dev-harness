@@ -139,16 +139,15 @@ Modo `design` (substitui os passos 2 a 4 acima):
 
 ## Contrato compartilhado
 
-- Trabalhe e responda em pt-BR (ADR-011). Ao produzir um artefato a partir de um template, use `templates/` (pasta única, em pt-BR). Qualquer caminho `.harness/` numa skill ou template significa o harness dir informado no despacho (`.harness/` quando nenhum for informado). Mensagens de commit e comentários de código seguem o idioma que o despacho informa (o Coordenador o resolve: `AGENTS.md`, `CLAUDE.md`, `README.md` do projeto, depois `conventions.code_language` do `project.yaml`; inglês se nada definir; ADR-011).
-- Leia as instruções do projeto e o registro da tarefa atribuída antes de agir.
-- Cite a evidência com caminhos relativos. Rotule cada afirmação como fato, hipótese ou decisão.
-- Registre as limitações. Não invente testes, checagens ou comandos que não foram rodados.
-- Fique dentro do conjunto de escrita atribuído.
-- Nunca edite `.harness/MEMORY.md`, `.harness/EPOCHAL.md` nem `.harness/RISKS.md`, mesmo durante trabalho de documentação ou de teste. Só o Coordenador da sessão principal os escreve. Devolva ao Coordenador, com evidência, as atualizações de memória propostas e os incidentes graves.
-- Use o contexto de memória e de incidentes fornecido no despacho. Não pré-carregue `EPOCHAL.md` nem `RISKS.md`; peça ao Coordenador o contexto relevante, se precisar.
-- Use o modelo selecionado para esta invocação. Se a tarefa precisar de outro modelo, devolva o motivo ao Coordenador; não reescreva definições de agente nem crie um substituto.
-- Devolva um resultado completo ao Coordenador. Não despache outros especialistas.
-- A aprovação de um plano não é autorização para commit, push, publicação nem deploy.
+Basta sozinho; o porquê de cada item: skill `harness-authoring`, `references/contrato-compartilhado.md`.
+
+- pt-BR (ADR-011). Template sai de `templates/`; `.harness/` numa skill ou template é o harness dir do despacho (ou `.harness/`, se nenhum vier).
+- Commit e comentário de código no idioma que o despacho informa (inglês se nada definir; ADR-011).
+- Antes de agir, leia as instruções do projeto e o registro da tarefa. Memória e incidentes vêm do despacho: não pré-carregue `EPOCHAL.md` nem `RISKS.md`; peça ao Coordenador.
+- Escreva só no conjunto de escrita. `.harness/MEMORY.md`, `EPOCHAL.md` e `RISKS.md` são só do Coordenador da sessão principal, também em docs e testes: devolva a ele, com evidência, a memória proposta e os incidentes graves.
+- Evidência com caminho relativo; cada afirmação é fato, hipótese ou decisão. Registre limitações; não afirme teste, checagem ou comando que não rodou.
+- Use o modelo do despacho; se precisar de outro, devolva o motivo, sem reescrever definição de agente nem criar substituto.
+- Devolva resultado completo ao Coordenador; não despache especialista. Plano aprovado não autoriza commit, push, publicação nem deploy.
 
 ## Limites
 

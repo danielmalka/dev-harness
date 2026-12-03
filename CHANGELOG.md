@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.57.0 — 2026-12-03
+
+- **Simplificação do kit, fatia 4: cortes 3, 4a e 7 (cartão 313)**. Menos texto relido, sem perder regra; o conteúdo longo vai para documentos lidos sob demanda. Muda a versão (e por isso o binário).
+  - **Corte 3, contrato compartilhado dos especialistas**: os 12 papéis trazem um núcleo curto em `## Contrato compartilhado` (6 itens, 7 no `builder`, no `debugger` e no `release-manager`, que mantêm o idioma de commit), que basta quando o bot abre só o papel. O texto longo e o porquê de cada item ficam em `.skills/harness-authoring/references/contrato-compartilhado.md`. A permissão de correção continua em cada papel, fora do contrato.
+  - **Corte 4a, revisores externos no coordenador**: a leitura de `reviewers:`, quem roda a chamada, o paralelismo, a falha de transporte, a mescla e o `local.yaml` saem do `coordinator.md` para `.skills/external-clis/references/coordenador.md`, com um ponteiro que o Coordenador segue antes de cada etapa de revisão. A cláusula anti-delegação com o título (`evals.go`) e a linha dos rótulos (`rotulos_test.go`) ficam no coordenador; nenhum teste mudou.
+  - **Corte 7, leitura avançada de avaliação**: a referência rápida, os erros comuns e o exemplo da `harness-evaluation` vão para `references/`. O nome da skill e o `/dh:improve` não mudam.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.56.0 — 2026-12-03
 
 - **Simplificação do kit, fatia 3: o dashboard sai (cartão 313)**. Decisão do dono de 2026-12-03 ("Remove", porque não usa o dashboard há meses), registrada no ADR-016, que substitui a decisão de 2026-10-13 de manter o dashboard no binário (PRD-021; ADR-001). Muda a versão (e por isso o binário). **Quebra**: `dh dashboard`, o comando `/dashboard` e `/api/state` deixam de existir.
