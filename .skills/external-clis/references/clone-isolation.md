@@ -315,16 +315,16 @@ detectado:
   configuração da própria CLI, outros repositórios, outras pastas sob `/tmp`;
 - (b) processos que sobrevivem à chamada, chamadas de rede e `git push` para qualquer
   remoto que não seja o repositório vivo;
-- (e) ler segredos (`.env`, `~/.aws`, qualquer coisa que o usuário alcance) e
+- (c) ler segredos (`.env`, `~/.aws`, qualquer coisa que o usuário alcance) e
   devolvê-los na resposta, porque o clone só os esconde de um
   caminho relativo.
 
 O diretório de congelamento de `references/live-tree-freeze.md` é coberto por (a) e
-(e) acima. Ele guarda cópias de `.harness/`, `.claude/settings*.json` e dos
+(c) acima. Ele guarda cópias de `.harness/`, `.claude/settings*.json` e dos
 arquivos modificados ou não rastreados e não ignorados, fica em `<tmp root>`, e uma CLI
 rodando como o mesmo usuário pode lê-lo e alterá-lo; o modo 0700 não impede isso.
 Adulterar as cópias é uma escrita fora do projeto (a), lê-las é
-ler segredos (e). O mesmo vale entre chamadas sobrepostas: uma CLI em execução
+ler segredos (c). O mesmo vale entre chamadas sobrepostas: uma CLI em execução
 pode ler ou alterar o arquivo de prompt de uma chamada irmã ou o diretório de congelamento compartilhado
 (residual (a)). Escrever todo prompt antes de qualquer CLI iniciar estreita esta janela;
 não a fecha. Um comando separado depois da chamada (um kill pelo pid registrado quando a chamada
@@ -334,8 +334,8 @@ de novo o residual (b); não o fecha. Uma
 revisão `agy` interrompida pode deixar o arquivo `dh-prompt-XXXXXXXX` dela (modo 0600)
 sob `<tmp root>`: ele não é varrido e fica para o dono remover.
 
-Também não detectados: (c) uma escrita na árvore viva que é desfeita antes do
-segundo instantâneo ou que preserva os bytes; (f) uma escrita concorrente de outro
+Também não detectados: (d) uma escrita na árvore viva que é desfeita antes do
+segundo instantâneo ou que preserva os bytes; (e) uma escrita concorrente de outro
 processo, o Coordenador inclusive, que `live-tree-compare.md` já manda
 evitar. Só um isolamento do sistema operacional fecharia isso; é um lote
 posterior.

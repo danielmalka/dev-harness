@@ -433,7 +433,7 @@ congelamento. Ele contém cópias do `<harness dir>`, de `.harness/`, de `.claud
 arquivos modificados ou não rastreados e não ignorados, fica em `<tmp root>`, e uma
 CLI que roda como o mesmo usuário pode lê-lo e alterá-lo (o modo 0700 não impede
 isso). Adulterar as cópias cai sob o residual (a), uma escrita fora
-do projeto, e ler as cópias cai sob (e), ler e devolver
+do projeto, e ler as cópias cai sob (c), ler e devolver
 segredos alcançáveis pelo usuário; o dono aceitou os dois em 2026-09-29. O
 diretório de congelamento é removido ao fim da chamada, e varrido como órfão se
 a chamada for interrompida (clone-isolation.md passo 5).
