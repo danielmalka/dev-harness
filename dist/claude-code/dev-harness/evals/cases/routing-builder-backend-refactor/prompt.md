@@ -1,6 +1,6 @@
 ---
 name: routing-builder-backend-refactor
-description: 'Roteamento (positivo): o pedido vai a `builder`, `lane` backend, modo `refactor`. Guarda o exemplo 2 que saiu da descrição do `builder` no cartão 313.'
+description: 'Roteamento (positivo): o pedido vai a `builder`, `lane` backend, modo `refactor`. Guarda o exemplo 2 da descrição do `builder`, que continua lá (o corte do cartão 313 foi desfeito).'
 tags: [routing, positive]
 max_turns: 3
 timeout_seconds: 300

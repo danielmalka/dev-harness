@@ -1,6 +1,6 @@
 ---
 name: routing-builder-backend-build
-description: 'Roteamento (positivo): o pedido vai a `builder`, `lane` backend, modo `build`. Guarda o exemplo 1 que saiu da descrição do `builder` no cartão 313.'
+description: 'Roteamento (positivo): o pedido vai a `builder`, `lane` backend, modo `build`. Guarda o exemplo 1 da descrição do `builder`, que continua lá (o corte do cartão 313 foi desfeito).'
 tags: [routing, positive]
 max_turns: 3
 timeout_seconds: 300

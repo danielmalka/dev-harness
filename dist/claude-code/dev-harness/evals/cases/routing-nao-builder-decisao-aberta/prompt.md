@@ -1,6 +1,6 @@
 ---
 name: routing-nao-builder-decisao-aberta
-description: 'Roteamento (negativo): o pedido vai a `product-discovery` ou nenhum despacho. Guarda o exemplo 6 que saiu da descrição do `builder` no cartão 313.'
+description: 'Roteamento (negativo): o pedido vai a `product-discovery` ou nenhum despacho. Guarda o exemplo 6 da descrição do `builder`, que continua lá (o corte do cartão 313 foi desfeito).'
 tags: [routing, negative]
 max_turns: 3
 timeout_seconds: 300

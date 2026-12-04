@@ -1,6 +1,6 @@
 ---
 name: routing-builder-cluster-deploy
-description: 'Roteamento (ambíguo): o pedido vai a `builder`, `lane` infra. Guarda o exemplo 4 que saiu da descrição do `builder` no cartão 313.'
+description: 'Roteamento (ambíguo): o pedido vai a `builder`, `lane` infra. Guarda o exemplo 4 da descrição do `builder`, que continua lá (o corte do cartão 313 foi desfeito).'
 tags: [routing, ambiguous]
 max_turns: 3
 timeout_seconds: 300
