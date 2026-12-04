@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.59.0 — 2026-12-03
+
+- **Simplificação do kit, fatia 6: corte 5 medido e desfeito (cartão 313)**. O corte dos exemplos da descrição do `builder` foi medido com casos de teste locais, piorou o roteamento e foi desfeito, como o dono decidiu. As descrições dos papéis não mudam. Muda a versão (e por isso o binário).
+  - **21 casos de roteamento** em `evals/cases/routing-*`: positivos para cada `lane` e modo do `builder` (backend, frontend, dados, infra; `build`, `refactor`, `design`), negativos que vão a outro papel (`debugger`, `reviewer` nos dois modos, `qa-verifier`, `architect`, `product-discovery`, `implementation-planner`) e ambíguos, inclusive revisar e corrigir, e implementar e aprovar sozinho. Os seis exemplos do `builder` viraram casos. Os graders `tool_used` conferem o `subagent_type` do despacho e, para o `builder`, a `lane` e o modo.
+  - **Medição local** (sem eval paga): `claude -p` da assinatura, plugin do `dist`, um hook que registra e nega o despacho, duas execuções por caso. A linha de base acertou 42 de 42. Com só um exemplo positivo e um vizinho, o pedido de redesenho sem escopo foi ao `builder` (`lane` frontend, modo `design`) em 3 de 6 execuções, e o de migração em produção deixou de ir ao `builder` em 3 de 6. Mantendo também o exemplo da migração, o redesenho foi ao `builder` em 5 de 6. Pela regra do dono (lane indevida), o corte foi desfeito e não se estendeu aos outros papéis. Registro em `evals/baselines/2026-12-03-routing-builder-exemplos.md`.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.58.0 — 2026-12-03
 
 - **Simplificação do kit, fatia 5: corte 6 e comandos raros (cartão 313)**. Sem perder regra nem informação. Muda a versão (e por isso o binário).
