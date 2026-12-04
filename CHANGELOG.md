@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.59.1 — 2026-12-04
+
+- **Correção de texto em quatro skills (cartão 261)**. Trechos estranhos herdados do texto original; nenhuma regra muda. Muda a versão (e por isso o binário).
+  - `api-contracts`, exemplo de contrato: a decisão em aberto sobre a expiração dizia "um segundo motivo para o 409 desaparecer"; agora diz o sentido, "um segundo caso em que o 409 deixa de valer: um convite pendente vencido não bloqueia um novo".
+  - `external-clis`, `references/clone-isolation.md`: os riscos aceitos iam (a), (b), (e) e, depois, (c), (f), sem o (d). Só a numeração mudou: (e) ler segredos passa a (c), (c) escrita desfeita antes do segundo instantâneo passa a (d), (f) escrita concorrente passa a (e); as referências em `clone-isolation.md` e `references/live-tree-freeze.md` acompanham. O PRD-008, o ADR-002 e o ADR-003 continuam com as letras da decisão do dono de 2026-09-29.
+  - `context-handoff`, retomada: o passo B4 repetia a frase do B3 sobre quem roda; agora diz que rodar de novo também cabe ao `qa-verifier`, como no passo 3.
+  - `harness-authoring`, passo 6: "terceira pessoa" saiu; a descrição de agente e de skill começa com «Use quando» e as condições de disparo, e a de comando é o subtítulo do menu. Nenhuma descrição existente mudou.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.59.0 — 2026-12-03
 
 - **Simplificação do kit, fatia 6: corte 5 medido e desfeito (cartão 313)**. O corte dos exemplos da descrição do `builder` foi medido com casos de teste locais, piorou o roteamento e foi desfeito, como o dono decidiu. As descrições dos papéis não mudam. Muda a versão (e por isso o binário).

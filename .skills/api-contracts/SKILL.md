@@ -177,7 +177,7 @@ POST /v1/invites   { "email": "sam@", "role": "member" }
 
 ## Decisões em aberto
 - Expiração de um convite pendente | dono do produto | uma expiração adiciona um campo e um
-  segundo motivo para o 409 desaparecer
+  segundo caso em que o 409 deixa de valer: um convite pendente vencido não bloqueia um novo
 ```
 
 A idempotência está presente porque o worker tenta de novo. A paginação é omitida com um motivo declarado. É a partir do exemplo de falha que o frontend constrói seu ramo de erro.
