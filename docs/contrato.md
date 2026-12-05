@@ -1,6 +1,6 @@
 # Contrato da 1.0 · superfície congelada
 
-Esta é a lista exata do que congela na 1.0 ([ADR-017](adr/ADR-017-contrato-1.0.md)). O que está aqui só muda com quebra numa versão maior (2.0). O que não está aqui é livre: agentes, skills, texto interno, mensagens de erro e o que for marcado como experimental ou interno.
+Esta é a lista exata do que congelou na 1.0.0 ([ADR-017](adr/ADR-017-contrato-1.0.md)). O que está aqui só muda com quebra numa versão maior (2.0). O que não está aqui é livre: agentes, skills, texto interno, mensagens de erro e o que for marcado como experimental ou interno.
 
 Cada item traz o fato (arquivo:linha) de onde vem. Base: 0.65.0.
 
