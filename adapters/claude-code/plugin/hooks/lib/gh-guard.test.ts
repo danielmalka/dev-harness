@@ -176,6 +176,9 @@ const asks: [string, string][] = [
   ['git clone git@host:.git', 'um repositório remoto'], ['git remote add -f o https://host/a/b', 'a/b'],
   ['git archive --remote=ssh://host/a/b HEAD', 'a/b'], ['git -c help.autocorrect=1 clon https://host/a/b', 'a/b'],
   ['git fetch origin main:main', 'main'], ['git pull origin host:x', 'x'], ['git clone ./local host:d', 'd'],
+  // backstop on the raw text: escaped separators / quotes before the endpoint; no repo found gives the generic label
+  ['gh api -H X-A:a\\"b"|"c repos/o/r/tarball > x.tgz', 'o/r'], ['echo \\" ; gh \\| api --jq \'.|.\' "repos/a/b/zipball"', 'a/b'],
+  ['gh api -H "X-A:a\\"b" \\\n -q . repos/o/r/zipball', 'o/r'], ['gh -H X:a\\"b"|"c api $U/tarball', 'repositório remoto'],
 ]
 const noAsk = [
   'git clone ../local d', 'git clone /srv/repo.git', 'git fetch origin', 'git fetch', 'gh search code foo',
@@ -184,6 +187,8 @@ const noAsk = [
   'git pull', 'git pull origin main', 'git submodule update', 'gh repo fork o/r', 'gh repo view o/r --clone',
   // fix-r2 G2: later arguments (refspecs, directories) are not the repository; one-letter hosts are drive letters
   'git fetch origin a:bc', 'git remote -v', 'git remote add o ./local', 'git clone C:/x d', 'git clone ./a:b',
+  // the backstop needs gh, then api, then tarball|zipball
+  'echo tarball', 'grep zipball file', 'git log --grep=tarball', 'gh pr view 1 --json title # tarball',
 ]
 
 test('cloneAsk: remote clone and download forms name the repository', () => {

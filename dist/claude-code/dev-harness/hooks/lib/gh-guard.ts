@@ -110,6 +110,12 @@ export function cloneAsk(command: string, powershell = false): string | undefine
       if (dl) return /repos\/([^/]+\/[^/]+)/.exec(dl)?.[1] ?? repoOf(dl)
     }
   }
+  // Backstop for escaped separators / quote tricks that cut the command before the endpoint: on the raw text,
+  // the gh executable, then `api`, then tarball|zipball anywhere. A false positive is only an extra prompt.
+  const raw = command.toLowerCase()
+  if (/(?<![\w.-])gh(?:\.exe)?(?![\w.-])[\s\S]*?(?<![\w.-])api(?![\w.-])[\s\S]*?(?:tarball|zipball)/.test(raw)) {
+    return /repos\/([^/\s"'\\]+\/[^/\s"'\\]+)\/(?:tarball|zipball)/.exec(raw)?.[1] ?? 'repositório remoto'
+  }
   return undefined
 }
 
