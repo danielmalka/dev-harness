@@ -233,7 +233,8 @@ function runtimeDownload(command: string, powershell: boolean): string | undefin
       if (plain[0] === 'api' && plain.length === 2) { if (dynamic.test(x)) return RUNTIME_LABEL; break }
       if (plain.length === 2) break
     }
-    if (plain[0] === 'release' && plain[1] === 'download' && t.some(x => x === '-a' || x === '--archive' || x.startsWith('--archive='))) {
+    // `-A` matched as a prefix: pflag takes a value glued to the short option (`-Azip`, `-A=zip`; tokens are lowercased here)
+    if (plain[0] === 'release' && plain[1] === 'download' && t.some(x => /^-a/.test(x) || x === '--archive' || x.startsWith('--archive='))) {
       const r = t.findIndex(x => x === '-r' || x === '--repo'), eq = t.find(x => x.startsWith('--repo='))
       const repo = eq?.slice(7) ?? (r >= 0 ? t[r + 1] : undefined)
       return repo ? repoOf(repo.replace(/[\u0001'"]/g, '')) : 'o repositório atual'

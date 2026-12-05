@@ -246,11 +246,19 @@ test('cloneAsk: PowerShell', () => {
   }
 })
 
+// Linear time, robust to a loaded machine (card 371: a fixed 1 s ceiling failed at 2.27 s under load): the best of 3
+// runs at n and at 4n. A linear check grows about 4x, a quadratic one about 16x; it fails only when 4n is both slow
+// (over 1.5 s) and grew 9x or more, so load slows both sizes alike and does not fail it.
+function scalesLinearly(run: (n: number) => void, n: number): boolean {
+  const best = (m: number) => Math.min(...[0, 1, 2].map(() => { const t0 = performance.now(); run(m); return performance.now() - t0 }))
+  const t1 = best(n), t4 = best(4 * n)
+  return t4 < 1500 || t4 / Math.max(t1, 1) < 9
+}
+
 test('cloneAsk net runs in linear time on long adversarial input', () => {
   // tarball comes before any gh, so the net must not ask; the old lazy regex took seconds here
-  const t0 = performance.now()
   expect(cloneAsk('echo tarball; ' + 'gh api '.repeat(30000))).toBe(undefined)
-  expect(performance.now() - t0 < 1000).toBe(true)
+  expect(scalesLinearly(n => cloneAsk('echo tarball; ' + 'gh api '.repeat(n)), 7500)).toBe(true)
 })
 
 // Card 371 A1: the 26 commands of the study (estudo.html §03), as a kit subagent and as the main session.
@@ -279,12 +287,11 @@ test('card 371 A1: the study commands, subagent and main session', () => {
 // Card 371 (LOW accepted in card 368, resolved in 0.63.0): `-c` / `--clone` of `gh repo fork` is read once per
 // segment. A huge segment of repeated forks without the flag was quadratic (2000 repeats took 2.3 s, 10000 took 76 s).
 test('cloneAsk: a repeated gh repo fork runs in linear time and still asks with --clone', () => {
-  const forks = 'gh repo fork o/r '.repeat(3000)
-  const t0 = performance.now()
+  const forks = 'gh repo fork o/r '.repeat(2000)
   expect(cloneAsk(forks)).toBe(undefined)
   expect(cloneAsk(forks + '--clone')).toBe('o/r')
   expect(cloneAsk('gh repo fork o/r -c ' + forks)).toBe('o/r')
-  expect(performance.now() - t0 < 1000).toBe(true)
+  expect(scalesLinearly(n => cloneAsk('gh repo fork o/r '.repeat(n)), 500)).toBe(true)
 })
 
 // Card 371 (LOW accepted in card 368, resolved in 0.63.0): an endpoint built at run time, or a release archive,
@@ -297,6 +304,8 @@ test('cloneAsk: a gh api endpoint built at run time and a release archive ask', 
   expect(cloneAsk('gh release download --archive=zip')).toBe('o repositório atual')
   expect(cloneAsk('gh release download v1 --archive zip')).toBe('o repositório atual')
   expect(cloneAsk('gh release download v1 -A tar.gz -R o/r')).toBe('o/r')
+  expect(cloneAsk('gh release download v1 -Azip')).toBe('o repositório atual')
+  expect(cloneAsk('gh release download v1 -A=zip -R o/r')).toBe('o/r')
   // controls: a literal endpoint, a `$` inside a jq value, an asset download and other reads do not ask
   for (const cmd of ['gh api repos/o/r/pulls/1', "gh api repos/o/r --jq '.[] | $x'", 'gh api -H "Accept: x" repos/o/r',
     'gh release download v1 -p "*.zip"', 'gh pr view 1', 'echo $HOME', "gh api repos/o/r/commits --jq '.[] | \"\\(.sha) $x\"'"])
