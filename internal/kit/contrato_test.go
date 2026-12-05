@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -17,6 +18,8 @@ var (
 	contractCommandLine    = regexp.MustCompile("(?m)^- `/dh:([a-z0-9-]+)` — (estável|experimental)\\.")
 	contractSubcommandLine = regexp.MustCompile("(?m)^- `dh ([a-z -]+)` — (público|interno)\\. Uso: `([^`]+)`\\.")
 	usageReturn            = regexp.MustCompile(`(?m)^func usage\(\) string \{\n\treturn "([^"\n]+)"\n\}`)
+	memUsageConst          = regexp.MustCompile(`(?m)^\tconst memUsage = "([^"\n]+)"$`)
+	contractMemUsageLine   = regexp.MustCompile("(?m)^- Uso completo do `dh memory`: `([^`]+)`\\.")
 )
 
 func readRepoFile(t *testing.T, rel string) string {
@@ -46,28 +49,35 @@ func contractSubcommands(text string) map[string]string {
 	return out
 }
 
-// usageSubcommands reads the usage() string and maps "<name> <kind>" to each alternative, with the same keys as
-// contractSubcommands. The public part comes before "; internos: " (card 374, F2).
-func usageSubcommands(t *testing.T, usage string) map[string]string {
-	t.Helper()
+// parseUsage reads the usage() string and maps "<name> <kind>" to each alternative, with the same keys as
+// contractSubcommands. The public part comes before "; internos: " (card 374, F2). Two alternatives with the same name
+// and kind are an error, so one cannot hide the other.
+func parseUsage(usage string) (map[string]string, error) {
 	public, internal, ok := strings.Cut(strings.TrimPrefix(usage, "uso: dh "), "; internos: dh ")
 	if !ok {
-		t.Fatalf("usage() without the internal part: %q", usage)
+		return nil, fmt.Errorf("usage() without the internal part: %q", usage)
 	}
 	out := map[string]string{}
-	for kind, part := range map[string]string{"público": public, "interno": internal} {
-		for _, alt := range splitTopLevel(t, part) {
-			out[subcommandName(alt)+" "+kind] = alt
+	for _, part := range []struct{ kind, text string }{{"público", public}, {"interno", internal}} {
+		alts, err := splitTopLevel(part.text)
+		if err != nil {
+			return nil, err
+		}
+		for _, alt := range alts {
+			key := subcommandName(alt) + " " + part.kind
+			if prev, dup := out[key]; dup {
+				return nil, fmt.Errorf("usage() lists `dh %s` twice: %q and %q", key, prev, alt)
+			}
+			out[key] = alt
 		}
 	}
-	return out
+	return out, nil
 }
 
 // splitTopLevel takes "<a|b <c|d>|e>" and returns ["a", "b <c|d>", "e"]: the alternatives separated by | at depth 1.
-func splitTopLevel(t *testing.T, s string) []string {
-	t.Helper()
+func splitTopLevel(s string) ([]string, error) {
 	if !strings.HasPrefix(s, "<") || !strings.HasSuffix(s, ">") {
-		t.Fatalf("usage part not wrapped in <>: %q", s)
+		return nil, fmt.Errorf("usage part not wrapped in <>: %q", s)
 	}
 	var out []string
 	depth, start := 0, 1
@@ -84,7 +94,7 @@ func splitTopLevel(t *testing.T, s string) []string {
 			}
 		}
 	}
-	return append(out, s[start:len(s)-1])
+	return append(out, s[start:len(s)-1]), nil
 }
 
 // subcommandName keeps the leading plain words of a usage form: "config set <chave> <valor>" -> "config set".
@@ -151,7 +161,10 @@ func TestContractSubcommandsMatchUsage(t *testing.T) {
 	if m == nil {
 		t.Fatal("usage() not found in cmd/dh/main.go in the form `return \"...\"`")
 	}
-	fromUsage := usageSubcommands(t, m[1])
+	fromUsage, err := parseUsage(m[1])
+	if err != nil {
+		t.Fatal(err)
+	}
 	listed := contractSubcommands(readRepoFile(t, "docs/contrato.md"))
 	if len(listed) == 0 {
 		t.Fatal("docs/contrato.md section 2 has no subcommand line")
@@ -170,8 +183,26 @@ func TestContractSubcommandsMatchUsage(t *testing.T) {
 	}
 }
 
+// dh memory hides its flags (--file, --expect, --from) in memUsage, not in usage(); the contract quotes it whole.
+func TestContractMemoryFullUsage(t *testing.T) {
+	m := memUsageConst.FindStringSubmatch(readRepoFile(t, "cmd/dh/main.go"))
+	if m == nil {
+		t.Fatal("const memUsage not found in cmd/dh/main.go")
+	}
+	c := contractMemUsageLine.FindStringSubmatch(readRepoFile(t, "docs/contrato.md"))
+	if c == nil {
+		t.Fatal("docs/contrato.md section 2 has no line `- Uso completo do `dh memory`: ...`")
+	}
+	if c[1] != m[1] {
+		t.Errorf("dh memory: contract %q, memUsage %q", c[1], m[1])
+	}
+}
+
 func TestUsageParsing(t *testing.T) {
-	got := usageSubcommands(t, "uso: dh <memory <hash|write>|config set <chave> <valor>>; internos: dh <build [--x]>")
+	got, err := parseUsage("uso: dh <memory <hash|write>|config set <chave> <valor>>; internos: dh <build [--x]>")
+	if err != nil {
+		t.Fatal(err)
+	}
 	want := map[string]string{"memory público": "memory <hash|write>", "config set público": "config set <chave> <valor>", "build interno": "build [--x]"}
 	if strings.Join(sortedNames(got), ";") != strings.Join(sortedNames(want), ";") {
 		t.Fatalf("keys = %v, want %v", sortedNames(got), sortedNames(want))
@@ -179,6 +210,15 @@ func TestUsageParsing(t *testing.T) {
 	for k, v := range want {
 		if got[k] != v {
 			t.Errorf("%s = %q, want %q", k, got[k], v)
+		}
+	}
+	for _, bad := range []string{
+		"uso: dh <link [--json]|link [nome]>; internos: dh <build>", // same name twice: one would hide the other
+		"uso: dh <doctor>",                     // no internal part
+		"uso: dh doctor; internos: dh <build>", // public part not wrapped in <>
+	} {
+		if _, err := parseUsage(bad); err == nil {
+			t.Errorf("parseUsage(%q): want error", bad)
 		}
 	}
 }

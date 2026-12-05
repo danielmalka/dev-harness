@@ -268,25 +268,36 @@ func TestConfigSetLanguageIsUnknownKeyLikeFoo(t *testing.T) {
 	}
 }
 
-func TestLinkWarnsWhenNoHarnessMarker(t *testing.T) {
-	home, repo := env(t)
-	if err := os.MkdirAll(filepath.Join(home, "projects", "demo", "pdocs"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	code, out, e := dh(t, "link", "demo", repo)
-	if code != 0 || !strings.Contains(out, "mode: none") {
-		t.Fatalf("%d %q", code, out)
-	}
-	if !strings.Contains(e, "marcador de harness") || !strings.Contains(e, "project.yaml") || !strings.Contains(e, "/dh:setup") {
-		t.Errorf("missing warning: %q", e)
-	}
-}
-
-func TestLinkNoWarningWhenHarness(t *testing.T) {
-	_, repo := env(t)
-	code, _, e := dh(t, "link", repo)
-	if code != 0 || e != "" {
-		t.Errorf("%d %q", code, e)
+// docs/contrato.md section 2: dh link warns only when the mode is none, i.e. projects/<name>/ has pdocs/ and none of the six
+// markers (PRD-017 R2). An empty project folder, including the one dh link creates, counts as harness: global, no warning.
+func TestLinkWarningOnlyForPdocsOnlyFolder(t *testing.T) {
+	for _, tc := range []struct {
+		name, mode  string
+		pdocs, warn bool
+	}{
+		{"empty folder", "global", false, false},
+		{"pdocs only", "none", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			home, repo := env(t)
+			if tc.pdocs {
+				if err := os.MkdirAll(filepath.Join(home, "projects", "amostra", "pdocs"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			code, out, e := dh(t, "link", "amostra", repo, "--json")
+			var r struct{ Mode string }
+			if err := json.Unmarshal([]byte(out), &r); err != nil || code != 0 || r.Mode != tc.mode {
+				t.Fatalf("exit %d, mode %q, want 0 and %q (%v, %q)", code, r.Mode, tc.mode, err, out)
+			}
+			if !tc.warn {
+				if e != "" {
+					t.Errorf("unexpected stderr: %q", e)
+				}
+			} else if !strings.Contains(e, "marcador de harness") || !strings.Contains(e, "project.yaml") || !strings.Contains(e, "/dh:setup") {
+				t.Errorf("missing warning: %q", e)
+			}
+		})
 	}
 }
 

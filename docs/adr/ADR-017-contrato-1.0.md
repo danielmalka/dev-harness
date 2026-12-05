@@ -31,6 +31,7 @@
   - os subcomandos públicos do `dh` (`memory`, `facts check`, `snapshot prune`, `doctor`, `harness-path`, `link`, `projects`, `config`, `config set`, `config unset`), as flags do uso deles, os códigos de saída, os tokens (`absent`, `written <hash>`, `ok <n> fatos <m> candidatos`, `sha <curto>`, `sha ausente`, `removidos <n>`, a linha `status:` do `dh doctor`) e os campos do `--json`;
   - as chaves do `project.yaml`, do `local.yaml` e do `<home>/config.yaml`, com tipo e padrão;
   - o layout: a resolução de `<home>` (`DH_HOME`, `HOME`, `USERPROFILE`), `<home>/config.yaml`, `<home>/projects/<nome>/`, `<home>/sessions/`, `<repo>/.harness/` e os nomes de topo dentro do harness dir.
+- **Escopo aceito**: as formas de argumento, os códigos de saída, a resolução de `<home>`, e o `REVIEW.md` e a `.worktrees/` na árvore do projeto entraram no contrato além da lista da auditoria; o escopo foi aceito pelo Malka em 2026-12-05.
 - **Fica livre**: agentes, skills, templates e o texto interno; as mensagens de erro; os ids e o conteúdo de `tasks/` e de `sessions/`; o corpo do relatório do `dh doctor`, menos a linha `status:`.
 - **Experimental**: `/dh:plan-loop` (depende de CLIs de terceiros), `/dh:dream` (sem uso medido) e `/dh:improve` (só serve num checkout do kit); e o adapter `generic`. Só o adapter `claude-code` é estável.
 - **Interno**: `dh validate` e `dh build` (manutenção do kit) e `dh snapshot subagents` (o Claude Code o chama, não a pessoa).
@@ -51,11 +52,11 @@
 - Fica mais fácil: saber o que pode mudar sem aviso; revisar um PR que toca a superfície; preparar a 1.0.0.
 - Fica mais difícil: mudar um nome, uma flag ou uma chave congelada; isso agora espera uma 2.0.
 - Dívida assumida: o `subagentStatusLine`, que alimenta o `dh snapshot subagents`, está marcado como obsoleto na CLI 2.1.337 em favor dos mods. Como o subcomando é interno, a saída dele não quebra o contrato. Registro em `docs/contrato.md` §6.
-- Dívida assumida: o teste confere os nomes e o uso, não as saídas nem as chaves dos YAML. Essas partes dependem da revisão e dos testes de cada subcomando.
+- Dívida assumida: o teste confere os nomes, as marcas e o texto de uso (inclusive o uso completo do `dh memory`), não as saídas, os tokens, os códigos de saída, os campos do JSON nem as chaves dos YAML. Essas partes dependem da revisão e dos testes de cada subcomando.
 
 ## 6. Validação
 
-- Check que prova que funciona: `go test ./internal/kit/` (`contrato_test.go`): um comando novo em `.commands/`, um subcomando novo no `usage()` ou uma forma de uso alterada falham até a lista mudar.
+- Check que prova que funciona: `go test ./internal/kit/` (`contrato_test.go`): um arquivo novo, removido ou renomeado em `.commands/`, uma marca experimental além dos três, um subcomando novo, removido ou renomeado no `usage()`, ou uma mudança no texto de uso de um subcomando ou no uso completo do `dh memory` falham até a lista mudar.
 - Sinal de que está falhando: um PR que muda a superfície sem tocar em `docs/contrato.md` passa no CI; ou uma versão menor remove um item estável.
 
 ## 7. Revisar quando

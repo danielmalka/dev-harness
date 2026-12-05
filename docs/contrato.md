@@ -4,7 +4,7 @@ Esta é a lista exata do que congela na 1.0 ([ADR-017](adr/ADR-017-contrato-1.0.
 
 Cada item traz o fato (arquivo:linha) de onde vem. Base: 0.65.0.
 
-O teste `internal/kit/contrato_test.go` confere as seções 1 e 2 contra `.commands/` e contra o `usage()` do `dh` (`cmd/dh/main.go`). Um comando ou subcomando novo, removido ou renomeado, ou uma forma de uso alterada, quebra o teste até este arquivo ser atualizado. As linhas que começam com `- \`/dh:` e `- \`dh ` têm forma fixa, porque o teste as lê.
+O teste `internal/kit/contrato_test.go` confere as seções 1 e 2 contra `.commands/` e contra o `usage()` do `dh` (`cmd/dh/main.go`). Quebra o teste: um arquivo novo, removido ou renomeado em `.commands/`; uma marca experimental além dos três; um subcomando novo, removido ou renomeado no `usage()`; e qualquer mudança no texto de uso de um subcomando no `usage()` ou no uso completo do `dh memory` (`memUsage`, com `--file`, `--expect` e `--from`). O teste não confere saídas, tokens, códigos de saída, campos do JSON nem chaves dos YAML. As linhas que começam com `- \`/dh:`, `- \`dh ` e `- Uso completo do` têm forma fixa, porque o teste as lê.
 
 ## 1. Comandos `/dh:*`
 
@@ -61,6 +61,7 @@ Regras comuns aos públicos:
 
 - Sem subcomando, ou com um desconhecido, o `dh` imprime o uso no stderr e sai com 1. Fato: `cmd/dh/main.go:25-28,60-63`.
 - Erro de uso ou de E/S sai com 1. As mensagens de erro vão para o stderr, em pt-BR, e não são contrato.
+- Uso completo do `dh memory`: `uso: dh memory hash [--file MEMORY.md|FACTS.md] [pasta] | dh memory write --expect <sha256|absent> [--file MEMORY.md|FACTS.md] [--from <arquivo>] [pasta]`. Fato: `cmd/dh/main.go:172`.
 - `harness-path`, `link`, `projects` e `config` aceitam as flags em qualquer posição. `memory` lê as flags antes da pasta. Fato: `cmd/dh/main.go:383-401`, `:178-182`.
 - O invólucro `bin/dh` (`bin\dh.cmd` no Windows) sem o binário da plataforma avisa no stderr e sai com 1. Fato: `adapters/claude-code/plugin/bin/dh:21-26`, `adapters/claude-code/plugin/bin/dh.cmd:3-7`.
 
@@ -75,10 +76,10 @@ Saídas por subcomando:
 | `dh doctor [pasta]` | relatório em Markdown; a última linha é `status: aprovado` ou `status: reprovado (<motivo>)` | 0 aprovado; 1 reprovado | `internal/doctor/doctor.go:67-79` |
 | `dh harness-path [pasta]` | `mode: <repo, global ou none>` e, fora do none, `dir: <caminho>` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:409-414,446-449` |
 | `dh harness-path [pasta] --json` | `{"mode","dir","pdocs","defaults":{"mode","reviewers","worktree"},"linked_worktree"}`; `defaults.reviewers` é o bloco YAML cru do `config.yaml` numa string; `defaults.worktree` é o valor efetivo (`on-request` quando ausente); `linked_worktree` é `null` ou `{"main","gitdir","commondir"}` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:450-470,472-478`, `internal/harness/resolve.go:10-13`, `internal/harness/worktree.go:13-17` |
-| `dh link [nome] [--off] [pasta]` | igual ao texto do `harness-path`; com `--json`, `{"mode","dir"}`; pasta ligada sem marcador de harness: aviso no stderr e saída 0 | 0 ok; 1 uso, nome em conflito ou E/S | `cmd/dh/main.go:505-519` |
+| `dh link [nome] [--off] [pasta]` | igual ao texto do `harness-path`; com `--json`, `{"mode","dir"}`; o aviso no stderr (saída 0) sai só quando o modo resolvido é `none` com a pasta ligada: `<home>/projects/<nome>/` tem `pdocs/` e nenhum de `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks/`, `prd/`, e `<pasta>/.harness/` não existe; a pasta do projeto vazia, inclusive a que o próprio `dh link` cria, conta como harness (PRD-017 R2): modo `global`, sem aviso | 0 ok; 1 uso, nome em conflito ou E/S | `cmd/dh/main.go:505-519` (aviso em `:515-517`), `internal/harness/pdocs.go:16-27` |
 | `dh projects` | uma linha por projeto: `<nome>`, `<modo>`, `<caminho>` e `<harness>` separados por tab; com `--json`, uma lista de `{"name","path","mode","harness"}` (`[]` quando vazia) | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:540-550`, `internal/harness/projects.go:13-18` |
 | `dh config` | `mode: <valor>` e `worktree: <valor gravado>`; com `--json`, `{"mode","worktree"}` com o `worktree` efetivo | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:590-598` |
-| `dh config set <chave> <valor>` e `dh config unset <chave>` | nada; chaves `mode` (`repo` ou `global`) e `worktree` (`always` ou `on-request`); `reviewers` e `projects` são recusadas; outra chave sai com `chave desconhecida` | 0 gravou; 1 entrada inválida, e o arquivo não muda | `internal/harness/config_set.go:9-23,39-56` |
+| `dh config set <chave> <valor>` e `dh config unset <chave>` | nada; chaves `mode` (`repo` ou `global`) e `worktree` (`always` ou `on-request`); `reviewers`, `projects` e qualquer outra chave são recusadas com saída 1 (a mensagem não é contrato) | 0 gravou; 1 entrada inválida, e o arquivo não muda | `internal/harness/config_set.go:9-23,39-56` |
 
 ## 3. Chaves dos três YAML
 
@@ -121,7 +122,7 @@ Legado: `dashboard` e `language` são lidas, ignoradas e preservadas ao salvar; 
 
 Congelam os nomes de topo. O conteúdo e os ids dentro de `tasks/` e de `sessions/` ficam livres.
 
-`<home>` é `$DH_HOME`; senão `$HOME/.harness`; senão `$USERPROFILE/.harness` (`internal/harness/home.go:16-35`).
+`<home>` é `$DH_HOME`; senão `$HOME/.harness`; senão `$USERPROFILE/.harness`; senão `<UserHomeDir>/.harness`, a pasta pessoal que o sistema informa (`internal/harness/home.go:16-35`; o último em `:31-33`).
 
 | Caminho | O que é | Fato |
 | --- | --- | --- |
@@ -133,7 +134,7 @@ Congelam os nomes de topo. O conteúdo e os ids dentro de `tasks/` e de `session
 
 Dentro do harness dir, os nomes de topo: `project.yaml`, `local.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `FACTS.md`, `REPO-MAP.md`, `tasks/`, `prd/`, `adr/`, `rfc/` e `proposals/`. Um destes marca a pasta como harness dir: `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks`, `prd` (`internal/harness/pdocs.go:22`).
 
-Na árvore do projeto: `REVIEW.md` na raiz (o guia de revisão, quando o `review_guide` aponta para ele) e `.worktrees/<id>/`, ignorado pelo git.
+Na árvore do projeto: `REVIEW.md` na raiz (o guia de revisão, quando o `review_guide` aponta para ele; `.skills/project-onboarding/SKILL.md:67`) e `.worktrees/<id>/`, ignorado pelo git (`.commands/setup.md:20,45`, `.commands/build.md:35-36`).
 
 ## 5. Fora do contrato
 
