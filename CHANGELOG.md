@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.60.0 — 2026-12-05
+
+- **Escopo do Coordenador: lê e checa sozinho quando é barato (cartão 368, fatia 1)**. Corta o gasto de cota com subagentes que só leem ou rodam um comando. Muda a versão (e por isso o binário).
+  - `AGENTS.md` e `coordinator.md` (Escopo de orquestração): o Coordenador lê um arquivo de caminho conhecido, faz um grep pontual e roda comando somente leitura e rápido (`git status`, `git log`, `git diff --stat`, `wc`, `dh validate`, `dh facts check`, `dh harness-path`, `gh pr view --json state,mergedAt,mergeStateStatus`; o conteúdo da PR segue com o `qa-verifier`). Exploração de área desconhecida vai ao `repo-scout`; build e suíte de testes (a prova do `verified`), ao `qa-verifier`; revisão, ao `reviewer`; toda escrita além dos registros dele e da correção de até 5 linhas, a um especialista. O freio de contexto (cartão 262) continua.
+  - `coordinator.md`: o Procedimento 3 deixa o Coordenador checar a edição trivial sozinho quando a checagem é barata; "Recepção" aceita a leitura própria de caminho conhecido (nunca pelo dono); a checagem de afirmação central de relatório sem QA e revisão pode ser própria quando barata.
+  - Não mudam: o limite de 5 linhas, "nunca o leia" do `REPO-MAP.md`, a linha `Fatos:` sem ler o `FACTS.md` e "nunca rode `git rev-parse`".
+  - `docs/adr/ADR-015-classificacao-das-regras.md`, R34: linha datada com a mudança e o motivo (um scout gastou cerca de 103 mil tokens e um verificador cerca de 57 mil para medir bytes que um `wc -c` dava). Sem ADR novo.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.59.1 — 2026-12-04
 
 - **Correção de texto em quatro skills (cartão 261)**. Trechos estranhos herdados do texto original; nenhuma regra muda. Muda a versão (e por isso o binário).

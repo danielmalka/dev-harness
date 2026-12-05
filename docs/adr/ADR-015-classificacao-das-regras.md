@@ -94,7 +94,7 @@
 | R31 | Relatório de deriva | C | `drift-report`; `.commands/review.md` |
 | R32 | Agentes e contagens | M | `internal/kit/validate.go`; `docs-guide` |
 | R33 | `/dh:dream` | C | `.commands/dream.md`; a frase "proposta só vira regra com o dono" sobe para a regra de classe |
-| R34 | Escopo do Coordenador | M | `coordinator.md` (Escopo de orquestração) |
+| R34 | Escopo do Coordenador | M | `coordinator.md` (Escopo de orquestração). 2026-12-05: o Coordenador passa a ler e checar sozinho quando é barato (arquivo conhecido, grep pontual, comando somente leitura e rápido); exploração, build, suíte e revisão seguem em subagentes. Motivo: cota; numa sessão um scout gastou cerca de 103 mil tokens e um verificador cerca de 57 mil para medir bytes que um `wc -c` dava. Sem ADR novo (decisão do dono, cartão 368) |
 | R35 | `AGENTS.md` canônico | I | — |
 | Nova | Consultar riscos e fatos nos gatilhos | I | `coordinator.md`; linha `Riscos do projeto:` do `/dh:setup` |
 | Nova | Classe das regras e lista viva | I | este ADR |
