@@ -74,7 +74,7 @@ func TestLegacyMarkersIgnoreTheNewFormatAndLookalikes(t *testing.T) {
 	root := syntheticRoot(t)
 	writeFixture(t, filepath.Join(root, ".agents", "alpha.md"), agentFixture("alpha")+strings.Join([]string{
 		"## Plano", "### Fatia 1 (T-1)", "## Achados", "## Compreensão", "## Não levantado", "- Status da revisão: approve", "- Reportado por: claude",
-		"- Regra do guia: nenhuma", "- Checagens: `go test`", "conventions.code_language: en | pt-br", "  code_language: pt-br", "Use quando algo falhar",
+		"- Regra do guia: nenhuma", "- Checagens: `go test`", "conventions.spoken_language: en | pt-br", "  spoken_language: pt-br", "Use quando algo falhar",
 		"Planejamento e Slices de trabalho", "templates/TASK.md e docs/roadmap.html",
 	}, "\n")+"\n")
 	if errs := legacyErrors(t, root); len(errs) != 0 {

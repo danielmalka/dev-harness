@@ -22,7 +22,7 @@ Use quando o resumo cobrir mais de um patch, quando vários arquivos ou agentes 
 - Restrições e decisões duráveis: se faltarem, registre-as como desconhecidas e sinalize as fatias que dependem delas.
 - Escopo de escrita autorizado: se não confirmado, planeje mesmo assim e presuma que não há permissão para commitar nem publicar.
 - Comandos de checagem do perfil do projeto: se não der para descobri-los, marque as fatias afetadas como provisórias e nomeie a checagem que falta.
-- **Idioma de commit e de comentário de código**: o que o projeto define; vale a primeira fonte que disser algo, nesta ordem: `AGENTS.md`, `CLAUDE.md`, `README.md` e, por fim, `conventions.code_language` do `project.yaml` (`en` ou `pt-br`); sem definição, inglês (ADR-011). Registre-o nas restrições globais do plano, para que todo despacho de fatia que escreve código ou commit o leve.
+- **Idioma de commit e de comentário de código**: sempre em inglês, sem exceção e sem chave de configuração (ADR-011); o `AGENTS.md`, o `CLAUDE.md` ou o `README.md` do projeto não mudam isso. Registre-o nas restrições globais do plano, para que todo despacho de fatia que escreve código ou commit o leve.
 
 ## Procedimento
 

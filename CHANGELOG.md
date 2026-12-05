@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.69.0 — 2026-12-05
+
+- **Commits e comentários de código sempre em inglês (cartão 374, F6b)**. Decisão do Malka de 2026-12-05, registrada como emenda do ADR-011 (seção 7), que substitui a D5. Muda a versão e o `dh doctor` (e por isso o binário).
+  - **Regra**: commits, PRs, código, comentários e docstrings ficam sempre em inglês, sem chave de configuração e sem exceção; um `AGENTS.md`, `CLAUDE.md` ou `README.md` de projeto não muda isso. A regra de idioma de README e docs não muda: além de código, commits e PRs, a regra de inglês cobre só comentários e docstrings; README, `docs/` e os outros documentos do projeto ficam no idioma que as partes combinarem, e o kit não impõe nada sobre eles. A conversa com o operador e os registros do kit continuam em pt-BR.
+  - **`conventions.code_language` sai do kit**: do schema e da validação (`internal/harness/project.go`), do `/dh:setup`, de `profiles/base.yaml`, `profiles/README.md` e `profiles/examples/project.yaml`, das skills `safe-refactoring`, `implementation-planning`, `project-onboarding`, `incremental-implementation`, `code-review` e da referência `contrato-compartilhado.md` da `harness-authoring`, do `coordinator`, do `builder`, do `debugger`, do `qa-verifier` (que ganha o item no contrato compartilhado), do `release-manager`, do `AGENTS.md` e dos docs (contrato, tutorial, glossário, mapa e roadmap).
+  - **`dh doctor`**: não valida mais a chave; um valor fora de `en` e `pt-br` não reprova mais. Uma chave antiga no `project.yaml` é lida, ignorada e nunca reescrita, e o doctor avisa sem mudar o exit, como já faz com a `language` antiga: `` aviso: `conventions.code_language` não existe mais e é ignorada (commits e comentários de código são sempre em inglês); pode apagar a linha de <arquivo> ``. Com isso, a seção Harness do doctor só avisa e nunca reprova; a linha `status: reprovado (erros do harness acima)` deixa de existir.
+  - **`REPO-MAP.md`**: sai em pt-BR, como os outros registros do kit (antes seguia a chave quando definida).
+  - **Quebra de comportamento**: um projeto com `conventions.code_language: pt-br`, ou com um arquivo de diretriz que pedia commits em português, passa a ter commits e comentários novos em inglês.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.68.0 — 2026-12-05
 
 - **Instalação do zero sem login e versão mínima do Claude Code (cartão 374, F6)**. Roteiro da seção 10 da auditoria da v1.0.0, aceito pelo dono em 2026-12-05; só os passos sem login. Muda a versão (e por isso o binário).

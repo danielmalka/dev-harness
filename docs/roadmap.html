@@ -594,7 +594,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-05</b></span>
-          <span class="chip">status <b>0.68.0 · vivo</b></span>
+          <span class="chip">status <b>0.69.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -631,6 +631,17 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>0.69.0 · Commits e comentários de código sempre em inglês (cartão 374, F6b)</h3>
+        <p><strong>Status:</strong> entregue.</p>
+        <p><strong>Resumo:</strong> decisão do Malka de 2026-12-05 (emenda do ADR-011, que substitui a D5): commits, PRs, código, comentários e docstrings ficam sempre em inglês,
+          sem chave de configuração e sem exceção; README, <code>docs/</code> e os outros documentos do projeto ficam no idioma que as partes combinarem. A chave de idioma do código
+          em <code>conventions</code> sai do kit (schema, <code>dh doctor</code>, <code>/dh:setup</code>, perfis, skills, Coordenador e docs); uma chave antiga é ignorada e o
+          <code>dh doctor</code> só avisa, sem mudar o exit.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.69.0; <code>docs/adr/ADR-011-kit-so-ptbr.md</code> seção 7; <code>internal/harness/project.go</code>; <code>internal/doctor/harness.go</code>.</p>
+        <p><strong>Testado?</strong> <code>go test ./...</code>, <code>go vet</code>, <code>dh validate</code>, <code>claude plugin test</code> nas CLIs 2.1.337 e 2.1.332; prova de clone limpo dos binários.</p>
+      </div>
 
       <div class="card">
         <h3>0.68.0 · Instalação do zero sem login e versão mínima do Claude Code (cartão 374, F6)</h3>
@@ -910,7 +921,7 @@ profiles/"] --> B["dh build"]
       <div class="card">
         <h3>0.44.0 · Agentes, comandos e perfis em pt-BR (ADR-011, fatia S3)</h3>
         <p><strong>Status:</strong> concluído (terceira de cinco fatias; a migração termina na 0.46.0).</p>
-        <p><strong>Resumo:</strong> ADR-011. Os 13 agentes de <code>.agents/</code>, os 20 comandos de <code>.commands/</code> e os perfis de <code>profiles/</code> passam para pt-BR (prosa, títulos, modelos de saída, exemplos do frontmatter, <code>description</code> e <code>argument-hint</code>), a partir do glossário fixo <code>docs/glossario.md</code>, que ganha a seção 8; nomes de agente, comandos, chaves e valores de enum não mudam. As seções que outros arquivos leem ganham nome em pt-BR (<code>Roteamento</code>, <code>Pré-requisitos</code>, <code>Limites</code>; no <code>coordinator</code>, <code>## Revisores de CLI externos</code>, lido pelo <code>internal/kit/evals.go</code> junto com a cláusula anti-delegação) e os orçamentos de bytes do <code>/dh:auto</code> foram recalculados. O <code>coordinator</code> resolve o idioma de commit e de comentário de código (arquivo de diretriz, depois <code>conventions.code_language</code>, inglês por padrão), grava a origem no <code>MEMORY.md</code> e o põe em todo despacho que escreve código; <code>builder</code>, <code>debugger</code> e <code>release-manager</code> o aplicam; despachos e respostas dos especialistas são em pt-BR e o "Resumo executado" do PRD também. O <code>document-validator</code> confere as regras de escrita do PRD (ambiguidade bloqueia, estilo puro é Minor). <code>/dh:plan-loop</code> lê <code>Checagens:</code> e, até a 0.46.0, também <code>Checks:</code>. Lote H2 do histórico: PRD-020 a PRD-027 traduzidos (8 arquivos, 26.466 palavras no original), com a linha de aviso do commit do original em inglês.</p>
+        <p><strong>Resumo:</strong> ADR-011. Os 13 agentes de <code>.agents/</code>, os 20 comandos de <code>.commands/</code> e os perfis de <code>profiles/</code> passam para pt-BR (prosa, títulos, modelos de saída, exemplos do frontmatter, <code>description</code> e <code>argument-hint</code>), a partir do glossário fixo <code>docs/glossario.md</code>, que ganha a seção 8; nomes de agente, comandos, chaves e valores de enum não mudam. As seções que outros arquivos leem ganham nome em pt-BR (<code>Roteamento</code>, <code>Pré-requisitos</code>, <code>Limites</code>; no <code>coordinator</code>, <code>## Revisores de CLI externos</code>, lido pelo <code>internal/kit/evals.go</code> junto com a cláusula anti-delegação) e os orçamentos de bytes do <code>/dh:auto</code> foram recalculados. O <code>coordinator</code> resolve o idioma de commit e de comentário de código (arquivo de diretriz, depois a chave de idioma do código em <code>conventions</code>, removida na 0.69.0; inglês por padrão), grava a origem no <code>MEMORY.md</code> e o põe em todo despacho que escreve código; <code>builder</code>, <code>debugger</code> e <code>release-manager</code> o aplicam; despachos e respostas dos especialistas são em pt-BR e o "Resumo executado" do PRD também. O <code>document-validator</code> confere as regras de escrita do PRD (ambiguidade bloqueia, estilo puro é Minor). <code>/dh:plan-loop</code> lê <code>Checagens:</code> e, até a 0.46.0, também <code>Checks:</code>. Lote H2 do histórico: PRD-020 a PRD-027 traduzidos (8 arquivos, 26.466 palavras no original), com a linha de aviso do commit do original em inglês.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.44.0; <code>docs/adr/ADR-011-kit-so-ptbr.md</code>; <code>docs/glossario.md</code>; <code>.agents/</code>; <code>.commands/</code>; <code>profiles/</code>; <code>internal/kit/evals.go</code>; <code>internal/kit/rotulos_test.go</code>; <code>docs/prd/PRD-020</code> a <code>PRD-027</code>.</p>
         <p><strong>Testado?</strong> <code>go test ./...</code>, testes dos mods, <code>go vet ./...</code>, <code>dh validate .</code> e <code>go run ./cmd/dh build</code> sem diferença em <code>dist/</code>; prova de clone limpo (os binários mudaram: <code>evals.go</code> e a versão); varredura de trechos em inglês nos agentes, nos comandos e nos perfis com 0 achados e conferência estrutural de cada arquivo contra o original (títulos, itens, tabelas, blocos, números e identificadores); sem eval nova.</p>
       </div>
@@ -926,9 +937,9 @@ profiles/"] --> B["dh build"]
       <div class="card">
         <h3>0.42.0 · O kit é só pt-BR (ADR-011, fatia S1)</h3>
         <p><strong>Status:</strong> concluído (primeira de cinco fatias; a migração termina na 0.46.0).</p>
-        <p><strong>Resumo:</strong> ADR-011. A opção <code>language</code> deixa de existir: <code>dh config set language</code> responde chave desconhecida, e uma linha antiga no <code>project.yaml</code> ou no <code>config.yaml</code> é lida, ignorada e avisada pelo <code>dh doctor</code>. <code>templates/</code> vira uma pasta só, em pt-BR (PRD e <code>REVIEW.md</code> traduzidos). Chave opcional <code>conventions.code_language</code> (<code>en</code> ou <code>pt-br</code>) para o idioma de commits e comentários de código do projeto, inglês se nada definir. Mensagens do <code>dh</code> e dos mods em pt-BR; <code>doc-template-html</code> sem <code>--lang</code>; <code>roadmap_check</code> e <code>doc_counts</code> só em pt.</p>
+        <p><strong>Resumo:</strong> ADR-011. A opção <code>language</code> deixa de existir: <code>dh config set language</code> responde chave desconhecida, e uma linha antiga no <code>project.yaml</code> ou no <code>config.yaml</code> é lida, ignorada e avisada pelo <code>dh doctor</code>. <code>templates/</code> vira uma pasta só, em pt-BR (PRD e <code>REVIEW.md</code> traduzidos). Chave opcional de idioma do código em <code>conventions</code> (<code>en</code> ou <code>pt-br</code>, removida na 0.69.0) para o idioma de commits e comentários de código do projeto, inglês se nada definir. Mensagens do <code>dh</code> e dos mods em pt-BR; <code>doc-template-html</code> sem <code>--lang</code>; <code>roadmap_check</code> e <code>doc_counts</code> só em pt.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.42.0; <code>docs/adr/ADR-011-kit-so-ptbr.md</code>; <code>internal/harness/config*.go</code>, <code>internal/harness/project.go</code>, <code>internal/kit/validate.go</code>; <code>adapters/claude-code/plugin/hooks/lib/</code>.</p>
-        <p><strong>Testado?</strong> <code>go test ./...</code> (inclui os casos de <code>language</code> como chave desconhecida, linha antiga lida, ignorada e preservada, e <code>conventions.code_language</code>), testes dos mods, <code>go vet ./...</code>, <code>dh validate .</code> e <code>go run ./cmd/dh build</code> sem diferença em <code>dist/</code>; prova de clone limpo; sem eval nova.</p>
+        <p><strong>Testado?</strong> <code>go test ./...</code> (inclui os casos de <code>language</code> como chave desconhecida, linha antiga lida, ignorada e preservada, e a chave de idioma do código em <code>conventions</code>), testes dos mods, <code>go vet ./...</code>, <code>dh validate .</code> e <code>go run ./cmd/dh build</code> sem diferença em <code>dist/</code>; prova de clone limpo; sem eval nova.</p>
       </div>
 
       <div class="card">
@@ -2125,7 +2136,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.68.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.69.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

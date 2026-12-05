@@ -46,7 +46,7 @@ Público congela o nome, as flags do uso, os códigos de saída, os tokens e os 
 - `dh memory` — público. Uso: `memory <hash|write>`. Fato: `cmd/dh/main.go:167-249`.
 - `dh facts check` — público. Uso: `facts check [pasta]`. Fato: `cmd/dh/main.go:251-296`.
 - `dh snapshot prune` — público. Uso: `snapshot prune [--days N]`. Fato: `cmd/dh/main.go:72-84,363-375`.
-- `dh doctor` — público. Uso: `doctor [pasta-do-plugin-ou-raiz-do-kit]`. Fato: `cmd/dh/main.go:32-41`, `internal/doctor/doctor.go:24-82`.
+- `dh doctor` — público. Uso: `doctor [pasta-do-plugin-ou-raiz-do-kit]`. Fato: `cmd/dh/main.go:32-41`, `internal/doctor/doctor.go:24-76`.
 - `dh harness-path` — público. Uso: `harness-path [pasta] [--json]`. Fato: `cmd/dh/main.go:416-470`.
 - `dh link` — público. Uso: `link [nome] [--off] [pasta] [--json]`. Fato: `cmd/dh/main.go:480-519`.
 - `dh projects` — público. Uso: `projects [--json]`. Fato: `cmd/dh/main.go:521-551`.
@@ -73,7 +73,7 @@ Saídas por subcomando:
 | `dh memory write --expect <sha256 ou absent> [--file MEMORY.md ou FACTS.md] [--from <arquivo>] [pasta]` | `written <sha256>`; o conteúdo novo vem do `--from` ou da entrada padrão | 0 gravou; 1 uso ou E/S; 3 o arquivo mudou desde a leitura, e nada foi gravado | `cmd/dh/main.go:169-170,203-244` |
 | `dh facts check [pasta]` | linha 1: `ok <n> fatos <m> candidatos` ou `absent`; linha 2: `sha <curto>` ou `sha ausente` (só quando a linha 1 sai ou há violação; nunca no modo none nem em erro de uso ou E/S) | 0 arquivo bom ou ausente; 1 violação, modo none ou erro | `cmd/dh/main.go:251-296` |
 | `dh snapshot prune [--days N]` | `removidos <n>`; padrão de 7 dias | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:72-84,363-375` |
-| `dh doctor [pasta]` | relatório em Markdown; a última linha é `status: aprovado` ou `status: reprovado (<motivo>)` | 0 aprovado; 1 reprovado | `internal/doctor/doctor.go:70-82` |
+| `dh doctor [pasta]` | relatório em Markdown; a última linha é `status: aprovado` ou `status: reprovado (<motivo>)` | 0 aprovado; 1 reprovado | `internal/doctor/doctor.go:70-75` |
 | `dh harness-path [pasta]` | `mode: <repo, global ou none>` e, fora do none, `dir: <caminho>` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:409-414,446-449` |
 | `dh harness-path [pasta] --json` | `{"mode","dir","pdocs","defaults":{"mode","reviewers","worktree"},"linked_worktree"}`; `defaults.reviewers` é o bloco YAML cru do `config.yaml` numa string; `defaults.worktree` é o valor efetivo (`on-request` quando ausente); `linked_worktree` é `null` ou `{"main","gitdir","commondir"}` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:450-470,472-478`, `internal/harness/resolve.go:10-13`, `internal/harness/worktree.go:13-17` |
 | `dh link [nome] [--off] [pasta]` | igual ao texto do `harness-path`; com `--json`, `{"mode","dir"}`; o aviso no stderr (saída 0) sai só quando o modo resolvido é `none` com a pasta ligada: `<home>/projects/<nome>/` tem `pdocs/` e nenhum de `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks/`, `prd/`, e `<pasta>/.harness/` não existe; a pasta do projeto vazia, inclusive a que o próprio `dh link` cria, conta como harness (PRD-017 R2): modo `global`, sem aviso | 0 ok; 1 uso, nome em conflito ou E/S | `cmd/dh/main.go:505-519` (aviso em `:515-517`), `internal/harness/pdocs.go:16-27` |
@@ -92,12 +92,13 @@ Congelam o nome, o tipo e o padrão. Um valor novo numa chave existente, ou uma 
 | `profile`, `profile_source` | texto | escrito pelo `/dh:setup` | `project-onboarding`, para comparar num novo setup | `profiles/examples/project.yaml:5-6` |
 | `commands.<nome>.value`, `commands.<nome>.source` | texto ou `null`; nomes usuais `test`, `lint`, `build`, `run`, e outros livres | escrito pelo `/dh:setup` | Coordenador, `qa-verifier`, `/dh:plan-loop`, `external-clis` | `profiles/examples/project.yaml:7-19`, `.commands/plan-loop.md:35` |
 | `conventions_applied`, `conflicts`, `notes` | listas de texto | escrito pelo `/dh:setup` | `project-onboarding` | `profiles/examples/project.yaml:20-25` |
-| `conventions.code_language` | `en` ou `pt-br` | ausente: vale o que o `AGENTS.md`, o `CLAUDE.md` ou o `README.md` do projeto definem, senão inglês | Coordenador, `dh doctor` (valor inválido reprova) | `internal/harness/project.go:11-27`, `.agents/coordinator.md:86` |
-| `review_guide` | caminho relativo ao repositório, sem `..` | `REVIEW.md`, escrito pelo `/dh:setup` | Coordenador (caminho crítico), `qa-verifier`, `reviewer` | `.skills/project-onboarding/SKILL.md:67`, `.agents/reviewer.md:81`, `profiles/examples/project.yaml:41` |
+| `review_guide` | caminho relativo ao repositório, sem `..` | `REVIEW.md`, escrito pelo `/dh:setup` | Coordenador (caminho crítico), `qa-verifier`, `reviewer` | `.skills/project-onboarding/SKILL.md:67`, `.agents/reviewer.md:81`, `profiles/examples/project.yaml:36` |
 | `reviewers.code`, `reviewers.document`, `reviewers.security` | lista de `claude`, `"cli:<binário>/<slug>"` ou `{reviewer: "cli:<binário>/<slug>", timeout_minutes: <n>}` | ausente: só Claude | Coordenador, `external-clis`, `/dh:plan-loop` | `.skills/external-clis/references/coordenador.md:5` |
-| `plan_loop.wave_cap`, `plan_loop.dispatch_cap` | inteiros | 6 e 48 | `/dh:plan-loop` | `.commands/plan-loop.md:27-28`, `profiles/examples/project.yaml:42-45` |
+| `plan_loop.wave_cap`, `plan_loop.dispatch_cap` | inteiros | 6 e 48 | `/dh:plan-loop` | `.commands/plan-loop.md:27-28`, `profiles/examples/project.yaml:37-40` |
 
-Legado: `language` é lida, ignorada e avisada pelo `dh doctor` (`internal/harness/project.go:17,69`).
+Legado: `language` e a antiga chave de idioma do código dentro de `conventions` (removida na 0.69.0) são lidas, ignoradas e avisadas pelo `dh doctor`, sem mudar o exit (`internal/harness/project.go:15-17,52-55`, `internal/doctor/harness.go:92-121`).
+
+Idioma: não há chave de idioma. Commits, PRs, código, comentários e docstrings do projeto são sempre em inglês, sem exceção; um `AGENTS.md`, `CLAUDE.md` ou `README.md` do projeto não muda isso. README, `docs/` e os outros documentos do projeto ficam no idioma que as partes combinarem; a conversa com o operador e os registros do kit são em pt-BR (ADR-011, emenda de 2026-12-05; `.agents/coordinator.md:86`).
 
 ### `local.yaml` (no harness dir, só desta máquina)
 

@@ -247,7 +247,7 @@ Outras skills, agentes e avaliações os casam literalmente; só mudam junto com
 
 ## 6. Idioma de commit e de comentário de código
 
-Vale o que o projeto define (`AGENTS.md`, `CLAUDE.md`, `README.md`, depois `conventions.code_language` do `project.yaml`); sem definição, inglês (ADR-011). Este glossário não muda essa regra.
+Commits, PRs, código, comentários e docstrings são sempre em inglês, sem exceção e sem chave de configuração; um `AGENTS.md`, `CLAUDE.md` ou `README.md` de projeto não muda isso. README, `docs/` e os outros documentos do projeto ficam no idioma que as partes combinarem, e o kit não impõe nada sobre eles (ADR-011, emenda de 2026-12-05). Este glossário não muda essa regra.
 
 ## 7. Rótulos lidos por outros arquivos: escrita e leitura só em pt-BR (desde a 0.46.0)
 

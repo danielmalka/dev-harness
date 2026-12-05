@@ -721,14 +721,12 @@ pre.mermaid svg { max-width: 100%; height: auto; }
       <h3><code>.harness/project.yaml</code></h3>
       <p>Escrito pelo <code>/dh:setup</code> e ajustável à mão. Sem segredos nem caminhos absolutos. Campos:</p>
       <ul>
-        <li><code>conventions.code_language</code>: opcional, <code>en</code> ou <code>pt-br</code>. É o idioma das mensagens de commit e dos comentários de código do projeto. O Coordenador segue o que o <code>AGENTS.md</code>, o <code>CLAUDE.md</code> ou o <code>README.md</code> do projeto definem; depois, esta chave; sem definição nenhuma, inglês. Os despachos entre agentes, a conversa e os registros do kit são sempre em pt-BR, e não existe mais opção de idioma: um <code>language</code> antigo é ignorado e o <code>dh doctor</code> avisa.</li>
         <li><code>commands</code>: <code>test</code>, <code>lint</code>, <code>build</code>, <code>run</code>, cada um com valor e origem; <code>null</code> significa "não adivinhar". Sem comando descobrível, o check é reportado como não rodado.</li>
         <li><code>review_guide</code>: caminho do guia de revisão, relativo à raiz do repositório (padrão <code>REVIEW.md</code>), gravado pelo <code>/dh:setup</code>. Sem ele, o <code>/dh:review</code> roda com as regras genéricas.</li>
         <li><code>reviewers</code>: opcional, por etapa (<code>document</code>, <code>code</code>, <code>security</code>; <code>verify</code> fica de fora). Cada entrada é <code>claude</code>, <code>"cli:&lt;binário&gt;/&lt;slug&gt;"</code> (timeout padrão de 15 minutos) ou <code>{reviewer: "cli:&lt;binário&gt;/&lt;slug&gt;", timeout_minutes: &lt;n&gt;}</code>. Ausente, o fluxo é só Claude.</li>
       </ul>
-      <div class="table-wrap"><pre><code>conventions:
-  code_language: en
-commands:
+      <p>Não há chave de idioma. Commits, PRs, código, comentários e docstrings do projeto são sempre em inglês, sem exceção; um <code>AGENTS.md</code>, <code>CLAUDE.md</code> ou <code>README.md</code> do projeto não muda isso. README, <code>docs/</code> e os outros documentos do projeto ficam no idioma que as partes combinarem. A conversa, os despachos entre agentes e os registros do kit são sempre em pt-BR. Uma chave de idioma antiga (<code>language</code>, ou a de idioma do código dentro de <code>conventions</code>) é ignorada e o <code>dh doctor</code> avisa.</p>
+      <div class="table-wrap"><pre><code>commands:
   test:
     value: go test ./...
     source: observed ci.yml

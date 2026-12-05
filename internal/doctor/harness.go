@@ -13,22 +13,22 @@ import (
 	"github.com/danielmalka/dev-harness/internal/harness"
 )
 
-// printHarness reports the resolved harness for the current directory (PRD-014 R14, R9, R6) and returns how many problems fail the diagnosis
-// (today, only an invalid `conventions.code_language`). Read-only: ~/.claude/settings.json is only ever read.
-func printHarness(out io.Writer) int {
+// printHarness reports the resolved harness for the current directory (PRD-014 R14, R9, R6). It only warns: nothing here fails the diagnosis.
+// Read-only: ~/.claude/settings.json is only ever read.
+func printHarness(out io.Writer) {
 	cwd, err := os.Getwd()
 	if err != nil {
 		fmt.Fprintln(out, "harness: indisponível")
-		return 0
+		return
 	}
 	var settings string
 	if h, err := os.UserHomeDir(); err == nil {
 		settings = filepath.Join(h, ".claude", "settings.json")
 	}
-	return printHarnessFor(out, cwd, harness.Home(), settings)
+	printHarnessFor(out, cwd, harness.Home(), settings)
 }
 
-func printHarnessFor(out io.Writer, cwd, home, settings string) int {
+func printHarnessFor(out io.Writer, cwd, home, settings string) {
 	repo := absolutePath(cwd)
 	if r, err := filepath.EvalSymlinks(repo); err == nil {
 		repo = r
@@ -62,7 +62,7 @@ func printHarnessFor(out io.Writer, cwd, home, settings string) int {
 			printFactsSize(out, filepath.Join(res.Dir, harness.FactsFile))
 		}
 	}
-	problems := printLegacyAndConventions(out, home, res)
+	printLegacy(out, home, res)
 	name, registered := cfg.Projects[repo]
 	if res.Mode == "repo" {
 		if registered && harness.IsHarness(filepath.Join(home, "projects", name)) {
@@ -85,12 +85,11 @@ func printHarnessFor(out io.Writer, cwd, home, settings string) int {
 			fmt.Fprintln(out, msg)
 		}
 	}
-	return problems
 }
 
-// printLegacyAndConventions warns about the legacy `language:` line and `dashboard:` block (config.yaml in home and project.yaml in the harness dir: read, ignored, never rewritten, exit unchanged)
-// and fails an invalid `conventions.code_language`. It returns how many problems fail.
-func printLegacyAndConventions(out io.Writer, home string, res harness.Resolved) int {
+// printLegacy warns about the legacy `language:` line, `dashboard:` block and `conventions.code_language` key (config.yaml in home and project.yaml in the
+// harness dir: read, ignored, never rewritten, exit unchanged).
+func printLegacy(out io.Writer, home string, res harness.Resolved) {
 	legacyHint := func(file string) {
 		fmt.Fprintf(out, "aviso: `language` não existe mais e é ignorada (o kit é só pt-BR); pode apagar a linha de %s\n", file)
 	}
@@ -105,21 +104,20 @@ func printLegacyAndConventions(out io.Writer, home string, res harness.Resolved)
 		}
 	}
 	if res.Dir == "" {
-		return 0
+		return
 	}
 	path := filepath.Join(res.Dir, "project.yaml")
 	check, err := harness.ReadProjectCheck(path)
 	if err != nil {
 		fmt.Fprintf(out, "aviso: não foi possível ler %s: %v\n", path, err)
-		return 0
+		return
 	}
 	if check.LegacyLanguage {
 		legacyHint(path)
 	}
-	for _, problem := range check.Problems {
-		fmt.Fprintf(out, "erro: %s em %s\n", problem, path)
+	if check.LegacyCodeLanguage {
+		fmt.Fprintf(out, "aviso: `conventions.code_language` não existe mais e é ignorada (commits e comentários de código são sempre em inglês); pode apagar a linha de %s\n", path)
 	}
-	return len(check.Problems)
 }
 
 // memoryBudget is the MEMORY.md file budget in bytes (PRD-032 R7, R8).

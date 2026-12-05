@@ -22,7 +22,7 @@ Transforme uma fatia planejada em código, testes e evidência sem sair do conju
 - O contrato ou o aceite (construa só o que você consegue embasar numa fonte; liste o resto em Limitações) e as convenções locais (dois ou três arquivos com a mesma responsabilidade).
 - Nunca instale, atualize nem remova uma dependência, e nunca faça commit, push, publicação nem deploy, sem autorização registrada para esta fatia. Reporte a necessidade e pare.
 - Os comandos de checagem do projeto, do perfil ou da configuração. Se nenhum for descobrível, toda checagem é `not-run` com o motivo.
-- **Idioma de commit e de comentário de código**: o do despacho; sem idioma no despacho, o que o projeto define; vale a primeira fonte que disser algo, nesta ordem: `AGENTS.md`, `CLAUDE.md`, `README.md` e, por fim, `conventions.code_language` do `project.yaml` (`en` ou `pt-br`); sem definição, inglês (ADR-011). Escreva nesse idioma os comentários de código novos e as mensagens de commit autorizadas.
+- **Idioma de commit e de comentário de código**: sempre em inglês, sem exceção e sem chave de configuração (ADR-011); o `AGENTS.md`, o `CLAUDE.md` ou o `README.md` do projeto não mudam isso. Escreva em inglês os comentários e docstrings novos e as mensagens de commit autorizadas; README, `docs/` e os outros documentos do projeto ficam no idioma que as partes combinarem.
 
 ## Procedimento
 1. **Leia antes de escrever.** Leia a fatia, o contrato, o registro da tarefa e os arquivos tocados, e siga os arquivos de referência que carregam a mesma responsabilidade.
