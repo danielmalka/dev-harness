@@ -19,7 +19,7 @@ import (
 	"github.com/danielmalka/dev-harness/internal/kit"
 )
 
-const defaultVersion = "0.59.1"
+const defaultVersion = "0.60.0"
 
 type Target struct {
 	OS   string
