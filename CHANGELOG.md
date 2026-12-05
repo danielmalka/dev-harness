@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.70.0 — 2026-12-05
+
+- **Ajustes do teste com login (cartão 374, F6c)**. Problemas 3, 4, 6 e 7 do relatório da sessão com login; aprovados pelo dono em 2026-12-05. Muda o `dh` (e por isso o binário).
+  - **`dh memory` e `dh facts check` com o harness dir no lugar da pasta do projeto**: o uso agora diz `[pasta-do-projeto]` (era `[pasta]`). Quando a pasta passada é um harness dir (uma pasta `.harness` ou `<home>/projects/<nome>`), a mensagem diz isso, em vez de mandar rodar o `/dh:setup`, e mostra o comando certo com a pasta do projeto: `<pasta> é um harness dir, não a pasta do projeto: o [pasta-do-projeto] é a pasta do repositório; rode: dh memory write --expect absent <projeto>`. Sem projeto registrado com aquele nome, aponta para o `dh projects`. Os outros casos de modo none continuam com a mensagem de antes; os códigos de saída não mudam.
+  - **`/dh:setup`, modo `repo` ou `global`**: o `dh link` não recebe o modo (não há flag `--mode`) e o deduz da pasta `.harness/`. O `setup.md`, a skill `project-onboarding` e o tutorial dizem agora como cada resposta vira ação: `repo` é criar `<repo>/.harness/` antes do `dh link`; `global` é rodar só o `dh link`. Só documentação.
+  - **`/dh:setup` num repositório vazio**: quando `git ls-files` não lista nada, o setup não despacha o `repo-scout` (na sessão com login, o despacho gastou cerca de 103 mil tokens para confirmar o que um `ls` mostrava), registra `repositório vazio` e não oferece o mapa do bootstrap.
+  - **`dh doctor`**: a linha "A falta do binário claude impede carregar o plugin" saía sempre, fixa no código. Agora sai só quando o `claude` não está no `PATH`.
+  - `docs/contrato.md`: o uso do `dh memory` e do `dh facts check` e as âncoras de linha de `cmd/dh/main.go` e `internal/doctor/doctor.go`.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.69.0 — 2026-12-05
 
 - **Commits e comentários de código sempre em inglês (cartão 374, F6b)**. Decisão do Malka de 2026-12-05, registrada como emenda do ADR-011 (seção 7), que substitui a D5. Muda a versão e o `dh doctor` (e por isso o binário).

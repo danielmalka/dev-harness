@@ -182,3 +182,59 @@ func TestMemoryConcurrentProcesses(t *testing.T) {
 		t.Fatalf("temp left: %v", left)
 	}
 }
+
+// Card 374, F6c: passing the harness dir instead of the project folder names the mistake and prints the command with the project folder.
+func TestMemoryAndFactsOnAHarnessDirShowTheProjectCommand(t *testing.T) {
+	repo, _ := memRepo(t, "v1")
+	hd := filepath.Join(repo, ".harness")
+	for _, args := range [][]string{
+		{"memory", "write", "--expect", "absent", hd},
+		{"memory", "hash", "--file", "FACTS.md", hd},
+		{"facts", "check", hd},
+	} {
+		code, _, e := dh(t, args...)
+		want := "rode: dh " + strings.Join(append(append([]string{}, args[:len(args)-1]...), repo), " ")
+		if code != 1 || !strings.Contains(e, hd+" é um harness dir, não a pasta do projeto") || !strings.Contains(e, want) || strings.Contains(e, "/dh:setup") {
+			t.Errorf("%v: %d %q (want %q)", args, code, e, want)
+		}
+	}
+
+	// global mode: <home>/projects/<name> points back to the folder registered under that name
+	home, project := env(t)
+	if code, _, e := dh(t, "link", project); code != 0 {
+		t.Fatalf("link: %d %q", code, e)
+	}
+	global := filepath.Join(home, "projects", "repo")
+	code, _, e := dh(t, "memory", "write", "--expect", "absent", global)
+	if want := "rode: dh memory write --expect absent " + project; code != 1 || !strings.Contains(e, "é um harness dir") || !strings.Contains(e, want) {
+		t.Errorf("global: %d %q (want %q)", code, e, want)
+	}
+
+	// a projects/<name> folder with no registered project: no command to guess, point to dh projects
+	orphan := filepath.Join(home, "projects", "orphan")
+	if err := os.MkdirAll(orphan, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, e := dh(t, "facts", "check", orphan); code != 1 || !strings.Contains(e, "é um harness dir") || !strings.Contains(e, "dh projects") {
+		t.Errorf("orphan: %d %q", code, e)
+	}
+
+	// a plain folder keeps the setup hint, and the usage names the project folder
+	_, plain := env(t)
+	if code, _, e := dh(t, "memory", "hash", plain); code != 1 || !strings.Contains(e, "(mode none): rode /dh:setup antes") || strings.Contains(e, "harness dir, não") {
+		t.Errorf("plain: %d %q", code, e)
+	}
+	for _, args := range [][]string{{"memory"}, {"facts"}} {
+		if _, _, e := dh(t, args...); !strings.Contains(e, "[pasta-do-projeto]") {
+			t.Errorf("%v usage: %q", args, e)
+		}
+	}
+}
+
+func TestShellQuote(t *testing.T) {
+	for in, want := range map[string]string{"/a/b": "/a/b", "/a b": "'/a b'", "it's": `'it'\''s'`, "": "''", "--expect": "--expect"} {
+		if got := shellQuote(in); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+}
