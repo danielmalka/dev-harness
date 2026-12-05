@@ -5,7 +5,7 @@ Kit portátil de desenvolvimento assistido por IA. Plano de produto em `docs/pla
 ## Regras vigentes
 
 - Idioma: o kit é só pt-BR; inglês só em identificadores (ADR-011). O `dh validate` barra os marcadores antigos (lista em `internal/kit/legacy_markers.go`).
-- Commits e comentários de código: no idioma que o projeto define (`AGENTS.md`, `CLAUDE.md`, `README.md`, depois `conventions.code_language` do `project.yaml`); sem definição, inglês (ADR-011). Neste repositório, inglês (`CONTRIBUTING.md`).
+- Commits, PRs, código, comentários e docstrings: sempre em inglês, sem exceção e sem chave de configuração, aqui e em todo projeto consumidor; o `AGENTS.md`, o `CLAUDE.md` ou o `README.md` de um projeto não mudam isso. README, `docs/` e os outros documentos do projeto ficam no idioma que as partes combinarem; a conversa com o operador e os registros do kit seguem em pt-BR (ADR-011, emenda de 2026-12-05).
 - PRD: regras de escrita na skill `requirements-discovery`.
 - Rótulos que outros arquivos leem são pt-BR e não mudam sem mudar os leitores; lista em `docs/glossario.md` §7, conferida por `rotulos_test.go`.
 - Contrato da 1.0: a superfície congelada (comandos estáveis, subcomandos públicos do `dh`, saídas, chaves dos três YAML e layout) está em `docs/contrato.md`, que muda no mesmo PR do código; quebrar um item dela só numa 2.0. Política de versão e marcação de experimental e interno no ADR-017; `contrato_test.go` confere a lista contra `.commands/` e o `usage()` (proposta do Cinza, aceita pelo Malka em 2026-12-05).

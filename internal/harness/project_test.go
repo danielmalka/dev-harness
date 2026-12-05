@@ -16,23 +16,17 @@ func writeProject(t *testing.T, body string) string {
 	return p
 }
 
-// conventions.code_language (ADR-011): `en` and `pt-br` pass, any other value fails, and an absent key is valid (the default is English).
-func TestCodeLanguageAcceptsEnAndPtBrAndRejectsTheRest(t *testing.T) {
-	for _, v := range []string{"en", "pt-br", `"en"`, `'pt-br'`, "en # inglês", `"pt-br" # português`} {
+// conventions.code_language no longer exists (ADR-011, amendment of 2026-12-05): any value under the top-level `conventions` is only flagged as legacy.
+func TestLegacyCodeLanguageIsDetectedUnderConventionsWhateverTheValue(t *testing.T) {
+	for _, v := range []string{"en", "pt-br", `"en"`, "xx", `""`, "", "en # inglês"} {
 		got, err := ReadProjectCheck(writeProject(t, "profile: none\nconventions:\n  code_language: "+v+"\nnotes: []\n"))
-		if err != nil || len(got.Problems) != 0 || (got.CodeLanguage != "en" && got.CodeLanguage != "pt-br") {
-			t.Errorf("%s deveria passar: %+v %v", v, got, err)
-		}
-	}
-	for _, v := range []string{"xx", "pt-BR", "EN", "pt_br", "portuguese", `""`, ""} {
-		got, err := ReadProjectCheck(writeProject(t, "conventions:\n  code_language: "+v+"\n"))
-		if err != nil || len(got.Problems) != 1 || !strings.Contains(got.Problems[0], "conventions.code_language") || !strings.Contains(got.Problems[0], "(en, pt-br)") {
-			t.Errorf("%q deveria reprovar com 1 problema: %+v %v", v, got, err)
+		if err != nil || !got.LegacyCodeLanguage || got.LegacyLanguage {
+			t.Errorf("%q deveria ser só a chave antiga: %+v %v", v, got, err)
 		}
 	}
 }
 
-func TestCodeLanguageOnlyCountsUnderTopLevelConventions(t *testing.T) {
+func TestLegacyCodeLanguageOnlyCountsUnderTopLevelConventions(t *testing.T) {
 	for name, body := range map[string]string{
 		"sem a chave":               "profile: none\nconventions:\n  other: x\n",
 		"outro bloco":               "notes:\n  code_language: xx\n",
@@ -45,16 +39,16 @@ func TestCodeLanguageOnlyCountsUnderTopLevelConventions(t *testing.T) {
 		"só comentário e em branco": "# nada\n\n",
 	} {
 		got, err := ReadProjectCheck(writeProject(t, body))
-		if err != nil || len(got.Problems) != 0 || got.CodeLanguage != "" {
+		if err != nil || got.LegacyCodeLanguage {
 			t.Errorf("%s: %+v %v", name, got, err)
 		}
 	}
 }
 
-func TestProjectLegacyLanguageIsDetectedAndNeverAProblem(t *testing.T) {
+func TestProjectLegacyLanguageIsDetected(t *testing.T) {
 	for _, line := range []string{"language: en", "language: pt-br", "language: fr", "language:"} {
 		got, err := ReadProjectCheck(writeProject(t, "# exemplo\n"+line+"\nprofile: none\n"))
-		if err != nil || !got.LegacyLanguage || len(got.Problems) != 0 {
+		if err != nil || !got.LegacyLanguage || got.LegacyCodeLanguage {
 			t.Errorf("%q: %+v %v", line, got, err)
 		}
 	}
@@ -66,7 +60,7 @@ func TestProjectLegacyLanguageIsDetectedAndNeverAProblem(t *testing.T) {
 }
 
 func TestReadProjectCheckAbsentAndInvalidFiles(t *testing.T) {
-	if got, err := ReadProjectCheck(filepath.Join(t.TempDir(), "nao-existe.yaml")); err != nil || got.LegacyLanguage || len(got.Problems) != 0 {
+	if got, err := ReadProjectCheck(filepath.Join(t.TempDir(), "nao-existe.yaml")); err != nil || got != (ProjectCheck{}) {
 		t.Errorf("ausente: %+v %v", got, err)
 	}
 	if _, err := ReadProjectCheck(t.TempDir()); err == nil {
@@ -77,7 +71,7 @@ func TestReadProjectCheckAbsentAndInvalidFiles(t *testing.T) {
 		t.Error("arquivo acima do limite deveria dar erro")
 	}
 	// CRLF (arquivo vindo do Windows)
-	if got, err := ReadProjectCheck(writeProject(t, "language: en\r\nconventions:\r\n  code_language: pt-br\r\n")); err != nil || !got.LegacyLanguage || got.CodeLanguage != "pt-br" || len(got.Problems) != 0 {
+	if got, err := ReadProjectCheck(writeProject(t, "language: en\r\nconventions:\r\n  code_language: pt-br\r\n")); err != nil || !got.LegacyLanguage || !got.LegacyCodeLanguage {
 		t.Errorf("crlf: %+v %v", got, err)
 	}
 }

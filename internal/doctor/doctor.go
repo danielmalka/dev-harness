@@ -58,7 +58,7 @@ func Run(target string, out io.Writer) int {
 
 	fmt.Fprintln(out)
 	fmt.Fprintln(out, "## Harness")
-	harnessProblems := printHarness(out)
+	printHarness(out)
 
 	fmt.Fprintln(out)
 	fmt.Fprintln(out, "## Limites")
@@ -67,16 +67,10 @@ func Run(target string, out io.Writer) int {
 	fmt.Fprintln(out, "- A falta do binário claude impede carregar o plugin; não impede ler a documentação.")
 	printRF07(out, targetForDisplay)
 
-	switch {
-	case validateStatus != 0:
+	if validateStatus != 0 {
 		fmt.Fprintln(out, "status: reprovado (erros do validador acima)")
-	case harnessProblems != 0:
-		fmt.Fprintln(out, "status: reprovado (erros do harness acima)")
-	default:
+	} else {
 		fmt.Fprintln(out, "status: aprovado")
-	}
-	if harnessProblems != 0 {
-		return 1
 	}
 	return validateStatus
 }

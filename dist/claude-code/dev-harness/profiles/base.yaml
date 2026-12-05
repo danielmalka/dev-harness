@@ -8,7 +8,7 @@ commands:
   build: null
   run: null
 conventions:
-  - O kit é só pt-BR (ADR-011): o Coordenador responde ao dono em português e os registros usam `templates/`. Mensagens de commit e comentários de código seguem o idioma que o projeto define (AGENTS.md, CLAUDE.md, README.md, depois `conventions.code_language` em .harness/project.yaml), inglês quando nada define.
+  - O kit é só pt-BR (ADR-011): o Coordenador responde ao dono em português e os registros usam `templates/`. Commits, PRs, código, comentários e docstrings são sempre em inglês, sem exceção.
   - Os artefatos do harness usam caminhos relativos à raiz do projeto consumidor.
   - Fatos, hipóteses e decisões são rotulados como tais.
   - O status da evidência é passed, failed ou not-run. Uma checagem de tipos não prova comportamento.

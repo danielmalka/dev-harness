@@ -3,9 +3,9 @@
 | Campo | Valor |
 |---|---|
 | Status | aceito |
-| Data | 2026-11-17 |
+| Data | 2026-11-17 (emendado em 2026-12-05) |
 | Decisor | Daniel Malka (dono) |
-| Origem | Decisão do dono de 2026-11-17 e plano "dev-harness só pt-BR" v1.2 (quatro perguntas respondidas na mesma data) |
+| Origem | Decisão do dono de 2026-11-17 e plano "dev-harness só pt-BR" v1.2 (quatro perguntas respondidas na mesma data); emenda de 2026-12-05: decisão do Malka |
 | Reversibilidade | cara: o kit inteiro muda de idioma em cinco versões (0.42.0 a 0.46.0); voltar ao regime bilíngue exige traduzir tudo de novo |
 | Relação | substitui as regras de idioma que o `AGENTS.md` trazia desde a 0.1.0 ("Idioma dos arquivos" e "Idioma em execução"); não muda nenhuma regra de revisão, de memória ou de trava |
 
@@ -28,7 +28,7 @@
   - `dh config set language <valor>` (e `unset`) cai no mesmo caminho de qualquer chave desconhecida: `chave desconhecida "language" (mode, worktree)` (desde a 0.56.0, sem `dashboard.sprites`, ADR-016), exit diferente de 0, sem mensagem especial.
   - Uma linha `language:` antiga, no `project.yaml` ou no `config.yaml` da pasta global, é **lida e ignorada**, nunca reescrita (um `SaveConfig` posterior a preserva byte a byte). O `dh doctor` avisa, sem falhar nem mudar o exit: `` `language` não existe mais e é ignorada (o kit é só pt-BR); pode apagar a linha de <arquivo> ``.
 - D4 **`templates/` é uma pasta só**, sem subpasta de idioma. O PRD e o `REVIEW.md`, que só existiam em inglês, foram traduzidos. O `dh validate` reprova a volta de `templates/en/` ou de `templates/pt-br/`.
-- D5 **Commits e comentários de código seguem o que o projeto define.** A fonte é a primeira que diz algo, nesta ordem: `AGENTS.md`, `CLAUDE.md`, `README.md` do projeto e, depois, a chave opcional `conventions.code_language` do `project.yaml` (`en` ou `pt-br`). Se nenhuma define, o padrão é **inglês**. O Coordenador resolve isso no início, grava a origem no `MEMORY.md` e põe o idioma em todo despacho que escreve código ou commit.
+- D5 **SUBSTITUÍDA pela emenda de 2026-12-05 (seção 7); o texto fica como histórico e não vale mais.** **Commits e comentários de código seguem o que o projeto define.** A fonte é a primeira que diz algo, nesta ordem: `AGENTS.md`, `CLAUDE.md`, `README.md` do projeto e, depois, a chave opcional `conventions.code_language` do `project.yaml` (`en` ou `pt-br`). Se nenhuma define, o padrão é **inglês**. O Coordenador resolve isso no início, grava a origem no `MEMORY.md` e põe o idioma em todo despacho que escreve código ou commit.
   - Não é a opção de idioma que foi removida: a conversa, os documentos e os registros do kit são sempre pt-BR; esta chave vale só para código e commit do projeto consumidor.
   - O `dh` valida a chave: `en` e `pt-br` passam, qualquer outro valor reprova no `dh doctor` (exit 1). O `/dh:setup` não pergunta: só a grava, com a origem, quando acha a definição num arquivo de diretriz.
   - Conflito entre o arquivo de diretriz e a chave: vale o arquivo de diretriz, que é o texto do dono, e o Coordenador avisa o dono uma vez.
@@ -72,3 +72,13 @@ Trechos que estavam nas regras do `AGENTS.md` e contam como a regra chegou à fo
 - **Regra de idioma:** «A migração terminou na 0.46.0 (0.42.0 a 0.46.0): skills em pt-BR desde a 0.43.0; agentes, comandos e perfis desde a 0.44.0; documentos da raiz e dos adapters, evals e o histórico dos PRD-020 a PRD-034 desde a 0.45.0; revisões `.review.md` e citações antigas em inglês nos PRDs e ADRs desde a 0.46.0. A trava do `dh validate` (0.46.0) reprova, …» e «`language` não é mais chave».
 - **Rótulos de relatório e de plano:** «(0.43.0, `docs/glossario.md` seção 7)»; «Da 0.43.0 à 0.45.0 os leitores aceitaram também a forma em inglês de `PLAN.md` e relatórios antigos; a 0.46.0 encerrou essa leitura (um plano ou relatório com rótulos antigos precisa ter os rótulos renomeados à mão)»; origem «S2, pedido do Cinza, 2026-11-17, ADR-011; fim da transição na S5, 0.46.0».
 - **Pacote de contexto da revisão, etapa de documento:** «o idioma saiu com a opção de idioma, ADR-011» (eram cinco itens; com o fim do idioma, quatro).
+
+## 7. Emenda de 2026-12-05: idioma fixo para código e commit (substitui D5)
+
+Origem: decisão do Malka, 2026-12-05.
+
+- **Commits, PRs, código, comentários e docstrings ficam sempre em inglês**, sem chave de configuração e sem exceção. Um `AGENTS.md`, `CLAUDE.md` ou `README.md` de projeto também não muda isso.
+- **A regra de inglês cobre só comentários e docstrings** (além de código, commits e PRs). README, `docs/` e os outros documentos do projeto ficam no idioma que as partes combinarem; o kit não trava nem impõe nada sobre eles.
+- A conversa com o operador e os registros do kit (`MEMORY.md`, PRD, ADR, templates) continuam em pt-BR, como D1 já diz.
+- A chave `conventions.code_language` sai do kit na 0.69.0: do schema e da validação (`internal/harness/project.go`), do `/dh:setup`, dos perfis, das skills, do Coordenador e dos docs. O `dh doctor` deixa de validá-la. Uma chave antiga no `project.yaml` é lida, ignorada e nunca reescrita, e o `dh doctor` avisa sem falhar nem mudar o exit, como já faz com a `language` antiga (D3): `` `conventions.code_language` não existe mais e é ignorada (commits e comentários de código são sempre em inglês); pode apagar a linha de <arquivo> ``.
+- Consequência: um projeto que tinha `conventions.code_language: pt-br`, ou um arquivo de diretriz pedindo commits em português, passa a ter commits e comentários novos em inglês. O Coordenador não resolve mais a fonte do idioma nem a grava no `MEMORY.md`; o `builder`, o `debugger` e o `release-manager` aplicam a regra fixa.

@@ -264,9 +264,7 @@ func TestLegacyLanguageWarnsWithoutFailingAndNeverRewritesTheFiles(t *testing.T)
 	mk(t, filepath.Join(home, "config.yaml"), cfg)
 	var b bytes.Buffer
 	t.Setenv("DH_HOME", home)
-	if problems := printHarnessFor(&b, repo, home, ""); problems != 0 {
-		t.Errorf("language antiga não pode reprovar: %d problemas\n%s", problems, b.String())
-	}
+	printHarnessFor(&b, repo, home, "")
 	out := b.String()
 	for _, file := range []string{filepath.Join(repo, ".harness", "project.yaml"), filepath.Join(home, "config.yaml")} {
 		want := "aviso: `language` não existe mais e é ignorada (o kit é só pt-BR); pode apagar a linha de " + file
@@ -283,53 +281,36 @@ func TestLegacyLanguageWarnsWithoutFailingAndNeverRewritesTheFiles(t *testing.T)
 
 func TestNoLegacyLanguageNoWarning(t *testing.T) {
 	repo, home := t.TempDir(), t.TempDir()
-	mk(t, filepath.Join(repo, ".harness", "project.yaml"), "profile: none\nconventions:\n  code_language: pt-br\n")
+	mk(t, filepath.Join(repo, ".harness", "project.yaml"), "profile: none\nconventions:\n  other: 1\n")
 	mk(t, filepath.Join(home, "config.yaml"), "mode: repo\nprojects:\n  \""+repo+"\": p\n")
 	out := report(t, repo, home, "")
 	if strings.Contains(out, "language") || strings.Contains(out, "erro:") {
-		t.Errorf("sem linha antiga e com code_language válido não há aviso nem erro:\n%s", out)
+		t.Errorf("sem linha antiga não há aviso nem erro:\n%s", out)
 	}
 }
 
-// conventions.code_language: `en` and `pt-br` pass; any other value fails (the doctor answers with an error and exit status 1).
-func TestCodeLanguageInvalidFailsTheDoctorAndValidPasses(t *testing.T) {
-	for _, tc := range []struct {
-		value string
-		fails bool
-	}{{"en", false}, {"pt-br", false}, {"xx", true}, {"pt-BR", true}} {
+// conventions.code_language no longer exists (ADR-011, amendment of 2026-12-05): any value is read, ignored, never rewritten, and the doctor only warns.
+func TestLegacyCodeLanguageWarnsWithoutFailingAndNeverRewritesTheFile(t *testing.T) {
+	for _, value := range []string{"en", "pt-br", "xx"} {
 		repo, home := t.TempDir(), t.TempDir()
-		mk(t, filepath.Join(repo, ".harness", "project.yaml"), "conventions:\n  code_language: "+tc.value+"\n")
+		path := filepath.Join(repo, ".harness", "project.yaml")
+		body := "conventions:\n  code_language: " + value + "\n"
+		mk(t, path, body)
 		mk(t, filepath.Join(home, "config.yaml"), "projects:\n  \""+repo+"\": p\n")
 		t.Setenv("DH_HOME", home)
+		cwd, _ := os.Getwd()
+		if err := os.Chdir(repo); err != nil {
+			t.Fatal(err)
+		}
 		var b bytes.Buffer
-		problems := printHarnessFor(&b, repo, home, "")
-		if (problems > 0) != tc.fails {
-			t.Errorf("%s: problemas=%d, reprova=%v\n%s", tc.value, problems, tc.fails, b.String())
+		status := Run(t.TempDir(), &b)
+		os.Chdir(cwd)
+		want := "aviso: `conventions.code_language` não existe mais e é ignorada (commits e comentários de código são sempre em inglês); pode apagar a linha de " + path
+		if status != 0 || !strings.Contains(b.String(), want) || !strings.Contains(b.String(), "status: aprovado") || strings.Contains(b.String(), "erro:") {
+			t.Errorf("%s: status %d\n%s", value, status, b.String())
 		}
-		wantLine := "erro: conventions.code_language " + `"` + tc.value + `"` + " inválido (en, pt-br) em " + filepath.Join(repo, ".harness", "project.yaml")
-		if has := strings.Contains(b.String(), wantLine); has != tc.fails {
-			t.Errorf("%s: linha de erro presente=%v, esperado %v\n%s", tc.value, has, tc.fails, b.String())
+		if got, _ := os.ReadFile(path); string(got) != body {
+			t.Errorf("%s foi reescrito: %q", path, got)
 		}
-	}
-}
-
-func TestDoctorRunExitsOneOnInvalidCodeLanguageOnly(t *testing.T) {
-	repo, home := t.TempDir(), t.TempDir()
-	mk(t, filepath.Join(repo, ".harness", "project.yaml"), "conventions:\n  code_language: xx\n")
-	mk(t, filepath.Join(home, "config.yaml"), "projects:\n  \""+repo+"\": p\n")
-	t.Setenv("DH_HOME", home)
-	cwd, _ := os.Getwd()
-	defer os.Chdir(cwd)
-	if err := os.Chdir(repo); err != nil {
-		t.Fatal(err)
-	}
-	var b bytes.Buffer
-	if status := Run(t.TempDir(), &b); status != 1 || !strings.Contains(b.String(), "status: reprovado (erros do harness acima)") {
-		t.Errorf("status %d\n%s", status, b.String())
-	}
-	mk(t, filepath.Join(repo, ".harness", "project.yaml"), "language: en\n")
-	b.Reset()
-	if status := Run(t.TempDir(), &b); status != 0 || !strings.Contains(b.String(), "status: aprovado") {
-		t.Errorf("language antiga não falha: status %d\n%s", status, b.String())
 	}
 }

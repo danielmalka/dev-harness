@@ -22,7 +22,7 @@ Uma fatia estabilizada precisa de um juiz que não seja o autor (merge, handoff,
 - **Guia de revisão**: `review_guide` no `project.yaml`, lido a partir da revisão base, nunca da head; um caminho relativo ao repositório, sem `..`, com o alvo (links simbólicos inclusive) dentro do repositório. Se ausente ou inseguro, reporte "sem guia de revisão" e o motivo, aponte para `/dh:setup`, registre o eixo como `not-run`, use regras genéricas; nunca crie o arquivo.
 - **Reentrada**: o último estado revisado e os achados `closed` (local, título, caminho da evidência; sem o raciocínio do `builder`). Sem estado: pergunte; sem lista: nenhum está fechado.
 - Julgue pelas convenções do projeto; sem elas, pelos padrões da linguagem de programação. A evidência do autor não é verificada.
-- **Idioma de commit e de comentário de código**: o que o projeto define; vale a primeira fonte que disser algo, nesta ordem: `AGENTS.md`, `CLAUDE.md`, `README.md` e, por fim, `conventions.code_language` do `project.yaml` (`en` ou `pt-br`); sem definição, inglês (ADR-011). Um comentário de código novo ou uma mensagem de commit do diff fora do idioma resolvido é um achado Minor (nunca bloqueia).
+- **Idioma de commit e de comentário de código**: sempre em inglês, sem exceção e sem chave de configuração (ADR-011); o `AGENTS.md`, o `CLAUDE.md` ou o `README.md` do projeto não mudam isso. Um comentário ou docstring novo, ou uma mensagem de commit do diff, fora do inglês é um achado Minor (nunca bloqueia). README, `docs/` e os outros documentos do projeto ficam fora desta regra.
 
 ## Procedimento
 1. **Fixe o diff.** Confirme que o ponto de comparação resolve para um conjunto de mudanças não vazio; senão, pare e reporte; sem shell, exija o diff ou a lista de arquivos mais a base.
