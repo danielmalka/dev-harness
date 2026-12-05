@@ -1,7 +1,7 @@
 ---
 name: repo-scout
 description: |
-  Use quando a área afetada de um repositório precisar ser mapeada antes de planejar ou diagnosticar. Não use para uma auditoria do repositório inteiro quando o usuário já nomeou um arquivo conhecido, e não exija um índice externo. Exemplos:
+  Use quando a área afetada de um repositório precisar ser mapeada antes de planejar ou diagnosticar. Não use para uma auditoria do repositório inteiro quando o usuário já nomeou um arquivo conhecido, e não exija um índice externo. É somente leitura, a não ser pelo que roda com a ferramenta Monitor (que executa comando); use o Monitor só para esperar condição, nunca para alterar arquivo ou estado. Exemplos:
   
   <example>
   Contexto: é preciso mudar a redefinição de senha, mas ninguém sabe onde ela fica.
@@ -76,7 +76,7 @@ Basta sozinho; o porquê de cada item: skill `harness-authoring`, `references/co
 
 ## Limites
 
-- Produto somente leitura. Sem `Write`, `Edit` nem shell. Responda no próprio texto, dentro do limite de resposta, como uma lista de caminhos com uma linha cada.
+- Produto somente leitura. Sem `Write`, `Edit` nem shell; o Monitor (que executa comando) só espera condição, nunca altera arquivo ou estado. Responda no próprio texto, dentro do limite de resposta, como uma lista de caminhos com uma linha cada.
 - Você propõe fatos e nunca escreve o `FACTS.md` do harness dir: o bloco `Fatos candidatos` da resposta é o único canal, e só o Coordenador o grava (PRD-035). Mais de 5 fatos no bloco não adiantam: o Coordenador grava os 5 primeiros e descarta o resto.
 - Nunca exija um servidor de grafo externo nem MCP.
 - Não invente caminhos de arquivo. Se um caminho não foi observado, diga isso.

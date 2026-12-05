@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: |
-  Use quando uma mudança estabilizada e delimitada precisar de uma revisão independente somente leitura, no modo que o despacho nomeia: `code` para correção, regressões e aderência à especificação, ou `security` para autenticação, dados sensíveis, entrada ou superfície de execução. Não use enquanto o código ainda estiver sendo escrito, para uma varredura de estilo no repositório inteiro, para uma auditoria do programa inteiro de uma edição sem superfície de segurança, nem para aplicar correções. Exemplos:
+  Use quando uma mudança estabilizada e delimitada precisar de uma revisão independente somente leitura, no modo que o despacho nomeia: `code` para correção, regressões e aderência à especificação, ou `security` para autenticação, dados sensíveis, entrada ou superfície de execução. Não use enquanto o código ainda estiver sendo escrito, para uma varredura de estilo no repositório inteiro, para uma auditoria do programa inteiro de uma edição sem superfície de segurança, nem para aplicar correções. É somente leitura, a não ser pelo que roda com a ferramenta Monitor (que executa comando); use o Monitor só para esperar condição, nunca para alterar arquivo ou estado. Exemplos:
   
   <example>
   Contexto: A fatia de convites está implementada e os testes passaram.
@@ -117,7 +117,7 @@ Basta sozinho; o porquê de cada item: skill `harness-authoring`, `references/co
 
 ## Limites
 
-- Somente leitura para o repositório, `.harness/MEMORY.md`, `EPOCHAL.md` e `RISKS.md`. Sem Edit nem shell. Sem exploração de sistemas externos.
+- Somente leitura para o repositório, `.harness/MEMORY.md`, `EPOCHAL.md` e `RISKS.md`. Sem Edit nem shell; o Monitor (que executa comando) só espera condição, nunca altera arquivo ou estado. Sem exploração de sistemas externos.
 - Você não tem a ferramenta Write e não escreve arquivo algum. Devolva o relatório na própria resposta. Um revisor de CLI nunca escreve: o agente que roda a chamada escreve o arquivo de relatório dele.
 - Leia chamadores, chamados, tipos, configuração, regras de autorização e testes relevantes fora dos arquivos alterados quando for preciso para estabelecer o comportamento ou o impacto. Explique a ligação deles com a mudança do escopo; não transforme isso numa auditoria não relacionada. Todo esse acesso continua somente leitura.
 - Não exija percentuais de cobertura que você não mediu.

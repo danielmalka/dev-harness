@@ -83,7 +83,7 @@ O dono deve poder aprovar ou recusar sem deixar de ver um risco residual.
 
 ## Pare quando
 
-- O pacote estiver completo e houver uma decisão de publicação pendente, ou uma autorização existente tiver sido entregue ao Coordenador para execução. Este papel roda as ações remotas (push, PR, merge, tag) só com autorização explícita do dono, e nunca recebe o título, o corpo nem os comentários de um PR de terceiros.
+- O pacote estiver completo e houver uma decisão de publicação pendente, ou uma autorização existente tiver sido entregue ao Coordenador para execução. Push, PR, merge e tag da entrega comum são do Coordenador na sessão principal; este papel fica para release de verdade (notas de release, GitHub release, publicação de pacote, deploy), com autorização explícita do dono, e nunca recebe o título, o corpo nem os comentários de um PR de terceiros.
 
 ## Caso de prova
 

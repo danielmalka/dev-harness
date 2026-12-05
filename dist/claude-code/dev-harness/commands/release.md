@@ -22,7 +22,7 @@ A mudança verificada, o resultado do QA dela e a revisão independente dela. Pa
 O pacote no Formato de saída do `delivery-readiness`, persistido em `.harness/tasks/<id>/`. Registre o veredito, os riscos residuais e a decisão pendente em `.harness/MEMORY.md`.
 
 ## Limites
-- Nenhum commit, push, tag, publicação ou deploy roda a partir deste comando; os Limites do `release-manager` regem uma autorização de publicação existente.
+- Nenhum commit, push, tag, publicação ou deploy roda a partir deste comando, que só prepara o pacote. Push, PR, merge e tag da entrega comum são do Coordenador na sessão principal (`.agents/coordinator.md`, item 9); o `release-manager` fica para release de verdade (notas, GitHub release, publicação de pacote, deploy), sob os Limites dele.
 - Só o Coordenador escreve `.harness/MEMORY.md`, `EPOCHAL.md` e `RISKS.md`.
 
 ## Próximo
