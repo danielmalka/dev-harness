@@ -7,6 +7,7 @@
   - **Versão mínima medida: 2.1.299**. A mesma prova passa nas CLIs 2.1.337, 2.1.332, 2.1.325, 2.1.311, 2.1.300 e 2.1.299. Falha na 2.1.296, 2.1.293 e 2.1.287 (105 testes do mod falham no motor) e na 2.1.275, 2.1.250 e 2.1.200 (a CLI não tem `claude plugin test`); 2.1.297 e 2.1.298 não foram publicadas. O `runtime.minimum_version` do `harness-manifest.json` deixa de ser `unverified` e passa a `2.1.299`; o README e o tutorial citam a versão mínima; o README do adapter do Claude Code perde a linha que dizia que ela não estava fixada.
   - **Tutorial**: o erro `fetch-pack: invalid index-pack output`, antes "não reproduzido", apareceu no `install` por queda de rede (também um `Connection reset by peer`); rodar o `install` de novo resolveu.
   - Os passos com login (sessão com `/dh:doctor` e `/dh:setup`, fumaça e desinstalar) esperam a decisão do dono sobre a autenticação.
+  - **`dh doctor`**: a linha dos hooks dizia "presente, mas não cita dh snapshot", texto da época em que um hook chamava o `dh` (até a F2, 0.64.0). Agora confere o que vale: o `hooks.json` declara o mod `./panel.ts`, que grava o instantâneo da sessão em `<home>/sessions`, e o arquivo do mod está no pacote; a linha do `settings.json` diz que liga a linha de status dos subagentes ao `dh snapshot subagents`. Teste novo em `internal/doctor/doctor_test.go`.
 - Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
 
 ## 0.67.0 — 2026-12-05

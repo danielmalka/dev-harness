@@ -2,6 +2,7 @@ package doctor
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -49,5 +50,56 @@ func TestRunNotKitCheckoutIsNotAFailure(t *testing.T) {
 	}
 	if !strings.Contains(output.String(), "validação do kit: não se aplica (não é um checkout do kit)") {
 		t.Errorf("missing not-applicable line:\n%s", output.String())
+	}
+}
+
+// Card 374 F6: since F2 the plugin mod (hooks.json -> ./panel.ts) writes the session snapshot, so the hooks line checks the mod,
+// not a `dh snapshot` call; settings.json still wires `dh snapshot subagents`.
+func TestPluginFilesReportTheSessionModAndTheSubagentStatusLine(t *testing.T) {
+	t.Setenv("DH_HOME", t.TempDir())
+	write := func(root, rel, body string) {
+		t.Helper()
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pkg := func(hooks string, withMod bool) string {
+		root := t.TempDir()
+		write(root, "agents/coordinator.md", "x")
+		write(root, ".claude-plugin/plugin.json", "{}")
+		write(root, "hooks/hooks.json", hooks)
+		if withMod {
+			write(root, "hooks/panel.ts", "export const register = () => {}")
+		}
+		write(root, "settings.json", `{"subagentStatusLine":{"type":"command","command":"\"${CLAUDE_PLUGIN_ROOT}/bin/dh\" snapshot subagents"}}`)
+		return root
+	}
+	for _, tc := range []struct {
+		name, hooks string
+		withMod     bool
+		want        string
+	}{
+		{"mod declared and present", `{"modules": ["./panel.ts"]}`, true, "- hooks: presente e declara o mod ./panel.ts, que grava o instantâneo da sessão em <home>/sessions"},
+		{"mod declared, file missing", `{"modules": ["./panel.ts"]}`, false, "- hooks: declara o mod ./panel.ts, mas o arquivo dele falta no pacote"},
+		{"no mod", `{"hooks": {}}`, true, "- hooks: presente, mas não declara o mod ./panel.ts"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var out bytes.Buffer
+			printRF07(&out, pkg(tc.hooks, tc.withMod))
+			got := out.String()
+			if !strings.Contains(got, tc.want) {
+				t.Errorf("want %q in:\n%s", tc.want, got)
+			}
+			if !strings.Contains(got, "- settings: presente e liga a linha de status dos subagentes ao dh snapshot subagents") {
+				t.Errorf("settings line missing in:\n%s", got)
+			}
+			if strings.Contains(got, "não cita dh snapshot") {
+				t.Errorf("stale hooks line in:\n%s", got)
+			}
+		})
 	}
 }

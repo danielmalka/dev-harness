@@ -3,7 +3,7 @@
   "version": "0.68.0",
   "license": "MIT",
   "generated": true,
-  "generated_at": "2026-12-05T18:04:20Z",
+  "generated_at": "2026-12-05T18:06:13Z",
   "content_sha256": "f4362e3dc7392c79658869f3a37abc0e6c69146424004701ccc53f67f0588218",
   "source": "dh build",
   "runtime": {
@@ -101,31 +101,31 @@
       "os": "linux",
       "arch": "amd64",
       "path": "bin/linux_amd64/dh",
-      "sha256": "8b27fdbfe5cc67444eca8b79f1ffe92e5ae211e0a2d59b791a46b9ff274e7064"
+      "sha256": "dfb9fbbce98c63c41ff5be43e48639c8a0d858aef9ad71287bf9cd17535181dc"
     },
     {
       "os": "linux",
       "arch": "arm64",
       "path": "bin/linux_arm64/dh",
-      "sha256": "687e687af3b924f74cdd65b36b917a742750be94bc05d5ed295925cd34f341f5"
+      "sha256": "e4744a9f958576d30efa0b32158dbaa37eb07dae3576a4dc3f862128e329f6fb"
     },
     {
       "os": "darwin",
       "arch": "amd64",
       "path": "bin/darwin_amd64/dh",
-      "sha256": "4babd6ec012dddb149d81e4a3177c64f1a6ecc690c90daca67fe14383be92afa"
+      "sha256": "bf0d0410356ffcee515642952c6c284c8506c15fd053fd0d57f944d610bbc4af"
     },
     {
       "os": "darwin",
       "arch": "arm64",
       "path": "bin/darwin_arm64/dh",
-      "sha256": "12632ae2593c392e993590e298d16b09d4af4548c904139072da16585bcee813"
+      "sha256": "f1f110b74339b5e67119f9556e8f1e21848a0e231a6499531e4167c95acbc751"
     },
     {
       "os": "windows",
       "arch": "amd64",
       "path": "bin/windows_amd64/dh.exe",
-      "sha256": "b766e570602363ad71588a4d87ba33e8291cc2c356d3a213cba49d45b5acd594"
+      "sha256": "03c628e57b77d5c8aadfa535cd140150dab440bc49f0bdf7d2b9fe292f25897e"
     }
   ]
 }

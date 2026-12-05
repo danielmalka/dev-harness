@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/danielmalka/dev-harness/internal/kit"
@@ -119,8 +121,8 @@ func printRF07(out io.Writer, target string) {
 		} else {
 			fmt.Fprintf(out, "- binário %s: ausente (%s)\n", platform, binary)
 		}
-		printPluginFile(out, "hooks", filepath.Join(packageRoot, "hooks", "hooks.json"))
-		printPluginFile(out, "settings", filepath.Join(packageRoot, "settings.json"))
+		printHooksFile(out, filepath.Join(packageRoot, "hooks", "hooks.json"))
+		printSettingsFile(out, filepath.Join(packageRoot, "settings.json"))
 	}
 
 	snapshotDir := snapshot.SnapshotDir()
@@ -133,16 +135,41 @@ func printRF07(out io.Writer, target string) {
 	}
 }
 
-func printPluginFile(out io.Writer, name, path string) {
+// sessionMod is the plugin mod that writes the session snapshot in <home>/sessions (panel.ts, snapshotDir) since card 374 F2.
+const sessionMod = "./panel.ts"
+
+// printHooksFile checks that hooks.json declares the session mod and that the mod file is in the package.
+func printHooksFile(out io.Writer, path string) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		fmt.Fprintf(out, "- %s: ausente (%s)\n", name, path)
+		fmt.Fprintf(out, "- hooks: ausente (%s)\n", path)
+		return
+	}
+	var hooks struct {
+		Modules []string `json:"modules"`
+	}
+	declared := json.Unmarshal(data, &hooks) == nil && slices.Contains(hooks.Modules, sessionMod)
+	switch {
+	case !declared:
+		fmt.Fprintf(out, "- hooks: presente, mas não declara o mod %s, que grava o instantâneo da sessão (%s)\n", sessionMod, path)
+	case !isFile(filepath.Join(filepath.Dir(path), filepath.Base(sessionMod))):
+		fmt.Fprintf(out, "- hooks: declara o mod %s, mas o arquivo dele falta no pacote (%s)\n", sessionMod, path)
+	default:
+		fmt.Fprintf(out, "- hooks: presente e declara o mod %s, que grava o instantâneo da sessão em <home>/sessions (%s)\n", sessionMod, path)
+	}
+}
+
+// printSettingsFile checks that settings.json wires the subagent status line to `dh snapshot subagents`.
+func printSettingsFile(out io.Writer, path string) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Fprintf(out, "- settings: ausente (%s)\n", path)
 		return
 	}
 	if snapshotMention.Match(data) {
-		fmt.Fprintf(out, "- %s: presente e cita dh snapshot (%s)\n", name, path)
+		fmt.Fprintf(out, "- settings: presente e liga a linha de status dos subagentes ao dh snapshot subagents (%s)\n", path)
 	} else {
-		fmt.Fprintf(out, "- %s: presente, mas não cita dh snapshot (%s)\n", name, path)
+		fmt.Fprintf(out, "- settings: presente, mas não chama o dh snapshot subagents (%s)\n", path)
 	}
 }
 
