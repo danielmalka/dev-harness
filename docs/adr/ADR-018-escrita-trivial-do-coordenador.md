@@ -25,11 +25,13 @@ A · exceção só no setup; B · escrita trivial de texto; C · o Coordenador e
 - Escrita trivial de texto: vale só com todas as condições abaixo.
   1. Tipo: texto não executável: documentação (`.md`, `.html`, `.txt`), arquivo de instruções (`AGENTS.md`, `CLAUDE.md`), arquivo de ignore, `CHANGELOG.md` ou cópia literal de um arquivo de `templates/` do kit.
   2. Tamanho: até 3 arquivos e 30 linhas alteradas no total (o maior entre o antigo e o novo). O corpo de uma cópia literal de template não conta; o que se acrescenta a ela conta. Arquivo novo vale dentro do limite.
-  3. Tema: nenhum tema de risco da tarefa pequena (contrato público, migração, segurança, dados, concorrência, comportamento crítico em tempo de execução, caminho crítico do `review_guide`).
+  3. Tema: nenhum tema de risco da tarefa pequena (contrato público, migração, segurança, dados, concorrência, comportamento crítico em tempo de execução, caminho crítico do `review_guide`). O Coordenador não lê o `review_guide` (`coordinator.md`, Escopo de orquestração): essa parte é conferida pelo `qa-verifier` no item 9 quando a escrita entra num PR; fora de PR a escrita não chega à `main`; na dúvida, especialista.
   4. Não é documento de contrato (PRD, TASK, ADR, `PLAN.md`).
   5. Na dúvida, especialista.
 - Continuam sempre com um especialista: código, testes, scripts, CI, manifestos e lockfiles, configuração executável (hooks, settings) e, quando o projeto é o próprio DH, os ativos do kit (`.agents/`, `.commands/`, `.skills/`, `templates/`, `adapters/`).
 - Verificação: depois da escrita, o Coordenador roda uma checagem determinística barata (`git diff --stat`, `git check-ignore`, `grep -c`, `test -f`) e a registra como `checagem do Coordenador`, nunca como `verified`. Se a escrita entra num PR, o gate, o `qa-verifier`, a revisão e a conferência de caminho crítico continuam obrigatórios, sem mudança.
+- Mudar uma regra inegociável do `AGENTS.md` da raiz do DH (ADR-015) nunca é escrita trivial: exige a decisão do dono e o registro no ADR-015 e no CHANGELOG, como antes.
+- O `REVIEW.md` do `/dh:setup` é exceção à leitura: o Coordenador o cria como cópia literal de `templates/REVIEW.md` e a confere com `cmp` ou `test -f`, sem ler o conteúdo; qualquer ajuste ao conteúdo vai a um especialista.
 - Sem mudança: a trava de despacho (RISK-001), a trava dos registros protegidos (`MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `FACTS.md`), a trava de commit e a de `gh`/`push`.
 - O aviso do mod não muda (decisão do Malka): `warn.ts`, `WARN_LINES` (5) e o texto "Despache um builder" ficam como estão.
 - Descartadas: A, porque o atrito volta fora do setup; C, porque leva código ao Coordenador, reverte o PRD-025 e exige mudar hooks.
@@ -41,6 +43,17 @@ A · exceção só no setup; B · escrita trivial de texto; C · o Coordenador e
 - Dívida assumida: o limite de 30 linhas é escolha, não medida; revisar com o uso.
 - Fora deste ADR: a medição do custo fixo por subagente (35 a 70 mil tokens) vai para o cartão 378.
 - Contratos afetados: nenhum do contrato 1.0 (ADR-017); só texto de agente, comando, skill e documentação.
+- Documentos onde a regra mora em prosa (a lista para reverter este ADR ou rodar um `drift-report` contra ele):
+  - `AGENTS.md:35`: a regra de escrita do Coordenador, que passa do limite de 5 linhas à escrita trivial de texto.
+  - `.agents/coordinator.md:48`: o especialista recebe toda escrita além da do Coordenador e da escrita trivial; e a exceção de leitura do `REVIEW.md` do setup.
+  - `.agents/coordinator.md:49`: a definição da escrita trivial (as quatro condições, o que fica com especialista, a checagem do Coordenador).
+  - `.agents/coordinator.md:61`: o item 3 do Procedimento faz direto a escrita trivial, não mais a pequena correção.
+  - `.agents/coordinator.md:76`: a escrita trivial dispensa o `builder`, não a verificação nem a conferência do item 9.
+  - `.commands/setup.md:18`, `:20`, `:24`, `:30`, `:32` e `:38`: o Coordenador escreve o `REVIEW.md` (cópia conferida com `cmp`), a linha `.worktrees/` do `.gitignore` e as três linhas de referência no arquivo de instruções.
+  - `.skills/project-onboarding/SKILL.md:67`, `:114`, `:136`, `:156`: o mesmo, no procedimento da skill.
+  - `docs/tutorial.html:652`: a descrição do limite para quem usa o kit.
+  - `docs/prd/PRD-025-coordinator-orchestrates.md`, R3 e R10: emenda datada com a regra e as conferências novas.
+  - `docs/adr/ADR-015-classificacao-das-regras.md`, R34: o registro da mudança de regra.
 
 ## 5. Validação
 
