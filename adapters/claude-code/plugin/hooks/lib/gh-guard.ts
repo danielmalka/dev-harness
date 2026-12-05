@@ -98,7 +98,7 @@ export function cloneAsk(command: string, powershell = false): string | undefine
   // A continuation is a space or nothing (`cl\<LF>one`): try both. Bash: backslashes removed, and as `/`; PowerShell: backtick removed, backslash as `/`.
   // Quotes are dropped two ways: plain (a quoted verb or endpoint is seen), and with `;|&` and newlines inside the quotes
   // blanked (a quoted `--jq '. | .'` must not cut the command before the endpoint).
-  const unq = [(s: string) => s.replace(/['"]/g, ''), (s: string) => s.replace(/'[^']*'|"[^"]*"/g, m => m.slice(1, -1).replace(/[;|&\r\n]/g, ' '))]
+  const unq = [(s: string) => s.replace(/['"]/g, ''), (s: string) => s.replace(/\\[;|&]/g, ' ').replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, m => m.slice(1, -1).replace(/[;|&\r\n]/g, ' '))]
   for (const t of [' ', ''].flatMap(sub => unq.flatMap(f => { const lc = f(command.toLowerCase().replace(cont, sub)); return powershell ? [lc.replace(/`/g, '').replace(/\\/g, '/')] : [lc.replace(/\\/g, ''), lc.replace(/\\/g, '/')] }))) {
     const r = GIT.test(t) && FETCHY.test(t) && REMOTE.exec(t)
     if (r) return repoOf(r[0])

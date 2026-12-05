@@ -154,6 +154,7 @@ const asks: [string, string][] = [
   // a `|`, `;`, `&` or newline inside a quoted --jq must not hide the endpoint
   ["gh api --jq '. | .' repos/o/r/tarball", 'o/r'], ["gh api --jq '.\n| .' repos/o/r/tarball", 'o/r'], ["gh api --jq='. | .' repos/o/r/zipball", 'o/r'],
   ["gh api -q '. | .' repos/o/r/tarball/main", 'o/r'], ['gh api --jq ". | ." repos/o/r/tarball', 'o/r'], ['gh api --jq ".;.&." repos/o/r/zipball', 'o/r'],
+  ['gh api -H X-A:a\\|b repos/o/r/tarball > x.tgz', 'o/r'], ['gh api --jq ".\\"|\\"." repos/o/r/tarball', 'o/r'],
   ['git fetch https://github.com/o/r.git', 'o/r'], ['git fetch git@github.com:o/r.git main', 'o/r'],
   ['git -C x clone https://h.example/o/r', 'o/r'], ['gh.exe repo clone o/r', 'o/r'],
   // fix-r1 F2 and F4

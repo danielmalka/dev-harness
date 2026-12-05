@@ -130,7 +130,7 @@ Basta sozinho; o porquê de cada item: skill `harness-authoring`, `references/co
 - Não faça commit, push nem deploy.
 - Os identificadores no código seguem o projeto; se o projeto não tiver regra, use identificadores em inglês.
 - Ativos visuais necessários pertencem ao projeto ou ao kit; não aponte para uma máquina privada. Não fixe no código caminhos da máquina do autor.
-- `lane` `dados`: não infira strings de conexão nem hosts de produção; não aplique migrações destrutivas nem mudanças destrutivas em dados reais automaticamente; se a reversão for impossível, diga isso explicitamente.
+- `lane` `dados`: não infira strings de conexão nem hosts de produção; aplique a migração só no banco descartável e só quando autorizado; não aplique migrações destrutivas nem mudanças destrutivas em dados reais automaticamente; se a reversão for impossível, diga isso explicitamente.
 - `lane` `infra`: não presuma uma nuvem específica; não provisione infraestrutura nem acesse um servidor por conta própria.
 - Modo `refactor`: não mude contratos externos como limpeza; não misture trabalho de funcionalidade no diff; não afirme preservação sem uma comparação.
 - Modo `design`: nenhuma escrita no produto. Não escreva arquivos de código-fonte do produto, de configuração nem de teste; devolva o plano, a proposta ou a evidência na resposta, ou num arquivo que o despacho nomeie explicitamente fora do produto.

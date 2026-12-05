@@ -9,6 +9,8 @@
   - `coordinator.md`, freio de contexto: ao cortar a saída com `head`, leia o resultado na saída, não no código de saída (ou use `set -o pipefail`). "(abaixo)" virou "(acima)" na regra do `docs-guide` da tarefa pequena.
   - Texto vigente (`AGENTS.md`, `coordinator.md` item 9, `auto`): o mod nega a escrita remota e o push aos subagentes do kit, exceto o `release-manager`. O 0.61.0 acima não foi reescrito.
   - Guard de `gh` do mod do Claude Code (`adapters/claude-code/plugin/hooks/lib/gh-guard.ts`, caminho crítico, ok do dono): leituras com `--jq`/`-q` entre aspas, `-H 'Accept: ...'` e `--json` passam para subagentes; encadeamento, métodos de escrita, outros cabeçalhos e `graphql` seguem negados (`graphql` sem `-f` passava antes).
+  - `.commands/auto.md`: o orçamento de leitura de `release` subiu de 1300 para 1350, para compensar o texto da 0.61.0 (as seções somavam ~1309 com os títulos).
+  - Docs desta versão: `docs/tutorial.html` (sumário renumerado; restos do dashboard e da extensão VS Code removidos), `CONTRIBUTING.md` (prova de clone limpo), `adapters/claude-code/README.md` (Monitor) e o banner do `docs/plano-produto.html`.
   - `docs/adr/ADR-015-classificacao-das-regras.md`, R34: linha datada. Sem ADR novo.
 - Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
 
