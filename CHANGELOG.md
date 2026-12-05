@@ -10,6 +10,8 @@
   - **README do adapter do Claude Code**: o marketplace é o caminho principal de instalação; a versão mínima continua `unverified` até ser medida numa instalação do zero; a descrição do mod cita as travas.
   - **`CONTRIBUTING.md`**: a CI também roda `claude plugin test` (job `mods`).
   - **`REVIEW.md`**: os exemplos apontam para as linhas certas (`checkPrivatePaths` em `validate.go:530`, os pisos em `validate.go:19-21`, a contagem do tutorial e a premissa de limpeza no `AGENTS.md`).
+  - **`/dh:doctor` só lê** (decisão do dono, 2026-12-05): `.commands/doctor.md` perde a frase que mandava registrar no `MEMORY.md` que o diagnóstico rodou; fica coerente com `writes: nenhum`, com o tutorial e com a referência dos comandos.
+  - **`hooks.json`**: só a descrição muda, para citar as travas e as chamadas ao `git` e ao `dh` (caminho crítico, com o ok do dono); módulos e hooks iguais.
   - **Glossário §7**: `## Não levantado` e `cobertura incompleta` não são buscados por nenhum arquivo; a coluna "Quem lê" diz isso.
 - Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
 
