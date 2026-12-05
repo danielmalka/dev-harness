@@ -19,7 +19,7 @@ import (
 	"github.com/danielmalka/dev-harness/internal/kit"
 )
 
-const defaultVersion = "0.67.0"
+const defaultVersion = "0.68.0"
 
 type Target struct {
 	OS   string
@@ -178,7 +178,7 @@ func Build(root string, options Options, out io.Writer) error {
 			Primary:        "claude-code",
 			Load:           "claude --plugin-dir dist/claude-code/dev-harness --agent coordinator",
 			CommandPrefix:  "/dh:",
-			MinimumVersion: "unverified",
+			MinimumVersion: "2.1.299", // measured in a from-scratch install, card 374 F6 (2.1.296 fails the plugin tests)
 		},
 		Inventory: inventoryFor(pkg),
 		Binaries:  binaries,
