@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.68.0 — 2026-12-05
+
+- **Instalação do zero sem login e versão mínima do Claude Code (cartão 374, F6)**. Roteiro da seção 10 da auditoria da v1.0.0, aceito pelo dono em 2026-12-05; só os passos sem login. Muda a versão (e por isso o binário).
+  - **Prova**: num contêiner `node:22-bookworm` descartável, sem `~/.claude` nem `~/.harness` e sem login, a CLI 2.1.337 instalou o plugin pelo marketplace da main (`claude plugin details` mostra 0.67.0, 13 agentes e 44 skills, que são as 24 skills mais os 20 comandos); o `dh doctor` da pasta do plugin saiu com 0; o `claude plugin test` deu 297 aprovados e 0 falhas; num `git init` novo, o `dh harness-path --json` respondeu `mode: none`.
+  - **Versão mínima medida: 2.1.299**. A mesma prova passa nas CLIs 2.1.337, 2.1.332, 2.1.325, 2.1.311, 2.1.300 e 2.1.299. Falha na 2.1.296, 2.1.293 e 2.1.287 (105 testes do mod falham no motor) e na 2.1.275, 2.1.250 e 2.1.200 (a CLI não tem `claude plugin test`); 2.1.297 e 2.1.298 não existem no npm (`npm view` devolve E404, saída guardada na evidência). O `runtime.minimum_version` do `harness-manifest.json` deixa de ser `unverified` e passa a `2.1.299`; o README, o tutorial e o README do adapter citam a versão mínima e dizem que ela foi medida só nos passos sem login (uma sessão com login na 2.1.299 não foi medida); o README do adapter do Claude Code perde a linha que dizia que ela não estava fixada.
+  - **Tutorial**: o `install` falhou por queda de rede (`Connection reset by peer`) e, em outra rodada, parou até o limite de tempo; rodar de novo resolveu. O erro `fetch-pack: invalid index-pack output` continua não reproduzido nos logs guardados.
+  - Os passos com login (sessão com `/dh:doctor` e `/dh:setup`, fumaça e desinstalar) esperam a decisão do dono sobre a autenticação.
+  - **`dh doctor`**: a linha dos hooks dizia "presente, mas não cita dh snapshot", texto da época em que um hook chamava o `dh` (até a F2, 0.64.0). Agora confere o que vale: o `hooks.json` declara o mod `./panel.ts`, que grava o instantâneo da sessão em `<home>/sessions`, e o arquivo do mod está no pacote; a do `settings.json` lê o JSON e confere que a chave `subagentStatusLine` chama o `dh snapshot subagents` (antes bastava um `bin/dh snapshot` em qualquer lugar do arquivo). Teste novo em `internal/doctor/doctor_test.go`, com os casos negativos do `settings.json`. As âncoras do `dh doctor` no `docs/contrato.md` seguem as linhas novas.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.67.0 — 2026-12-05
 
 - **Adapter generic marcado como experimental (cartão 374, F5)**. Recomendação da seção 08 da auditoria da v1.0.0, aceita pelo dono em 2026-12-05. Só docs; muda a versão (e por isso o binário), o código do `dh` e o mod não mudam.

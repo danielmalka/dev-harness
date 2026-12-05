@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -9,13 +10,15 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/danielmalka/dev-harness/internal/kit"
 	"github.com/danielmalka/dev-harness/internal/snapshot"
 )
 
-var snapshotMention = regexp.MustCompile(`bin/dh(\.cmd)?\\?"? +snapshot`)
+// subagentsCommand is the plugin's own `dh snapshot subagents`, as settings.json writes it after JSON decoding.
+var subagentsCommand = regexp.MustCompile(`bin[/\\]dh(\.cmd)?"?\s+snapshot\s+subagents\b`)
 
 // Run prints the read-only diagnosis and returns the exit status (validator and harness).
 func Run(target string, out io.Writer) int {
@@ -119,8 +122,8 @@ func printRF07(out io.Writer, target string) {
 		} else {
 			fmt.Fprintf(out, "- binário %s: ausente (%s)\n", platform, binary)
 		}
-		printPluginFile(out, "hooks", filepath.Join(packageRoot, "hooks", "hooks.json"))
-		printPluginFile(out, "settings", filepath.Join(packageRoot, "settings.json"))
+		printHooksFile(out, filepath.Join(packageRoot, "hooks", "hooks.json"))
+		printSettingsFile(out, filepath.Join(packageRoot, "settings.json"))
 	}
 
 	snapshotDir := snapshot.SnapshotDir()
@@ -133,16 +136,46 @@ func printRF07(out io.Writer, target string) {
 	}
 }
 
-func printPluginFile(out io.Writer, name, path string) {
+// sessionMod is the plugin mod that writes the session snapshot in <home>/sessions (panel.ts, snapshotDir) since card 374 F2.
+const sessionMod = "./panel.ts"
+
+// printHooksFile checks that hooks.json declares the session mod and that the mod file is in the package.
+func printHooksFile(out io.Writer, path string) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		fmt.Fprintf(out, "- %s: ausente (%s)\n", name, path)
+		fmt.Fprintf(out, "- hooks: ausente (%s)\n", path)
 		return
 	}
-	if snapshotMention.Match(data) {
-		fmt.Fprintf(out, "- %s: presente e cita dh snapshot (%s)\n", name, path)
+	var hooks struct {
+		Modules []string `json:"modules"`
+	}
+	declared := json.Unmarshal(data, &hooks) == nil && slices.Contains(hooks.Modules, sessionMod)
+	switch {
+	case !declared:
+		fmt.Fprintf(out, "- hooks: presente, mas não declara o mod %s, que grava o instantâneo da sessão (%s)\n", sessionMod, path)
+	case !isFile(filepath.Join(filepath.Dir(path), filepath.Base(sessionMod))):
+		fmt.Fprintf(out, "- hooks: declara o mod %s, mas o arquivo dele falta no pacote (%s)\n", sessionMod, path)
+	default:
+		fmt.Fprintf(out, "- hooks: presente e declara o mod %s, que grava o instantâneo da sessão em <home>/sessions (%s)\n", sessionMod, path)
+	}
+}
+
+// printSettingsFile checks that the subagentStatusLine key of settings.json runs `dh snapshot subagents`.
+func printSettingsFile(out io.Writer, path string) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Fprintf(out, "- settings: ausente (%s)\n", path)
+		return
+	}
+	var settings struct {
+		SubagentStatusLine struct {
+			Command string `json:"command"`
+		} `json:"subagentStatusLine"`
+	}
+	if json.Unmarshal(data, &settings) == nil && subagentsCommand.MatchString(settings.SubagentStatusLine.Command) {
+		fmt.Fprintf(out, "- settings: presente e a subagentStatusLine chama o dh snapshot subagents (%s)\n", path)
 	} else {
-		fmt.Fprintf(out, "- %s: presente, mas não cita dh snapshot (%s)\n", name, path)
+		fmt.Fprintf(out, "- settings: presente, mas a subagentStatusLine não chama o dh snapshot subagents (%s)\n", path)
 	}
 }
 
