@@ -122,6 +122,9 @@ Sessões e limites
 - R13b O mod produz todo campo que `dh snapshot event` escreve hoje: `session_name`, `started_at` (só na primeira vez), `cwd`,
   `agent`, `model.id` e o anel `events` de 50 entradas em início/fim de agente. Verificável: um teste do mod por evento
   comparando o snapshot gerado com a saída de `dh snapshot event` para a mesma entrada (campos de tempo excluídos).
+  Emenda de 2026-12-05 (cartão 374, F2, 0.64.0): o `dh snapshot event` saiu, e o GOLDEN do teste (`snapshot.engine.test.ts`) ficou congelado na saída gravada em
+  2026-10-07; não há mais como regenerá-lo. O comentário do teste ainda ensina a regenerar pelo binário e fica desatualizado
+  até uma fatia própria em `hooks/**` (caminho crítico).
 - R14 Os limites 5h e semana vêm de `$.session.usage()` (`rateLimits`, tipos `five_hour` e `seven_day`, como em
   `panel.ts`) e são gravados no snapshot (`rate_limits`) a cada atualização do mod. O limite é da conta, não da sessão: o
   dashboard mostra o valor do snapshot mais recente e a idade dele ("há N min"). Sem nenhum snapshot com limite, a área
