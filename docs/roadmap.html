@@ -594,7 +594,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-05</b></span>
-          <span class="chip">status <b>0.62.0 · vivo</b></span>
+          <span class="chip">status <b>0.63.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -631,6 +631,16 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>0.63.0 · Trava do gh aceita as leituras que ainda negava por engano (cartão 371, A1)</h3>
+        <p><strong>Status:</strong> concluído.</p>
+        <p><strong>Resumo:</strong> por cima da 0.62.0, os subagentes do kit passam a rodar leituras do <code>gh</code> com o endpoint do <code>gh api</code>
+          entre aspas, <code>cd &lt;dir&gt; &amp;&amp;</code>, <code>-X GET</code> e pipe para filtros de leitura. A negação de escrita continua, inclusive disfarçada
+          depois de pipe, <code>&amp;&amp;</code> ou <code>;</code>; o grep composto segue negado e o ask de clone não muda.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.63.0; <code>adapters/claude-code/plugin/hooks/lib/gh-guard.ts</code>; PRD-027 (emenda 9); ADR-005.</p>
+        <p><strong>Testado?</strong> testes dos mods (os 26 comandos do estudo e os disfarces de escrita), mutações, <code>go test ./...</code>, <code>dh build</code> e <code>dh validate</code>; prova de clone limpo dos binários (a versão muda).</p>
+      </div>
 
       <div class="card">
         <h3>0.62.0 · Builder enxuto por lane e seis ajustes da fatia 2 (cartão 368, fatia 3)</h3>
@@ -2053,7 +2063,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.62.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.63.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

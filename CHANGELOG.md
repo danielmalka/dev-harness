@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.63.0 — 2026-12-05
+
+- **Trava do `gh` aceita as leituras que ainda negava por engano (cartão 371, A1)**. Decisão do dono de 2026-12-05 sobre o estudo dos guardrails; caminho crítico (`REVIEW.md`) com o ok do dono. Vem por cima da 0.62.0 (cartão 368), que já tinha liberado as aspas no valor de `--jq`/`-q` e o `-H 'Accept: …'`. Muda a versão (e por isso o binário).
+  - **Passam agora, para os subagentes do kit**: o endpoint do `gh api` entre aspas (`gh api 'search/issues?q=…&per_page=5'`, só quando é o único argumento e é um caminho), `cd <dir> &&` antes da leitura, `gh api -X GET` e `--method GET`, e pipe para filtros que só leem (`head`, `tail`, `jq`, `wc`, `grep`, `sort`, `uniq`, `cut`, sem opção longa).
+  - **Continua negado**: toda escrita do `gh` e todo `git push`, inclusive depois de `|`, `&&`, `;` ou `||`, com aspas na palavra do comando, `-X`/`--method` de escrita, `-f`, `--input`, outro header, `graphql`, URL completa e `sort --compress-program`. O grep composto e o interpretador que só citam `git push` ou `gh pr` continuam negados (A2 mantido pelo dono). O ask de clone não muda.
+  - **Testes**: os 26 comandos do estudo viram uma tabela em `gh-guard.test.ts` (subagente e sessão principal), mais 44 disfarces de escrita negados e 14 leituras novas permitidas, somados aos casos da 0.62.0. As duas mutações (a leitura com pipe volta a ser negada; a escrita com pipe passa) fazem os testes falharem.
+  - **Docs**: PRD-027, emenda 9 em §2.3, cobrindo a 0.62.0 e a 0.63.0; ADR-005, emenda de 2026-12-05.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.62.0 — 2026-12-05
 
 - **Builder enxuto por lane e seis ajustes da fatia 2 (cartão 368, fatia 3)**. Corta bytes por despacho do papel mais despachado (267 vezes) e fecha os Minor da revisão da fatia 2. Muda a versão (e por isso o binário).
