@@ -594,7 +594,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-05</b></span>
-          <span class="chip">status <b>0.70.0 · vivo</b></span>
+          <span class="chip">status <b>0.71.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -631,6 +631,18 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>0.71.0 · Escrita trivial de texto pelo Coordenador (cartão 374, F6d, ADR-018)</h3>
+        <p><strong>Status:</strong> entregue.</p>
+        <p><strong>Resumo:</strong> decisão do Malka de 2026-12-05 (opção B da proposta do Especialista). O Coordenador faz sozinho a escrita trivial de texto:
+          texto não executável (documentação, instruções, ignore, <code>CHANGELOG.md</code>, cópia literal de template), até 3 arquivos e 30 linhas, sem tema de risco
+          nem documento de contrato. Código, testes, scripts, CI, manifestos, configuração executável e os ativos do kit neste repositório seguem com especialista.
+          O <code>/dh:setup</code> deixa de despachar <code>builder</code> para o <code>REVIEW.md</code>, a linha do <code>.gitignore</code> e as linhas de referência.
+          Substitui em parte o PRD-025 R3; o aviso do mod não muda. Só prosa.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.71.0; <code>docs/adr/ADR-018-escrita-trivial-do-coordenador.md</code>; PRD-025 (emenda da R3); ADR-015 (R34); cartão 378 (custo fixo por subagente).</p>
+        <p><strong>Testado?</strong> <code>go test ./...</code>, <code>go vet</code>, <code>dh validate</code>, <code>claude plugin test</code> nas CLIs 2.1.337 e 2.1.332; prova de clone limpo dos binários.</p>
+      </div>
 
       <div class="card">
         <h3>0.70.0 · Ajustes do teste com login (cartão 374, F6c)</h3>
@@ -2147,7 +2159,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.70.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.71.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

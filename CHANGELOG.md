@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.71.0 — 2026-12-05
+
+- **Escrita trivial de texto pelo Coordenador (cartão 374, F6d, ADR-018)**. Decisão do Malka de 2026-12-05: opção B da proposta do Especialista, limite de 3 arquivos e 30 linhas, aviso do mod sem mudança. Muda regra da classe inegociável do `AGENTS.md` (registrada no ADR-015, R34). Só prosa; o binário muda só pela versão.
+  - **Regra**: o Coordenador faz sozinho a escrita trivial de texto, com todas as condições: texto não executável (documentação `.md`, `.html`, `.txt`, arquivo de instruções, arquivo de ignore, `CHANGELOG.md` ou cópia literal de um arquivo de `templates/`); até 3 arquivos e 30 linhas alteradas no total (a cópia literal de template não conta); nenhum tema de risco da tarefa pequena; não é documento de contrato (PRD, TASK, ADR, `PLAN.md`). Na dúvida, especialista. Substitui o limite de 5 linhas (PRD-025 R3, emenda datada no PRD).
+  - **Continua com especialista**: código, testes, scripts, CI, manifestos e lockfiles, configuração executável e, quando o projeto é o próprio DH, os ativos do kit (`.agents/`, `.commands/`, `.skills/`, `templates/`, `adapters/`).
+  - **Verificação sem mudança**: a checagem barata do Coordenador é registrada como `checagem do Coordenador` e nunca conta como `verified`; se a escrita entra num PR, o gate, o `qa-verifier` e o revisor continuam obrigatórios. A trava de despacho (RISK-001), os registros protegidos e as travas de commit e de `gh` não mudam.
+  - **`/dh:setup`**: o `REVIEW.md` (cópia do template), a linha `.worktrees/` do `.gitignore` e as linhas `Fatos do sistema:`, `Como provar cada parte:` e `Riscos do projeto:` no `AGENTS.md` passam a ser escritas pelo Coordenador, sem despachar `builder` (no teste com login, essas escritas custaram cerca de 330 mil tokens).
+  - **Aviso do mod**: `warn.ts`, `WARN_LINES` (5) e o texto "Despache um builder" ficam como estão; o aviso pode aparecer numa escrita trivial permitida e só avisa. A medição do custo fixo por subagente fica para o cartão 378.
+  - Arquivos: `AGENTS.md`, `.agents/coordinator.md` (Escopo de orquestração, Procedimento item 3, Fluxos e conclusão), `.commands/setup.md`, `.skills/project-onboarding/SKILL.md`, `docs/tutorial.html`, `docs/prd/PRD-025-coordinator-orchestrates.md`, `docs/adr/ADR-015-classificacao-das-regras.md` e o novo `docs/adr/ADR-018-escrita-trivial-do-coordenador.md`.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.70.0 — 2026-12-05
 
 - **Ajustes do teste com login (cartão 374, F6c)**. Problemas 3, 4, 6 e 7 do relatório da sessão com login; aprovados pelo dono em 2026-12-05. Muda o `dh` (e por isso o binário).
