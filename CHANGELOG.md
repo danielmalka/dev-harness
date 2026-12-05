@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.62.0 — 2026-12-05
+
+- **Builder enxuto por lane e seis ajustes da fatia 2 (cartão 368, fatia 3)**. Corta bytes por despacho do papel mais despachado (267 vezes) e fecha os Minor da revisão da fatia 2. Muda a versão (e por isso o binário).
+  - `builder.md`: o passo a passo, as entradas, o detalhe do relatório e o handoff de cada lane e modo saem do corpo (19.282 para 15.800 bytes) e passam para as skills da lane, com um ponteiro na seção Skills: `ui-verification/references/builder-frontend.md`, `data-migrations/references/builder-dados.md` e `delivery-readiness/references/builder-infra.md` (lidos só pelo builder, então o QA e o `release-manager` não carregam mais bytes); o modo `refactor` usa o Procedimento, as Entradas e o Formato de saída de `safe-refactoring`. As travas duras de `Limites` ficam no corpo. Descrição, exemplos e `tools:` não mudam.
+  - Tarefa pequena (`coordinator.md`, `build.md`): se o diff real do `builder` passar do critério (arquivos, linhas ou tema de risco), reclassifique para o fluxo completo antes do QA; o roadmap (quando mantido) e o `<pdocs>/index.html` continuam em dia, atualizados pelo `builder` na mesma fatia; o plano curto ainda passa pelo ok do dono antes da primeira edição.
+  - `auto`, `plan` e `discover`: o pedido explícito do dono vence o atalho da tarefa pequena; um PRD aprovado propõe `plan` como antes.
+  - `coordinator.md`, freio de contexto: ao cortar a saída com `head`, leia o resultado na saída, não no código de saída (ou use `set -o pipefail`). "(abaixo)" virou "(acima)" na regra do `docs-guide` da tarefa pequena.
+  - Texto vigente (`AGENTS.md`, `coordinator.md` item 9, `auto`): o mod nega a escrita remota e o push aos subagentes do kit, exceto o `release-manager`. O 0.61.0 acima não foi reescrito.
+  - Guard de `gh` do mod do Claude Code (`adapters/claude-code/plugin/hooks/lib/gh-guard.ts`, caminho crítico, ok do dono): leituras com `--jq`/`-q` entre aspas, `-H 'Accept: ...'` e `--json` passam para subagentes; encadeamento, métodos de escrita, outros cabeçalhos e `graphql` seguem negados (`graphql` sem `-f` passava antes).
+  - `.commands/auto.md`: o orçamento de leitura de `release` subiu de 1300 para 1350, para compensar o texto da 0.61.0 (as seções somavam ~1309 com os títulos).
+  - Docs desta versão: `docs/tutorial.html` (sumário renumerado; restos do dashboard e da extensão VS Code removidos), `CONTRIBUTING.md` (prova de clone limpo), `adapters/claude-code/README.md` (Monitor) e o banner do `docs/plano-produto.html`.
+  - `docs/adr/ADR-015-classificacao-das-regras.md`, R34: linha datada. Sem ADR novo.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.61.0 — 2026-12-05
 
 - **Fluxo enxuto, publicação pelo Coordenador e Monitor nos papéis somente leitura (cartão 368, fatia 2)**. Corta o gasto de cota com despachos que a tarefa pequena não precisa. Muda a versão (e por isso o binário).

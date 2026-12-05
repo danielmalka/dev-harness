@@ -14,37 +14,72 @@ const READ: Record<string, string[]> = {
   pr: ['view', 'diff', 'list', 'status', 'checks'], issue: ['view', 'list', 'status'], repo: ['view', 'list'],
   run: ['view', 'list', 'watch'], release: ['view', 'list'], workflow: ['view', 'list'],
 }
-const SAFE = /^[A-Za-z0-9 ._/:=,@%+?-]+$/ // `?` for a query string; `&` stays out
+const SAFE_CH = /[A-Za-z0-9._/:=,@%+?-]/ // outside quotes; `?` for a query string; `&`, `;`, `|`, `$`, `\`, `<`, `>`, `(`, `)` stay out
 const API_FLAG = /^(--paginate|-i|--include|--silent)$/ // flags without a value
 const API_VALUE = /^(--jq|-q|--cache)$/ // flags with a value, consumed with the next token
 const API_EQ = /^(--jq|--cache)=/
+const JQ = /^(--jq|-q)$/
+const HEADER = /^(-H|--header)$/
+const ACCEPT = /^accept: ?[\w.+/-]+$/i // the only header a read may set
 const isR = (x: string | undefined) => x === '-R' || x === '--repo'
 
+// Shell-aware split: a space outside quotes ends a token; quotes are dropped and mark the token as quoted. Single quotes
+// are literal up to the next `'`; a double-quoted text must hold no `$`, backtick or backslash. Any other char outside
+// quotes, or a quote left open, is not a read (undefined).
+function tokenize(raw: string): { t: string[]; q: boolean[] } | undefined {
+  const t: string[] = [], q: boolean[] = []
+  let cur = '', isQ = false, inTok = false, quote = ''
+  const flush = () => { if (inTok) { t.push(cur); q.push(isQ) } cur = ''; isQ = false; inTok = false }
+  for (const c of raw.trim()) {
+    if (quote) {
+      if (c === quote) quote = ''
+      else if (quote === '"' && /[$`\\]/.test(c)) return undefined
+      else cur += c
+    } else if (c === ' ') flush()
+    else if (c === "'" || c === '"') { quote = c; isQ = inTok = true }
+    else if (SAFE_CH.test(c)) { cur += c; inTok = true }
+    else return undefined
+  }
+  if (quote) return undefined
+  flush()
+  return { t, q }
+}
+
 // Left to right (PRD 2.2): a value flag consumes the next token whatever it looks like; a value flag without one is not a read.
+// A quoted token passes only as the value of --jq / -q, or (api) of -H / --header when it is an Accept header.
 function isGhRead(raw: string): boolean {
-  const t = raw.trim().split(/\s+/)
-  if (!/(^|\/)gh(\.exe)?$/.test(t[0]!) || !SAFE.test(raw.trim())) return false
+  const tk = tokenize(raw)
+  if (!tk) return false
+  const { t, q } = tk
+  if (!/(^|\/)gh(\.exe)?$/.test(t[0] ?? '') || q[0]) return false
   let i = 1
-  while (isR(t[i])) { if (i + 1 >= t.length) return false; i += 2 }
+  while (isR(t[i])) { if (i + 1 >= t.length || q[i] || q[i + 1]) return false; i += 2 }
   const group = t[i]
-  if (t.some(x => x.includes('?') && (group !== 'api' || !/^[^?-][^?]*\/[^?]*\?/.test(x)))) return false // `?` only in a `gh api` endpoint, never a bare glob
-  if (!group || group === '--version' || group === 'status' || group === 'search') return true
-  const rest = t.slice(i + 1)
+  if (q[i] || t.some((x, k) => !q[k] && x.includes('?') && (group !== 'api' || !/^[^?-][^?]*\/[^?]*\?/.test(x)))) return false // `?` only in a `gh api` endpoint, never a bare glob
+  if (!group || group === '--version' || group === 'status' || group === 'search') return !q.some(Boolean)
+  const rest = t.slice(i + 1), rq = q.slice(i + 1)
   if (group === 'api' || group === 'auth') {
+    const api = group === 'api'
     // strict: only the flags of the table; -R / --repo is not one of them
-    if (group === 'auth' ? rest[0] !== 'status' : rest.some(x => x.includes('://'))) return false // a full URL can send the token away
-    for (let j = group === 'auth' ? 1 : 0; j < rest.length; j++) {
+    if (api ? rest.some((x, k) => !rq[k] && (x.includes('://') || x === 'graphql')) : rest[0] !== 'status' || rq.some(Boolean)) return false // a full URL can send the token away
+    for (let j = api ? 0 : 1; j < rest.length; j++) {
       const x = rest[j]!
-      const value = group === 'auth' ? /^(-h|--hostname)$/ : API_VALUE
-      if (value.test(x)) { if (++j >= rest.length) return false }
-      else if (!x.startsWith('-')) continue
-      else if (group === 'auth' ? !/^(-a|--active|(-h|--hostname)=.*)$/.test(x) : !API_FLAG.test(x) && !API_EQ.test(x)) return false
+      if (api && HEADER.test(x)) { j++; if (!rq[j] || !ACCEPT.test(rest[j] ?? '')) return false; continue }
+      if (api && x.startsWith('--header=')) { if (!rq[j] || !ACCEPT.test(x.slice(9))) return false; continue }
+      if ((api ? API_VALUE : /^(-h|--hostname)$/).test(x)) { j++; if (j >= rest.length || (rq[j] && !JQ.test(x))) return false; continue }
+      if (rq[j] && !(api && x.startsWith('--jq='))) return false
+      if (!x.startsWith('-')) continue
+      if (api ? !API_FLAG.test(x) && !API_EQ.test(x) : !/^(-a|--active|(-h|--hostname)=.*)$/.test(x)) return false
     }
     return true
   }
   const a: string[] = []
   for (let j = 0; j < rest.length; j++) {
-    if (isR(rest[j])) { if (++j >= rest.length) return false } else a.push(rest[j]!)
+    const x = rest[j]!
+    if (isR(x)) { j++; if (j >= rest.length || rq[j] || rq[j - 1]) return false }
+    else if (JQ.test(x)) { if (++j >= rest.length) return false } // the jq program may be quoted
+    else if (rq[j] && !x.startsWith('--jq=')) return false
+    else a.push(x)
   }
   return !!READ[group] && (!a[0] || READ[group]!.includes(a[0]))
 }
@@ -61,16 +96,40 @@ export function cloneAsk(command: string, powershell = false): string | undefine
   if (!powershell && /^\s*(grep|egrep|fgrep)\s/.test(command) && !/[;|&$()<>`\n]/.test(command)) return undefined
   const cont = powershell ? /`\r?\n/g : /\\\r?\n/g
   // A continuation is a space or nothing (`cl\<LF>one`): try both. Bash: backslashes removed, and as `/`; PowerShell: backtick removed, backslash as `/`.
-  for (const t of [' ', ''].flatMap(sub => { const lc = command.toLowerCase().replace(cont, sub).replace(/['"]/g, ''); return powershell ? [lc.replace(/`/g, '').replace(/\\/g, '/')] : [lc.replace(/\\/g, ''), lc.replace(/\\/g, '/')] })) {
+  // Quotes are dropped two ways: plain (a quoted verb or endpoint is seen), and with `;|&` and newlines inside the quotes
+  // blanked (a quoted `--jq '. | .'` must not cut the command before the endpoint).
+  const unq = [(s: string) => s.replace(/['"]/g, ''), (s: string) => s.replace(/\\[;|&]/g, ' ').replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, m => m.slice(1, -1).replace(/[;|&\r\n]/g, ' '))]
+  for (const t of [' ', ''].flatMap(sub => unq.flatMap(f => { const lc = f(command.toLowerCase().replace(cont, sub)); return powershell ? [lc.replace(/`/g, '').replace(/\\/g, '/')] : [lc.replace(/\\/g, ''), lc.replace(/\\/g, '/')] }))) {
     const r = GIT.test(t) && FETCHY.test(t) && REMOTE.exec(t)
     if (r) return repoOf(r[0])
+    // Linear overall: the segment end is found once per segment, only the first 3 plain tokens are read per match,
+    // and the tarball scan runs once per segment (a later gh in the same segment sees a suffix of the same tokens).
+    let segEnd = -1, noDl = false
     for (const m of t.matchAll(new RegExp(GH.source, 'g'))) {
-      const tok = t.slice(m.index! + 2).replace(/^\.exe/, '').split(/[;|&\n]/)[0]!.trim().split(/\s+/)
-      const plain = tok.filter(x => !x.startsWith('-'))
-      if (plain[0] === 'repo' && (plain[1] === 'clone' || (plain[1] === 'fork' && tok.some(x => x === '-c' || x.startsWith('--clone'))))) return repoOf(plain[2] ?? 'o repositório atual')
-      const dl = plain[0] === 'api' && plain.find(x => /tarball|zipball/.test(x))
-      if (dl) return /repos\/([^/]+\/[^/]+)/.exec(dl)?.[1] ?? repoOf(dl)
+      let from = m.index! + 2
+      if (t.startsWith('.exe', from)) from += 4
+      if (m.index! >= segEnd) { const k = t.slice(from).search(/[;|&\n]/); segEnd = k < 0 ? t.length : from + k; noDl = false }
+      const seg = t.slice(from, segEnd)
+      const plain: string[] = []
+      for (const x of seg.matchAll(/\S+/g)) { if (!x[0].startsWith('-')) plain.push(x[0]); if (plain.length === 3) break }
+      if (plain[0] === 'repo' && (plain[1] === 'clone' || (plain[1] === 'fork' && seg.split(/\s+/).some(x => x === '-c' || x.startsWith('--clone'))))) return repoOf(plain[2] ?? 'o repositório atual')
+      if (plain[0] === 'api' && !noDl) {
+        let dl: string | undefined
+        for (const x of seg.matchAll(/\S+/g)) if (!x[0].startsWith('-') && /tarball|zipball/.test(x[0])) { dl = x[0]; break }
+        if (dl) return /repos\/([^/]+\/[^/]+)/.exec(dl)?.[1] ?? repoOf(dl)
+        noDl = true
+      }
     }
+  }
+  // Backstop for escaped separators / quote tricks that cut the command before the endpoint: on the raw text,
+  // the gh executable, then `api`, then tarball|zipball anywhere. A false positive is only an extra prompt.
+  const raw = command.toLowerCase()
+  // Linear scan (one lazy regex backtracks cubically): first gh word, then first api word after it, then indexOf.
+  const endOf = (re: RegExp, from: number) => { re.lastIndex = from; const m = re.exec(raw); return m ? m.index + m[0].length : -1 }
+  const g = endOf(/(?<![\w.-])gh(?:\.exe)?(?![\w.-])/g, 0)
+  const a = g < 0 ? -1 : endOf(/(?<![\w.-])api(?![\w.-])/g, g)
+  if (a >= 0 && (raw.indexOf('tarball', a) >= 0 || raw.indexOf('zipball', a) >= 0)) {
+    return /repos\/([^/\s"'\\]+\/[^/\s"'\\]+)\/(?:tarball|zipball)/.exec(raw)?.[1] ?? 'repositório remoto'
   }
   return undefined
 }

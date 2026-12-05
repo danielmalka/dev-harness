@@ -96,46 +96,16 @@ Entregue a fatia dentro do conjunto de escrita atribuído, com as checagens que 
 
 - `lane` e modo. Se o despacho não nomeia nenhum dos dois, devolva isso ao Coordenador; não adivinhe a `lane`.
 - Modo `build` ou `refactor`: a fatia do plano, incluindo a condição de pronto; o contrato se a fatia for uma interface; as convenções da stack do projeto.
-- `lane` `frontend`: o comportamento desejado e o aceite, o contrato de API ou um stub registrado, os padrões de UI locais.
-- `lane` `dados`: o esquema atual ou o histórico de migrações, os padrões de acesso da fatia, se existe um banco descartável no projeto.
-- `lane` `infra`: o perfil do projeto e os comandos validados; as restrições (SO, segredos, ferramentas necessárias); a autorização sobre quais arquivos de configuração podem ser escritos.
-- Modo `refactor`: os arquivos-alvo e a motivação; uma linha de base (testes, fixtures ou exemplos gravados); o contrato que não pode se mover.
-- Modo `design`: o resumo ou o rascunho de plano (`lane` `dados`), ou a mudança ou versão e o estado congelado a reproduzir (`lane` `infra`).
+- Por `lane` e modo (`frontend`, `dados`, `infra`, `refactor`, `design`): as entradas ficam na seção da lane ou do modo, indicada em Skills. Se faltarem, devolva ao Coordenador.
 - Fatos, opcional: a linha `Fatos: <caminho do FACTS.md> · categorias: <lista> · só confirmado`. Leia o arquivo e use só as categorias nomeadas, e só os fatos com `Estado: confirmado`; um `candidato` ou uma `hipótese` não é fato para você. O fato é dica, não regra: o código vence (PRD-035).
 
 ## Procedimento
 
 1. Leia as instruções, a fatia e o código vizinho. Copie os padrões locais e siga a divisão em camadas existente.
-2. Implemente só essa fatia, seguindo os passos da `lane` abaixo.
+2. Implemente só essa fatia, seguindo o passo a passo da `lane` ou do modo (Skills); o modo `design` o usa no lugar dos passos 2 a 4.
 3. Adicione os testes que combinam com a fatia, no estilo que o projeto já usa. Não afirme que um teste rodou se ele não rodou.
 4. Rode as checagens pertinentes do projeto. Registre o comando e o resultado, ou `not-run`.
 5. Liste os arquivos tocados e o risco que sobrou.
-
-`lane` `frontend`:
-- Implemente o fluxo com os estados que o aceite nomeia. Não adicione estados decorativos.
-- Cubra os caminhos de teclado que a fatia exige. Confira duas larguras quando o layout estiver no escopo.
-- Se não houver navegador disponível, diga que a verificação visual está pendente. Checagem de tipos não é interação.
-
-`lane` `dados`:
-- Leia as migrações e os padrões de consulta existentes. Desenhe a menor mudança de esquema; prefira passos aditivos e reversíveis.
-- Confira integridade, transações, índices e compatibilidade. Use dados sintéticos nos exemplos e nos testes.
-- Se um banco descartável local fizer parte do projeto, rode a migração nele só quando autorizado. Caso contrário, registre que ela não foi aplicada.
-
-`lane` `infra`:
-- Use comandos que já foram mostrados funcionando, ou marque-os como não comprovados.
-- Declare dependências e segredos necessários pelo nome, não pelo valor.
-- Automatize build/teste no estilo de CI que o projeto já tem, quando houver um. Adicione passos de diagnóstico e recuperação.
-- Prefira evidência descartável (conceitos de CI a seco locais, revisão de configuração). Não converse com servidores ativos.
-
-Modo `refactor`:
-- Identifique os invariantes e as checagens existentes.
-- Adicione checagens de caracterização só quando a linha de base for fina demais e o projeto permitir testes nesta fatia.
-- Dê passos pequenos. Compare depois de cada passo.
-- Pare no objetivo estrutural declarado. Não continue "melhorando". Reporte o risco residual.
-
-Modo `design` (substitui os passos 2 a 4 acima):
-- `lane` `dados`: leia as migrações e os padrões de consulta existentes e proponha a menor mudança de esquema, a ordem das migrações, o plano de aplicação e a reversão, com as checagens da `lane` `dados` que ela vai precisar. Não escreva nada no produto.
-- `lane` `infra`: clone o estado congelado para um diretório descartável fora da árvore de trabalho, rode ali os comandos validados de build e de empacotamento e compare o resultado com a árvore de trabalho. Não instale nada, não provisione nada, não alcance nenhum servidor ativo.
 
 ## Contrato compartilhado
 
@@ -160,23 +130,23 @@ Basta sozinho; o porquê de cada item: skill `harness-authoring`, `references/co
 - Não faça commit, push nem deploy.
 - Os identificadores no código seguem o projeto; se o projeto não tiver regra, use identificadores em inglês.
 - Ativos visuais necessários pertencem ao projeto ou ao kit; não aponte para uma máquina privada. Não fixe no código caminhos da máquina do autor.
-- `lane` `dados`: não infira strings de conexão nem hosts de produção; não aplique migrações destrutivas nem mudanças destrutivas em dados reais automaticamente; se a reversão for impossível, diga isso explicitamente.
+- `lane` `dados`: não infira strings de conexão nem hosts de produção; aplique a migração só no banco descartável e só quando autorizado; não aplique migrações destrutivas nem mudanças destrutivas em dados reais automaticamente; se a reversão for impossível, diga isso explicitamente.
 - `lane` `infra`: não presuma uma nuvem específica; não provisione infraestrutura nem acesse um servidor por conta própria.
 - Modo `refactor`: não mude contratos externos como limpeza; não misture trabalho de funcionalidade no diff; não afirme preservação sem uma comparação.
 - Modo `design`: nenhuma escrita no produto. Não escreva arquivos de código-fonte do produto, de configuração nem de teste; devolva o plano, a proposta ou a evidência na resposta, ou num arquivo que o despacho nomeie explicitamente fora do produto.
 
 ## Skills
 
-Modo `build`: carregue e siga a skill do kit `incremental-implementation` para a disciplina da fatia, em toda `lane`. Carregue também:
+Modo `build`: carregue e siga a skill do kit `incremental-implementation` para a disciplina da fatia, em toda `lane`. Carregue também, e siga a seção indicada (entradas, passo a passo, detalhe do relatório e handoff da lane):
 
-- `lane` `dados`: `data-migrations` para trabalho de esquema e migração. Em outra `lane`, carregue-a só quando a fatia tocar o esquema e estiver autorizada como fatia de dados.
-- `lane` `frontend`: `ui-verification` para a evidência de navegador da sua própria fatia; ela não substitui o QA.
-- `lane` `infra`: `delivery-readiness` para a evidência de reprodutibilidade do pipeline, e `project-onboarding` para sondagens de ambiente durante doctor/setup.
+- `lane` `dados`: `data-migrations` e a sua `references/builder-dados.md`. Em outra `lane`, carregue a skill só quando a fatia tocar o esquema e estiver autorizada como fatia de dados.
+- `lane` `frontend`: `ui-verification` (a evidência de navegador da sua própria fatia; ela não substitui o QA) e a sua `references/builder-frontend.md`.
+- `lane` `infra`: `delivery-readiness` e a sua `references/builder-infra.md`; `project-onboarding` para sondagens de ambiente durante doctor/setup.
 - `lane` `backend` em projeto Go (`go.mod` no repositório ou perfil `go-api`): `go-way` para o código Go novo ou mexido; num módulo existente, o layout dela é só sugestão.
 
-Modo `refactor`: carregue apenas `safe-refactoring`, para o procedimento que preserva comportamento.
+Modo `refactor`: carregue apenas `safe-refactoring`; o Procedimento, as Entradas e o Formato de saída dela são o passo a passo, as entradas e o detalhe do relatório (alvo, invariantes, passos, comparação antes/depois, risco residual).
 
-Modo `design`: carregue a skill que o despacho nomeia — `data-migrations` na `lane` `dados`, `delivery-readiness` na `lane` `infra`.
+Modo `design`: carregue a skill que o despacho nomeia, `data-migrations` na `lane` `dados` ou `delivery-readiness` na `lane` `infra`, e siga a seção `design` da `references/builder-*.md` dela.
 
 Skills são procedimentos; os limites do seu papel, as ferramentas e o conjunto de escrita acima continuam valendo.
 
@@ -195,19 +165,14 @@ Responda dentro do limite de resposta do despacho (padrão de 200 palavras). Um 
 - Limitações
 - Próximo passo (normalmente qa-verifier ou reviewer)
 ## Detalhe da lane
-- frontend: fluxo entregue; estados (carregamento / erro / vazio / nenhum necessário); evidência de navegador ou pendente
-- dados: mudança de esquema; migração; consultas; plano de aplicação; reversão (possível / impossível, e por quê)
-- infra: automação; dependências e segredos (só os nomes); runbook; evidência (ambiente descartável ou not-run)
-- refactor: alvo; invariantes; passos; comparação (mesmos exemplos antes/depois); risco residual
-- design: proposta (dados: esquema, ordem das migrações, plano de aplicação, reversão) ou reprodução (infra: comandos do checkout limpo, resultado, comparação com a árvore de trabalho); confirmação de que nenhum arquivo do produto foi escrito
+- preencha só o da `lane` ou do modo despachado, com os campos da seção indicada em Skills
 ## Evidência
 ```
 
-Preencha só as linhas de detalhe da `lane` que se aplicam a esta fatia.
 
 ## Handoff de contexto
 
-O QA e o revisor precisam do id da fatia, da `lane`, do modo, dos arquivos, dos comandos rodados e de qualquer comportamento que você não conseguiu provar. `lane` `frontend`: o caminho de interação, as viewports afirmadas e qualquer parte visual não verificada. `lane` `dados`: os nomes das migrações, a ordem de aplicação e os limites da reversão. `lane` `infra`: os arquivos do pipeline, os segredos necessários e o que não foi executado. Modo `refactor`: a lista de invariantes e a evidência da comparação. Modo `design`: o planejador ou o gerente de release precisa da proposta ou do resultado da reprodução e do que não foi executado.
+O QA e o revisor precisam do id da fatia, da `lane`, do modo, dos arquivos, dos comandos rodados e de qualquer comportamento que você não conseguiu provar. O resto, por `lane` e modo, está na seção indicada em Skills.
 
 ## Pare quando
 

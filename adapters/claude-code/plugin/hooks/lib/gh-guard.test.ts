@@ -38,7 +38,7 @@ const denied = [
   'gh workflow disable x', 'gh gist create f', 'gh pr update-branch 1', 'gh pr lock 1', 'gh cache delete 1',
   'gh repo deploy-key add k', 'gh release delete-asset v1 a',
   // new with the short rule
-  'ls ~/.config/gh', 'cat ~/.config/gh/hosts.yml', '$(echo gh) pr merge 1', "gh pr view 1 --jq '.x'",
+  'ls ~/.config/gh', 'cat ~/.config/gh/hosts.yml', '$(echo gh) pr merge 1',
   // amendment 6
   'GH pr merge 1', 'Git push', 'git-lfs push origin main', 'gh api --hostname evil.example repos/o/r',
   'gh api --hostname=evil.example repos/o/r', 'gh api https://evil.example/x', 'GH pr view 1',
@@ -57,6 +57,22 @@ const denied = [
   // fix-r2 G1: with `$` or a backtick the verb may come from an expansion, so the write word counts anywhere
   'git $(:; echo push)', 'git $(\necho push)', 'x=push; git $x', 'set -- push; git "$@"', 'for v in push; do git $v; done',
   'git -C $(pwd | cat) push', 'git `echo push`',
+  // card 368 slice 3: quotes only cover an inert --jq or Accept value; anything outside, or unsafe inside, still denies
+  "gh api repos/x --jq '.a' ; git push", "gh api repos/x --jq '.a'; gh pr merge 1", "gh api repos/x --jq '.a' && echo y",
+  "gh api repos/x --jq '.a' | cat", "gh api repos/x --jq '.a' > out", "gh api repos/x --jq '.a' < in", "gh api repos/x --jq '.a' & echo",
+  "gh api repos/x --jq '.a' `id`", "gh api repos/x --jq '.a' $(id)", "gh api repos/x --jq '.a' $HOME", "gh api repos/x --jq '.a'\nid",
+  'gh api repos/x --jq ".a $(id)"', 'gh api repos/x --jq ".a `id`"', 'gh api repos/x --jq ".a $x"', 'gh api repos/x --jq ".a \\x"',
+  "gh api repos/x --jq '.a", 'gh api repos/x --jq ".a', "gh api repos/x --jq '.a\" ; id", 'gh repo view o/r --jq ".a',
+  "gh api repos/x -H 'Authorization: token x'", "gh api repos/x -H 'Accept: x' -H 'Authorization: token x'",
+  "gh api repos/x -H 'X-HTTP-Method-Override: PUT'", "gh api repos/x -H 'Accept: x; id'", "gh api repos/x -H 'Accept: x\nX: y'",
+  'gh api repos/x -H Accept:x', 'gh api repos/x -H', "gh api repos/x --header='Authorization: x'", "gh api repos/x -H 'accept-x: y'",
+  'gh api -X POST repos/x', "gh api -X 'POST' repos/x", "gh api --method 'PUT' repos/x", "gh api repos/x --method='DELETE'",
+  'gh api repos/x -f a=b', 'gh api repos/x -F a=b', 'gh api repos/x --field a=b', 'gh api repos/x --raw-field a=b', "gh api repos/x -f 'a=b'",
+  'gh api repos/x --input f', "gh api 'repos/x' --jq '.a'", "gh api repos/x 'extra'", "gh api https://evil.example/x --jq '.a'",
+  "gh api 'https://evil.example/x'", 'gh api graphql -f query=x', "gh api graphql --jq '.a'",
+  "gh 'api' repos/x", "'gh' api repos/x", "gh api repos/x -H 'Accept: x' --jq", "gh -R 'o/r' pr view 1",
+  "gh pr merge 1 --jq '.a'", "gh pr view 1 'x'", "gh pr view 1 --json 'a b'", "gh pr view 1 --jq '.a' ; id", "gh pr create --title 'x'",
+  "gh release create v1 --notes 'x'", "gh repo view o/r --jq '.a' ; git push", `gh api repos/x --jq '.a' ; echo "git push"`,
 ]
 const allowed = [
   'gh pr view 1 --json title', 'gh pr diff 1', 'gh api repos/o/r/pulls/1', 'gh api repos/o/r/pulls/1 --jq .title',
@@ -78,6 +94,15 @@ const allowed = [
   'gh api repos/o/r/contents/p?ref=abc --jq .sha',
   // fix-r2 G1: `$` without a write word, and a stray `git` / `p4` without `$`, still pass
   'git log $(git rev-parse HEAD)', 'git -C $(pwd) status', 'echo $HOME | git commit-tree',
+  // card 368 slice 3: a quoted jq program and an Accept header are text, not shell
+  "gh api repos/o/r/readme -H 'Accept: application/vnd.github.raw'", 'gh api repos/o/r/readme -H "Accept: application/vnd.github+json"',
+  String.raw`gh api repos/o/r/contents/docs --jq '.[] | "\(.type) \(.name)"'`, "gh api repos/o/r/contents/docs --jq '.[] | select(.a == $x) | `b`'",
+  "gh repo view o/r --json name,createdAt --jq '.name'", 'gh repo view o/r --json name -q ".name"',
+  "gh api --paginate repos/o/r/issues --jq '.[].title'", "gh api repos/o/r/issues --jq='.[0]' --paginate", "gh api repos/o/r -q '.a; .b > 1 && 2'",
+  "gh api repos/o/r --header 'Accept: application/vnd.github.raw'", "gh api repos/o/r --header='Accept: application/vnd.github.raw'",
+  "gh -R o/r api repos/o/r/readme -H 'Accept: application/vnd.github.raw'", "gh pr view 1 -R o/r --json title --jq '.title'",
+  'gh pr view 1 --repo o/r --json title --jq ".title"', "gh issue list --json number,title --jq '.[] | .number'",
+  "gh api repos/o/r/contents/p?ref=abc --jq '.sha?'",
 ]
 
 test('ghWriteVerb: denied commands return a verb', () => {
@@ -126,6 +151,10 @@ const asks: [string, string][] = [
   ['git clone https://github.com/o/r.git', 'o/r'], ['git clone --depth 1 -b main git@github.com:o/r.git d', 'o/r'],
   ['cd /tmp && git clone ssh://git@host/o/r', 'o/r'], ['gh repo clone o/r', 'o/r'], ['gh repo clone o/r -- --depth 1', 'o/r'],
   ['gh api repos/o/r/tarball/main', 'o/r'], ['gh api /repos/o/r/zipball', 'o/r'], ['gh api repos/o/r/tarball/v1 > x.tgz', 'o/r'],
+  // a `|`, `;`, `&` or newline inside a quoted --jq must not hide the endpoint
+  ["gh api --jq '. | .' repos/o/r/tarball", 'o/r'], ["gh api --jq '.\n| .' repos/o/r/tarball", 'o/r'], ["gh api --jq='. | .' repos/o/r/zipball", 'o/r'],
+  ["gh api -q '. | .' repos/o/r/tarball/main", 'o/r'], ['gh api --jq ". | ." repos/o/r/tarball', 'o/r'], ['gh api --jq ".;.&." repos/o/r/zipball', 'o/r'],
+  ['gh api -H X-A:a\\|b repos/o/r/tarball > x.tgz', 'o/r'], ['gh api --jq ".\\"|\\"." repos/o/r/tarball', 'o/r'],
   ['git fetch https://github.com/o/r.git', 'o/r'], ['git fetch git@github.com:o/r.git main', 'o/r'],
   ['git -C x clone https://h.example/o/r', 'o/r'], ['gh.exe repo clone o/r', 'o/r'],
   // fix-r1 F2 and F4
@@ -147,6 +176,9 @@ const asks: [string, string][] = [
   ['git clone git@host:.git', 'um repositório remoto'], ['git remote add -f o https://host/a/b', 'a/b'],
   ['git archive --remote=ssh://host/a/b HEAD', 'a/b'], ['git -c help.autocorrect=1 clon https://host/a/b', 'a/b'],
   ['git fetch origin main:main', 'main'], ['git pull origin host:x', 'x'], ['git clone ./local host:d', 'd'],
+  // backstop on the raw text: escaped separators / quotes before the endpoint; no repo found gives the generic label
+  ['gh api -H X-A:a\\"b"|"c repos/o/r/tarball > x.tgz', 'o/r'], ['echo \\" ; gh \\| api --jq \'.|.\' "repos/a/b/zipball"', 'a/b'],
+  ['gh api -H "X-A:a\\"b" \\\n -q . repos/o/r/zipball', 'o/r'], ['gh -H X:a\\"b"|"c api $U/tarball', 'repositório remoto'],
 ]
 const noAsk = [
   'git clone ../local d', 'git clone /srv/repo.git', 'git fetch origin', 'git fetch', 'gh search code foo',
@@ -155,6 +187,8 @@ const noAsk = [
   'git pull', 'git pull origin main', 'git submodule update', 'gh repo fork o/r', 'gh repo view o/r --clone',
   // fix-r2 G2: later arguments (refspecs, directories) are not the repository; one-letter hosts are drive letters
   'git fetch origin a:bc', 'git remote -v', 'git remote add o ./local', 'git clone C:/x d', 'git clone ./a:b',
+  // the backstop needs gh, then api, then tarball|zipball
+  'echo tarball', 'grep zipball file', 'git log --grep=tarball', 'gh pr view 1 --json title # tarball',
 ]
 
 test('cloneAsk: remote clone and download forms name the repository', () => {
@@ -180,4 +214,11 @@ test('cloneAsk: PowerShell', () => {
     expect(cloneAsk('git cl\\' + nl + 'one https://h/o/r')).toBe('o/r')
     expect(cloneAsk('git cl`' + nl + 'one https://h/o/r', true)).toBe('o/r')
   }
+})
+
+test('cloneAsk net runs in linear time on long adversarial input', () => {
+  // tarball comes before any gh, so the net must not ask; the old lazy regex took seconds here
+  const t0 = performance.now()
+  expect(cloneAsk('echo tarball; ' + 'gh api '.repeat(30000))).toBe(undefined)
+  expect(performance.now() - t0 < 1000).toBe(true)
 })
