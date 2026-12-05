@@ -102,18 +102,33 @@ export function cloneAsk(command: string, powershell = false): string | undefine
   for (const t of [' ', ''].flatMap(sub => unq.flatMap(f => { const lc = f(command.toLowerCase().replace(cont, sub)); return powershell ? [lc.replace(/`/g, '').replace(/\\/g, '/')] : [lc.replace(/\\/g, ''), lc.replace(/\\/g, '/')] }))) {
     const r = GIT.test(t) && FETCHY.test(t) && REMOTE.exec(t)
     if (r) return repoOf(r[0])
+    // Linear overall: the segment end is found once per segment, only the first 3 plain tokens are read per match,
+    // and the tarball scan runs once per segment (a later gh in the same segment sees a suffix of the same tokens).
+    let segEnd = -1, noDl = false
     for (const m of t.matchAll(new RegExp(GH.source, 'g'))) {
-      const tok = t.slice(m.index! + 2).replace(/^\.exe/, '').split(/[;|&\n]/)[0]!.trim().split(/\s+/)
-      const plain = tok.filter(x => !x.startsWith('-'))
-      if (plain[0] === 'repo' && (plain[1] === 'clone' || (plain[1] === 'fork' && tok.some(x => x === '-c' || x.startsWith('--clone'))))) return repoOf(plain[2] ?? 'o repositório atual')
-      const dl = plain[0] === 'api' && plain.find(x => /tarball|zipball/.test(x))
-      if (dl) return /repos\/([^/]+\/[^/]+)/.exec(dl)?.[1] ?? repoOf(dl)
+      let from = m.index! + 2
+      if (t.startsWith('.exe', from)) from += 4
+      if (m.index! >= segEnd) { const k = t.slice(from).search(/[;|&\n]/); segEnd = k < 0 ? t.length : from + k; noDl = false }
+      const seg = t.slice(from, segEnd)
+      const plain: string[] = []
+      for (const x of seg.matchAll(/\S+/g)) { if (!x[0].startsWith('-')) plain.push(x[0]); if (plain.length === 3) break }
+      if (plain[0] === 'repo' && (plain[1] === 'clone' || (plain[1] === 'fork' && seg.split(/\s+/).some(x => x === '-c' || x.startsWith('--clone'))))) return repoOf(plain[2] ?? 'o repositório atual')
+      if (plain[0] === 'api' && !noDl) {
+        let dl: string | undefined
+        for (const x of seg.matchAll(/\S+/g)) if (!x[0].startsWith('-') && /tarball|zipball/.test(x[0])) { dl = x[0]; break }
+        if (dl) return /repos\/([^/]+\/[^/]+)/.exec(dl)?.[1] ?? repoOf(dl)
+        noDl = true
+      }
     }
   }
   // Backstop for escaped separators / quote tricks that cut the command before the endpoint: on the raw text,
   // the gh executable, then `api`, then tarball|zipball anywhere. A false positive is only an extra prompt.
   const raw = command.toLowerCase()
-  if (/(?<![\w.-])gh(?:\.exe)?(?![\w.-])[\s\S]*?(?<![\w.-])api(?![\w.-])[\s\S]*?(?:tarball|zipball)/.test(raw)) {
+  // Linear scan (one lazy regex backtracks cubically): first gh word, then first api word after it, then indexOf.
+  const endOf = (re: RegExp, from: number) => { re.lastIndex = from; const m = re.exec(raw); return m ? m.index + m[0].length : -1 }
+  const g = endOf(/(?<![\w.-])gh(?:\.exe)?(?![\w.-])/g, 0)
+  const a = g < 0 ? -1 : endOf(/(?<![\w.-])api(?![\w.-])/g, g)
+  if (a >= 0 && (raw.indexOf('tarball', a) >= 0 || raw.indexOf('zipball', a) >= 0)) {
     return /repos\/([^/\s"'\\]+\/[^/\s"'\\]+)\/(?:tarball|zipball)/.exec(raw)?.[1] ?? 'repositório remoto'
   }
   return undefined

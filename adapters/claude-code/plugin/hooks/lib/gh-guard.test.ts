@@ -215,3 +215,10 @@ test('cloneAsk: PowerShell', () => {
     expect(cloneAsk('git cl`' + nl + 'one https://h/o/r', true)).toBe('o/r')
   }
 })
+
+test('cloneAsk net runs in linear time on long adversarial input', () => {
+  // tarball comes before any gh, so the net must not ask; the old lazy regex took seconds here
+  const t0 = performance.now()
+  expect(cloneAsk('echo tarball; ' + 'gh api '.repeat(30000))).toBe(undefined)
+  expect(performance.now() - t0 < 1000).toBe(true)
+})
