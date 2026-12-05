@@ -579,14 +579,13 @@ pre.mermaid svg { max-width: 100%; height: auto; }
       <div class="sum-links">
           <a href="#instalacao"><b>01</b>Instalação</a>
           <a href="#pdocs"><b>02</b>Documentação do projeto</a>
-          <a href="#extensao-vscode"><b>03</b>Extensão VS Code</a>
-          <a href="#primeira-sessao"><b>04</b>Primeira sessão</a>
-          <a href="#harness"><b>05</b>O que vive em .harness/</a>
-          <a href="#modo-global"><b>05b</b>Modo global</a>
-          <a href="#fluxos"><b>06</b>Fluxos</a>
-          <a href="#configuracao"><b>07</b>Configuração</a>
-          <a href="#avancado"><b>08</b>Avançado</a>
-          <a href="#referencia"><b>09</b>Referência dos comandos</a>
+          <a href="#primeira-sessao"><b>03</b>Primeira sessão</a>
+          <a href="#harness"><b>04</b>O que vive em .harness/</a>
+          <a href="#modo-global"><b>04b</b>Modo global</a>
+          <a href="#fluxos"><b>05</b>Fluxos</a>
+          <a href="#configuracao"><b>06</b>Configuração</a>
+          <a href="#avancado"><b>07</b>Avançado</a>
+          <a href="#referencia"><b>08</b>Referência dos comandos</a>
       </div>
       <p class="tema-wrap"><button id="tema" type="button" aria-pressed="false">Tema: escuro</button></p>
     </nav>
@@ -597,14 +596,14 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <h1>Tutorial do dev-harness</h1>
         <p class="lead">Da instalação à release: como usar o kit no dia a dia, o que ele grava em <code>.harness/</code> e o que cada comando faz.</p>
         <div class="chips">
-          <span class="chip">data <b>2026-09-30</b></span>
+          <span class="chip">data <b>2026-12-05</b></span>
           <span class="chip">status <b>interno</b></span>
           <span class="chip">path <b>docs/tutorial.html</b></span>
         </div>
       </header>
 
       <h2 id="instalacao"><span class="n">01</span>Instalação</h2>
-      <p>Pré-requisitos: Git e Claude Code autenticado, com acesso a um modelo. O pacote traz o binário <code>dh</code>; não precisa de interpretador. Go 1.22+ só para quem mantém o kit.</p>
+      <p>Pré-requisitos: Git e Claude Code autenticado, com acesso a um modelo; <code>bash</code> e <code>python3</code>, que o carimbo dos documentos HTML (<code>stamp.sh</code> da skill <code>doc-template-html</code>) usa no <code>/dh:document</code> e na página de aprovação do <code>/dh:plan</code>. O pacote traz o binário <code>dh</code>. Go 1.22+ só para quem mantém o kit.</p>
       <ol class="steps">
         <li><strong>Pelo marketplace.</strong> Dentro de uma sessão do Claude Code, no projeto em que você vai trabalhar. A forma por URL baixa só o <code>marketplace.json</code>, sem clonar o repositório:
           <div class="table-wrap"><pre><code>/plugin marketplace add https://raw.githubusercontent.com/danielmalka/dev-harness/main/.claude-plugin/marketplace.json
@@ -618,7 +617,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <li><strong>Migrando de antes da 0.8.0.</strong> <code>/plugin uninstall dev-harness@dev-harness</code>, depois <code>/plugin install dh@dev-harness</code>; troque <code>/dev-harness:</code> por <code>/dh:</code> em scripts e anotações próprias.</li>
         <li><strong>Desativar.</strong> Encerre a sessão sem o <code>--plugin-dir</code> ou desinstale o plugin. Os arquivos em <code>.harness/</code> do projeto ficam: o kit não apaga trabalho seu.</li>
       </ol>
-      <p>O pacote inclui o mod <code>hooks/panel.ts</code> (listado em <code>hooks/hooks.json</code>) e o <code>settings.json</code>. O mod grava snapshots por sessão em <code>~/.harness/sessions/&lt;session_id&gt;.json</code> (a pasta global, ver <a href="#modo-global">Modo global</a>) a partir de eventos do motor, não de hooks de comando; são só arquivos locais, e nada os apaga sozinho: <code>dh snapshot prune</code> remove os com mais de 7 dias (padrão).</p>
+      <p>O pacote inclui o mod <code>hooks/panel.ts</code> (listado em <code>hooks/hooks.json</code>) e o <code>settings.json</code>. O mod grava snapshots por sessão em <code>~/.harness/sessions/&lt;session_id&gt;.json</code> (a pasta global, ver <a href="#modo-global">Modo global</a>) a partir de eventos do motor, não de hooks de comando; são só arquivos locais, e nada os apaga sozinho. O mesmo mod roda as travas (a da memória, a do commit, a do <code>gh</code> e do <code>git push</code> e a de despacho) e chama o <code>git</code> e o <code>dh</code>; não usa rede. Para limpar os snapshots: <code>dh snapshot prune</code> remove os com mais de 7 dias (padrão).</p>
       <p>Subcomandos do <code>dh</code> para você: <code>doctor</code>, <code>harness-path</code>, <code>link</code>, <code>projects</code>, <code>config</code>, <code>memory</code>, <code>facts</code> e <code>snapshot prune</code>. Os internos (<code>build</code> e <code>validate</code>, para quem mantém o kit, e <code>snapshot subagents</code>, que o Claude Code chama) podem mudar sem aviso; <code>dh snapshot event</code> e <code>dh snapshot statusline</code> saíram na 0.64.0. Sem o binário da sua plataforma, <code>bin/dh</code> avisa e sai com código 1.</p>
 
       <h2 id="pdocs"><span class="n">02</span>Documentação do projeto</h2>
@@ -628,18 +627,15 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <li><strong>Linha <code>Concluído em</code>.</strong> Cada ticket tem a linha <code>Concluído em | AAAA-MM-DD</code>, preenchida ao marcá-lo concluído. Um PRD com <code>entregue em</code> no status conta como entregue, e o <code>dh validate</code> barra a deriva entre os tickets e o PRD.</li>
       </ol>
 
-      <h2 id="extensao-vscode"><span class="n">03</span>Extensão VS Code</h2>
-      <p>O kit não mantém mais a extensão <code>dev-harness-vscode</code> (0.56.0, ADR-016); o estado fica nos arquivos do harness dir.</p>
-
-      <h2 id="primeira-sessao"><span class="n">04</span>Primeira sessão</h2>
+      <h2 id="primeira-sessao"><span class="n">03</span>Primeira sessão</h2>
       <p>Abra o Claude Code no projeto, com o Coordenador como agente principal (<code>--agent coordinator</code> quando carrega do clone), e rode:</p>
       <ol class="steps">
-        <li><strong><code>/dh:doctor</code></strong> diagnostica kit, runtime e projeto. Não escreve nada; avisa quando o <code>MEMORY.md</code> passa de 40.000 bytes e manda rodar <code>/dh:consolidate-memory</code>. Sem o Claude, no clone: <code>dist/claude-code/dev-harness/bin/dh doctor dist/claude-code/dev-harness</code>. Fora de um checkout do kit, o <code>dh doctor</code> imprime "validação do kit: não se aplica (não é um checkout do kit)" e não falha; uma falha real de validação nomeia a checagem e os marcadores de layout esperados.</li>
+        <li><strong><code>/dh:doctor</code></strong> diagnostica kit, runtime e projeto. Não escreve nada; avisa quando o <code>MEMORY.md</code> passa de 40.000 bytes e manda rodar <code>/dh:consolidate-memory</code>. Sem o Claude, no clone: <code>dist/claude-code/dev-harness/bin/dh doctor dist/claude-code/dev-harness</code>. O plugin não põe o <code>dh</code> no <code>PATH</code> do seu terminal: instalado pelo marketplace, ele fica em <code>~/.claude/plugins/cache/dev-harness/dh/&lt;versão&gt;/bin/dh</code> (a pasta muda a cada versão); chame pelo caminho, ou crie um alias e refaça-o depois de atualizar. Fora de um checkout do kit, o <code>dh doctor</code> imprime "validação do kit: não se aplica (não é um checkout do kit)" e não falha; uma falha real de validação nomeia a checagem e os marcadores de layout esperados.</li>
         <li><strong><code>/dh:setup</code></strong> lê o projeto (pilha, manifestos, comandos de teste, lint e build) e propõe o perfil. Com autorização para escrever, grava <code>.harness/project.yaml</code> e, só se ainda não existirem, <code>MEMORY.md</code>, <code>EPOCHAL.md</code> e <code>RISKS.md</code>. Se você aceitar, o setup também faz o <em>bootstrap</em> do repositório: um <code>docs-guide</code> grava o mapa <code>&lt;pasta do harness&gt;/REPO-MAP.md</code> (no máximo 240 linhas; a parte <code>## 7. Como provar</code> lista 5 a 10 fluxos e ocupa até 40), e <code>/dh:setup bootstrap</code> só o atualiza depois. O setup pergunta se autoriza rodar <code>test</code>, <code>lint</code> e <code>build</code> uma vez, sem instalar, com teto de 10 minutos: com o sim, o <code>qa-verifier</code> devolve <code>passed/failed/not-run</code>; sem o sim, fica <code>not-run</code>. Com o mesmo sim da linha do <code>FACTS.md</code>, acrescenta ao <code>AGENTS.md</code> do projeto a linha <code>Como provar cada parte: ver REPO-MAP §7.</code> e a linha <code>Riscos do projeto:</code>, que manda consultar <code>RISKS.md</code> e <code>FACTS.md</code> antes de planejar, decidir arquitetura, corrigir área sensível ou desempatar regras. Em qualquer modo, se o projeto não tem guia de revisão, cria <code>REVIEW.md</code> na raiz do repositório (a partir de <code>templates/REVIEW.md</code>) e grava <code>review_guide</code> no <code>project.yaml</code>; nunca sobrescreve. O kit é só pt-BR: o Coordenador responde em português e o setup não pergunta idioma. Um <code>AGENTS.md</code> do projeto é canônico; um <code>CLAUDE.md</code> também é lido, e em conflito vale o <code>AGENTS.md</code>.</li>
         <li><strong>Treino opcional.</strong> A fixture <code>evals/fixtures/slice-01</code> (clone do kit; Python 3, unittest, um critério vermelho de propósito) serve para um primeiro ciclo <code>plan</code>, <code>build</code>, <code>verify</code>, <code>review</code>, <code>handoff</code>. Não copie <code>expected/greet.py</code> no lugar do código.</li>
       </ol>
 
-      <h2 id="harness"><span class="n">05</span>O que vive em .harness/</h2>
+      <h2 id="harness"><span class="n">04</span>O que vive em .harness/</h2>
       <div class="table-wrap"><table>
         <thead><tr><th>Caminho</th><th>Para que serve</th></tr></thead>
         <tbody>
@@ -662,7 +658,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
       <p>Com o bootstrap aceito, o §7 do <code>REPO-MAP.md</code> (até 40 das 240 linhas do mapa) lista 5 a 10 fluxos com como chegar e o que observar, cada um <code>verificado</code> ou <code>não verificado</code>; ele é derivado e regenerado com o resto do mapa e não se edita à mão. O setup pergunta, uma vez, se autoriza rodar <code>test</code>, <code>lint</code> e <code>build</code> uma vez (sem instalar, até 10 min): com o sim, o <code>qa-verifier</code> roda e devolve <code>passed/failed/not-run</code>; sem o sim, fica <code>not-run</code>. As lacunas abertas viram entradas curtas no <code>MEMORY.md</code> (até 1.200 caracteres cada, uma por lacuna). Com o mesmo sim, o setup acrescenta ao <code>AGENTS.md</code> do projeto a linha <code>Como provar cada parte: ver REPO-MAP §7.</code> e a linha <code>Riscos do projeto:</code>, que manda consultar <code>RISKS.md</code> e <code>FACTS.md</code> antes de planejar, decidir arquitetura, corrigir área sensível ou desempatar regras.</p>
       <p>O Coordenador grava o <code>MEMORY.md</code> por uma trava de hash (<code>dh memory hash</code> ao ler, <code>dh memory write --expect &lt;hash&gt;</code> ao gravar): se outra sessão escreveu no meio, a gravação é recusada e ele relê e refaz a edição; o <code>/dh:consolidate-memory</code> não pergunta mais se outra sessão escreve. O <code>/dh:dream</code> está em <a href="#manutencao">Manutenção e avaliação</a>.</p>
 
-      <h2 id="modo-global"><span class="n">05b</span>Modo global</h2>
+      <h2 id="modo-global"><span class="n">04b</span>Modo global</h2>
       <p>Para quem não pode deixar pasta do dh na árvore do repositório (por exemplo, colegas que não usam o dh), o estado do projeto vive em uma pasta global por máquina e por ambiente, <code>~/.harness/</code> (<code>DH_HOME</code> muda o lugar; no Windows, <code>%USERPROFILE%\.harness</code>). O <code>dh</code> a cria no primeiro uso:</p>
       <div class="table-wrap"><pre><code>~/.harness/
   config.yaml        # padrões (reviewers, mode, worktree; dh config) e o mapa projects:
@@ -674,7 +670,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <li><strong>Permitir a pasta global.</strong> Você mesmo adiciona <code>~/.harness</code> em <code>additionalDirectories</code> no <code>~/.claude/settings.json</code>, para o Claude Code poder escrever lá. O <code>/dh:doctor</code> só sugere a entrada; nunca grava.
           <div class="table-wrap"><pre><code>{ "permissions": { "additionalDirectories": ["~/.harness"] } }</code></pre></div>
         </li>
-        <li><strong>Rodar o setup.</strong> <code>/dh:setup</code> pergunta uma vez, para o projeto, se o modo é <code>repo</code> ou <code>global</code> (ou usa <code>mode</code> do <code>config.yaml</code>), copia <code>reviewers</code> do <code>config.yaml</code> para o <code>project.yaml</code> novo e registra o projeto. Em <code>global</code> as únicas coisas escritas na árvore são o <code>REVIEW.md</code> da raiz (quando falta) e a linha <code>.worktrees/</code> do <code>.gitignore</code> (quando falta): sem pasta <code>.harness/</code>. No modo <code>repo</code>, versionar o harness dir é decisão do time; o kit não exige; o <code>local.yaml</code> deve ficar ignorado.</li>
+        <li><strong>Rodar o setup.</strong> <code>/dh:setup</code> pergunta uma vez, para o projeto, se o modo é <code>repo</code> ou <code>global</code> (ou usa <code>mode</code> do <code>config.yaml</code>), copia <code>reviewers</code> do <code>config.yaml</code> para o <code>project.yaml</code> novo e registra o projeto. Em <code>global</code> o setup escreve na árvore só o <code>REVIEW.md</code> da raiz (quando falta), a linha <code>.worktrees/</code> do <code>.gitignore</code> (quando falta) e, com o seu sim, as linhas que acrescenta ao <code>AGENTS.md</code> do projeto: sem pasta <code>.harness/</code>. No modo <code>repo</code>, versionar o harness dir é decisão do time; o kit não exige; o <code>local.yaml</code> deve ficar ignorado.</li>
         <li><strong>Registrar ou religar com <code>dh link</code>.</strong> <code>dh link [nome] [--off] [dir]</code> registra o repositório (padrão: a pasta atual) e, sem <code>.harness/</code> interno, cria <code>~/.harness/projects/&lt;nome&gt;/</code> ou reaproveita a que existe. Dois repositórios com a mesma pasta-base: o segundo exige nome explícito. <code>--off</code> tira a entrada do mapa e não apaga a pasta do projeto. Se a pasta ligada tem só <code>pdocs/</code>, sem marcador de harness (<code>project.yaml</code>, <code>MEMORY.md</code>, <code>tasks/</code>, entre outros), o <code>dh link</code> sai com 0, avisa no stderr e manda rodar <code>/dh:setup</code>. A pasta vazia, inclusive a que o próprio <code>dh link</code> cria, conta como harness (PRD-017 R2): modo <code>global</code>, sem aviso. <code>dh harness-path [dir] [--json]</code> mostra o modo e a pasta resolvidos.</li>
         <li><strong>Ver ou gravar uma chave escalar com <code>dh config</code>.</strong> <code>dh config</code> mostra <code>mode</code> e <code>worktree</code> (<code>--json</code> para máquina; sem valor gravado, o texto mostra <code>worktree</code> vazio e o <code>--json</code> mostra o valor efetivo, <code>on-request</code>, como o <code>dh harness-path --json</code>); <code>dh config set &lt;chave&gt; &lt;valor&gt;</code> e <code>dh config unset &lt;chave&gt;</code> gravam essas duas (<code>mode</code> é <code>repo</code> ou <code>global</code>; <code>worktree</code> é <code>always</code> ou <code>on-request</code>). <code>reviewers</code> e <code>projects</code> são recusados: edite à mão ou use <code>dh link</code>. Entrada inválida sai com código 1 e não altera o arquivo. Uma chave que não existe, como o antigo <code>language</code>, sai com "chave desconhecida".</li>
         <li><strong>Mover ou renomear o repositório.</strong> O mapa fica velho: <code>/dh:doctor</code> mostra <code>mode: none</code>. Rode <code>dh link</code> na pasta nova (com o mesmo nome, para reaproveitar a pasta do projeto; a entrada do caminho antigo, que já não existe, é substituída).</li>
@@ -689,7 +685,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
 3. rm -rf ~/.harness/projects/&lt;nome&gt;   # só depois de conferir a cópia</code></pre></div>
       <div class="callout">Não existe comando de migração: são só essas linhas.</div>
 
-      <h2 id="fluxos"><span class="n">06</span>Fluxos</h2>
+      <h2 id="fluxos"><span class="n">05</span>Fluxos</h2>
       <p>O kit tem 13 agentes e 20 comandos. Você fala com o Coordenador; ele despacha os especialistas e guarda a autorização: nada é instalado, commitado, publicado ou implantado sem você autorizar.</p>
       <h3>Tarefa pequena</h3>
       <p>Uma mudança de até ~3 arquivos e ~80 linhas, sem contrato público, migração, segurança, dados, concorrência nem comportamento crítico em tempo de execução, e fora dos caminhos críticos do guia de revisão, pula descoberta, plano, validação de documento e <code>docs-guide</code>: vai direto a um <code>builder</code> (que atualiza <code>CHANGELOG.md</code> e docs na mesma fatia), um <code>qa-verifier</code> e um revisor. Se o diff real do <code>builder</code> passar desse critério, o Coordenador reclassifica para o fluxo abaixo antes do QA. Na dúvida, vale o fluxo abaixo.</p>
@@ -721,7 +717,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
       <h3>Entender antes de mexer: /dh:understand</h3>
       <p>Pergunte em forma de comportamento ("onde o reset de senha passa?"). O <code>repo-scout</code> devolve entradas, dependências e fluxo, só leitura.</p>
 
-      <h2 id="configuracao"><span class="n">07</span>Configuração</h2>
+      <h2 id="configuracao"><span class="n">06</span>Configuração</h2>
       <h3><code>.harness/project.yaml</code></h3>
       <p>Escrito pelo <code>/dh:setup</code> e ajustável à mão. Sem segredos nem caminhos absolutos. Campos:</p>
       <ul>
@@ -750,15 +746,15 @@ reviewers:
       <h3>Página de aprovação do /dh:plan</h3>
       <p>Quando o plano tem ao menos um item em <code>## Decisões necessárias</code>, o <code>/dh:plan</code> gera uma página HTML de aprovação (tipo <code>aprovacao</code> do <code>doc-template-html</code>, arquivo <code>aprovacao-&lt;id&gt;.html</code> em <code>pdocs</code>). Ela traz os passos com descrição, os trechos propostos e um cartão por decisão, com Aprovar ou Rejeitar e um comentário (opcional ao aprovar, obrigatório ao rejeitar). O botão "Copiar decisões" gera um bloco Markdown (ou uma área de texto quando a área de transferência não está disponível) que você cola no chat. Não há servidor nem escrita; a página se opera só pelo teclado e não rola na horizontal em 360 px. O <code>docs-guide</code> grava o JSON de dados, um builder roda o <code>stamp</code> (que valida os dados e o nome do arquivo) e o <code>docs-guide</code> a liga em <code>&lt;pdocs&gt;/index.html</code> quando ele existe.</p>
 
-      <h2 id="avancado"><span class="n">08</span>Avançado</h2>
-      <h3>Planejamento em loop: /dh:plan-loop</h3>
+      <h2 id="avancado"><span class="n">07</span>Avançado</h2>
+      <h3>Planejamento em loop: /dh:plan-loop (experimental)</h3>
       <p>Para feature nova, em vez de um plano só: o <code>implementation-planner</code> (Claude) disputa com um planejador de CLI externa em ondas. A rotação segue a ordem de <code>reviewers.document</code>; cada candidato é julgado pela lista completa de revisores, e o loop converge quando todos aprovam sem achado bloqueante, com pelo menos um revisor que não é Claude e não escreveu o candidato. Os tetos são <code>plan_loop.wave_cap</code> (padrão 6) e <code>plan_loop.dispatch_cap</code> (padrão 48) em <code>project.yaml</code>. Sem CLI elegível, cai no <code>/dh:plan</code>. Entregar o plano não autoriza construir.</p>
       <h3>Revisores de CLI externa e isolamento por clone</h3>
       <p>Listados em <code>reviewers</code>, rodam ao lado do Claude, ou no lugar dele. O binário é resolvido pelo <code>PATH</code> e, se falhar, por <code>local.yaml</code>; a resposta só vale com o sinal de veredito da etapa. Um binário com modo somente-leitura documentado e medido (hoje o <code>codex</code>) usa o próprio sandbox. Um sem esse modo (<code>grok</code>, <code>opencode</code>, <code>mcode</code>, <code>claude</code> como CLI) roda num clone descartável, e o <code>agy</code> como revisor na árvore viva com comparação de congelamento. O clone não é uma caixa de areia: escritas fora dele são detectadas na árvore viva, nunca impedidas, e escritas fora do projeto não são detectadas. Qualquer mudança detectada descarta o veredito. Uma chamada que não rodou não é repetida sozinha: o Coordenador avisa você na hora, com o revisor e o motivo classificado (<code>not_installed</code>, <code>auth_required</code>, <code>rate_limited</code>, <code>timed_out</code>, <code>no_signal</code>, <code>tree_changed</code> ou <code>isolation_unavailable</code>). Um <code>grok</code> pode exigir uma regra de permissão Bash explícita em <code>.claude/settings.local.json</code> antes de o Coordenador conseguir despachá-lo. Detalhes por binário: skill <code>external-clis</code>.</p>
       <h3>Respostas enxutas e arquivos de relatório</h3>
       <p>Cada subagente responde dentro de um teto de 200 palavras (o despacho pode fixar outro, com motivo). Relatório com mais de 40 linhas vai para <code>&lt;pasta da tarefa&gt;/reports/&lt;papel&gt;-&lt;n&gt;.md</code>, escrito pelo <code>builder</code>, <code>qa-verifier</code>, <code>docs-guide</code> ou <code>debugger</code>; a resposta traz o resumo e o caminho, e o Coordenador só abre o arquivo para julgar um achado bloqueante ou uma disputa. O <code>reviewer</code> e o <code>repo-scout</code> não têm ferramenta de escrita e devolvem tudo na própria resposta: o <code>reviewer</code> traz veredito, contagem por severidade e até 5 achados bloqueantes; o <code>repo-scout</code>, uma lista de caminhos com uma linha cada. Com mais de um revisor na etapa, um <code>docs-guide</code> funde os relatórios em <code>reports/&lt;etapa&gt;-merged-&lt;rodada&gt;.md</code> e o Coordenador lê só esse arquivo. As regras que saíram do <code>coordinator.md</code> moram agora no comando que as usa: worktree no <code>/dh:build</code>, consolidação no <code>/dh:consolidate-memory</code>, planejadores de CLI externa no <code>/dh:plan-loop</code> e relatório de deriva no <code>/dh:review</code>.</p>
       <h3 id="manutencao">Manutenção e avaliação: /dh:consolidate-memory, /dh:dream, /dh:improve</h3>
-      <p>Comandos de uso raro, para cuidar da memória do projeto e do próprio kit. Continuam disponíveis como os outros; só saíram do caminho principal.</p>
+      <p>Comandos de uso raro, para cuidar da memória do projeto e do próprio kit. Continuam disponíveis como os outros; só saíram do caminho principal. <code>/dh:dream</code> e <code>/dh:improve</code> são experimentais.</p>
       <ol class="steps">
         <li><strong><code>/dh:consolidate-memory</code></strong> arquiva <code>MEMORY.md</code> em <code>EPOCHAL.md</code>, confere a cópia e só então encurta a memória. Ele não pergunta se outra sessão escreve: a trava de hash (<code>dh memory hash</code> ao ler, <code>dh memory write --expect</code> ao gravar) recusa o encurtamento se o <code>MEMORY.md</code> mudou desde a leitura, e a memória fica intacta.</li>
         <li><strong><code>/dh:dream [N]</code></strong> só lê: junta os achados das revisões e do QA (<code>reports/</code>, <code>*.review.md</code>) e do <code>MEMORY.md</code>, e escreve um arquivo novo, <code>proposals/&lt;data&gt;_DREAM_PROPOSAL.md</code>, com cada achado que apareceu em pelo menos N tarefas distintas (padrão 2): "isto se repetiu N vezes; vire checagem automática (skill, gate ou regra)?", com exemplos e origem. Ele nunca aplica nada; você decide cada item.</li>
@@ -767,8 +763,9 @@ reviewers:
       <h3>Evals só a pedido</h3>
       <p>Medição paga de eval não faz parte do fluxo normal. Só roda quando você pede: direto, dentro do <code>/dh:improve</code> ou pelo teto de gasto do questionário do <code>/dh:auto</code>. Quando roda, é o mínimo que a mudança exige, uma execução por padrão.</p>
 
-      <h2 id="referencia"><span class="n">09</span>Referência dos comandos</h2>
+      <h2 id="referencia"><span class="n">08</span>Referência dos comandos</h2>
       <p>Um comando por arquivo de <code>.commands/</code>. Todos rodam como <code>/dh:&lt;comando&gt;</code>. Os de trabalho vêm primeiro; os de manutenção e avaliação, de uso raro, vêm numa tabela própria no fim.</p>
+      <div class="callout">Experimentais: <code>plan-loop</code> (depende de CLIs de terceiros), <code>dream</code> (sem uso medido) e <code>improve</code> (só serve num checkout do kit). Podem mudar ou sair numa versão minor; os outros são estáveis até a 2.0. Lista exata em <code>docs/contrato.md</code> (ADR-017).</div>
       <div class="table-wrap">
       <table id="comandos">
         <thead><tr><th>Comando</th><th>Quando usar</th><th>O que produz</th><th>Quem aprova</th></tr></thead>
@@ -780,7 +777,7 @@ reviewers:
           <tr><td><code>document</code></td><td>A mudança altera como alguém usa, opera ou continua o trabalho</td><td>Documento no caminho autorizado (tutorial, runbook, handoff, ADR)</td><td><code>document-validator</code> quando é PRD, TASK ou ADR; você</td></tr>
           <tr><td><code>fix</code></td><td>Defeito com erro literal ou passos de reprodução</td><td>Relatório de depuração, correção com teste de regressão, evidência</td><td><code>qa-verifier</code> e um revisor na primeira entrada; você autoriza mexer em arquivos</td></tr>
           <tr><td><code>handoff</code></td><td>Fim de sessão ou troca de agente</td><td>Registro em <code>.harness/tasks/&lt;id&gt;/</code> e <code>MEMORY.md</code> atualizado</td><td>Você, que fornece o objetivo e o escopo autorizado</td></tr>
-          <tr><td><code>plan-loop</code></td><td>Plano de feature nova com CLIs externas configuradas</td><td><code>wave-N/</code> por onda, <code>PLAN.md</code>, tickets, <code>LOOP-REPORT.md</code></td><td>Painel completo de <code>reviewers.document</code>; você decide o passo seguinte</td></tr>
+          <tr><td><code>plan-loop</code> (experimental)</td><td>Plano de feature nova com CLIs externas configuradas</td><td><code>wave-N/</code> por onda, <code>PLAN.md</code>, tickets, <code>LOOP-REPORT.md</code></td><td>Painel completo de <code>reviewers.document</code>; você decide o passo seguinte</td></tr>
           <tr><td><code>plan</code></td><td>Critérios prontos e trabalho maior que um remendo</td><td><code>PLAN.md</code>, um <code>TASK.md</code> por fatia, <code>PLAN.review.md</code></td><td><code>document-validator</code>, depois você</td></tr>
           <tr><td><code>refactor</code></td><td>Problema estrutural nomeado, sem mudar comportamento</td><td>Relatório <code>safe-refactoring</code> com linha de base antes e depois</td><td><code>qa-verifier</code> e um revisor na primeira entrada</td></tr>
           <tr><td><code>release</code></td><td>Mudança verificada e revisada, pronta para decidir publicar</td><td>Pacote de prontidão em <code>.harness/tasks/&lt;id&gt;/</code>; nada é publicado</td><td>Você decide publicar</td></tr>
@@ -799,14 +796,14 @@ reviewers:
         <thead><tr><th>Comando</th><th>Quando usar</th><th>O que produz</th><th>Quem aprova</th></tr></thead>
         <tbody>
           <tr><td><code>consolidate-memory</code></td><td><code>MEMORY.md</code> cresceu além do que a execução precisa</td><td>Lote arquivado em <code>EPOCHAL.md</code> e <code>MEMORY.md</code> encurtado</td><td>Você pede; a trava de hash recusa se outra sessão escreveu</td></tr>
-          <tr><td><code>dream</code></td><td>Saber o que se repete nas revisões e no QA de várias tarefas</td><td>Uma proposta em <code>proposals/&lt;data&gt;_DREAM_PROPOSAL.md</code>: "isto se repetiu N vezes; vire checagem?", com exemplos e origem; nada é aplicado</td><td>Você decide cada item</td></tr>
-          <tr><td><code>improve</code></td><td>Um caso concreto em que o kit se comportou mal</td><td>Relatório de mudança do ativo do kit; medição antes e depois (eval paga, pedida ao rodar o comando)</td><td>Você, que autoriza o escopo da edição</td></tr>
+          <tr><td><code>dream</code> (experimental)</td><td>Saber o que se repete nas revisões e no QA de várias tarefas</td><td>Uma proposta em <code>proposals/&lt;data&gt;_DREAM_PROPOSAL.md</code>: "isto se repetiu N vezes; vire checagem?", com exemplos e origem; nada é aplicado</td><td>Você decide cada item</td></tr>
+          <tr><td><code>improve</code> (experimental)</td><td>Um caso concreto em que o kit se comportou mal</td><td>Relatório de mudança do ativo do kit; medição antes e depois (eval paga, pedida ao rodar o comando)</td><td>Você, que autoriza o escopo da edição</td></tr>
         </tbody>
       </table>
       </div>
 
       <footer class="doc-foot">
-        <div>Arquivo: <code>docs/tutorial.html</code> · tipo <code>report</code> · gerado em 30/09/2026</div>
+        <div>Arquivo: <code>docs/tutorial.html</code> · tipo <code>report</code> · gerado em 05/12/2026</div>
         <div>Próximo passo: rodar <code>/dh:doctor</code> e <code>/dh:setup</code> no seu projeto.</div>
       </footer>
     </main>

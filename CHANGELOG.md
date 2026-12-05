@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.66.0 — 2026-12-05
+
+- **Docs sem deriva e comandos experimentais marcados (cartão 374, F4)**. Recomendações da auditoria da v1.0.0, aceitas pelo dono em 2026-12-05. Só docs; muda a versão (e por isso o binário), o código do `dh` não muda.
+  - **Removido** `docs/inicio-rapido.html`, que era só um esboço apontando para o tutorial. O README e a fixture `slice-01` apontam para o `docs/tutorial.html`.
+  - **Requisitos**: `bash` e `python3` entram no README e no tutorial. O `stamp.sh` da `doc-template-html` roda em bash e chama `python3`, e o `/dh:document` e a página de aprovação do `/dh:plan` o usam.
+  - **Experimentais marcados**: `/dh:plan-loop`, `/dh:dream` e `/dh:improve` aparecem como experimentais no README e no tutorial (seção Avançado e referência dos comandos), como no `docs/contrato.md`.
+  - **README e tutorial**: em modo global, o setup também grava na árvore as linhas do `AGENTS.md` do projeto, com o sim do dono. A descrição do mod diz que ele roda as travas e chama o `git` e o `dh`. Os dois dizem onde fica o `dh` para rodar no terminal (o plugin não o põe no `PATH`). O tutorial perde a seção da extensão VS Code, que saiu na 0.56.0, renumera as seções e atualiza a data.
+  - **README do adapter do Claude Code**: o marketplace é o caminho principal de instalação; a versão mínima continua `unverified` até ser medida numa instalação do zero; a descrição do mod cita as travas.
+  - **`CONTRIBUTING.md`**: a CI também roda `claude plugin test` (job `mods`).
+  - **`REVIEW.md`**: os exemplos apontam para as linhas certas (`checkPrivatePaths` em `validate.go:530`, os pisos em `validate.go:19-21`, a contagem do tutorial e a premissa de limpeza no `AGENTS.md`).
+  - **Glossário §7**: `## Não levantado` e `cobertura incompleta` não são buscados por nenhum arquivo; a coluna "Quem lê" diz isso.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.65.0 — 2026-12-05
 
 - **Contrato escrito da 1.0 e ADR-017 (cartão 374, F3)**. Decisões do dono de 2026-12-05 sobre a auditoria da v1.0.0. Muda a versão (e por isso o binário); o código do `dh` não muda.

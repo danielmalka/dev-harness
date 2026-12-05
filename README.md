@@ -8,7 +8,7 @@ Crédito: parte do fluxo de revisão e o relatório de deriva se inspiram nas id
 
 ## Requisitos
 
-Claude Code autenticado, com acesso a um modelo; Git.
+Claude Code autenticado, com acesso a um modelo; Git; `bash` e `python3`, que o carimbo dos documentos HTML (`stamp.sh` da skill `doc-template-html`) usa no `/dh:document` e na página de aprovação do `/dh:plan`.
 
 ## Instalar
 
@@ -23,7 +23,7 @@ A forma curta `/plugin marketplace add danielmalka/dev-harness` também funciona
 
 ## Início rápido
 
-Na sessão, dentro do projeto, rode `/dh:doctor` e depois `/dh:setup`. O primeiro diagnostica o ambiente; o segundo escolhe o modo (`.harness/` no repositório ou pasta global `~/.harness/`) e registra o projeto. Depois use os comandos de trabalho (`/dh:discover`, `/dh:plan`, `/dh:build`, `/dh:review`, `/dh:verify`, ou `/dh:auto` para encadear). Passo a passo: [tutorial](docs/tutorial.html) e [início rápido](docs/inicio-rapido.html). Os comandos de manutenção e avaliação, de uso raro (`/dh:consolidate-memory`, `/dh:dream`, `/dh:improve`), estão na seção [Avançado do tutorial](docs/tutorial.html#manutencao).
+Na sessão, dentro do projeto, rode `/dh:doctor` e depois `/dh:setup`. O primeiro diagnostica o ambiente; o segundo escolhe o modo (`.harness/` no repositório ou pasta global `~/.harness/`) e registra o projeto. Depois use os comandos de trabalho (`/dh:discover`, `/dh:plan`, `/dh:build`, `/dh:review`, `/dh:verify`, ou `/dh:auto` para encadear). Passo a passo: [tutorial](docs/tutorial.html). Os comandos de manutenção e avaliação, de uso raro (`/dh:consolidate-memory`, `/dh:dream`, `/dh:improve`), estão na seção [Avançado do tutorial](docs/tutorial.html#manutencao). `/dh:plan-loop`, `/dh:dream` e `/dh:improve` são experimentais: podem mudar ou sair numa versão minor ([`docs/contrato.md`](docs/contrato.md), ADR-017).
 
 O kit é só pt-BR: o Coordenador responde em português, o `/dh:setup` não pergunta idioma e o PRD é escrito em pt-BR. Um `language:` antigo no `project.yaml` é ignorado (o `/dh:doctor` avisa).
 
@@ -47,7 +47,7 @@ No modo global, a pasta `~/.harness/` (`DH_HOME` muda o lugar) é única por má
 | `<repositório>/.harness/` | modo repositório: MEMORY, EPOCHAL, RISKS, `project.yaml`, tarefas, PRDs, ADRs, propostas do `/dh:dream` | Coordenador e comandos `/dh:` |
 | `~/.harness/config.yaml` | registro de projetos e padrões (`mode`, `worktree`) | só o `dh` (`dh config`, `dh link`) |
 | `~/.harness/projects/<nome>/` | modo global: os mesmos registros do `.harness/` | Coordenador e comandos `/dh:` |
-| `<repositório>/REVIEW.md` | guia de revisão, criado quando falta e nunca sobrescrito; em modo global é, com a linha `.worktrees/` do `.gitignore`, tudo o que o setup grava na árvore | `/dh:setup` (via especialista) |
+| `<repositório>/REVIEW.md` | guia de revisão, criado quando falta e nunca sobrescrito; em modo global, o setup grava na árvore só ele, a linha `.worktrees/` do `.gitignore` e, com o seu sim, as linhas que acrescenta ao `AGENTS.md` do projeto | `/dh:setup` (via especialista) |
 | `<pasta do harness>/FACTS.md` | fatos curtos do sistema com evidência `caminho:linha` (até 150 linhas, 12 KB); é dica, o código vence | Coordenador (candidatos); o curador `docs-guide` confirma |
 | `<pasta do harness>/REPO-MAP.md` | mapa derivado do repositório, até 240 linhas, com a parte `## 7. Como provar` | `docs-guide` no bootstrap opcional |
 | `~/.harness/sessions/` | snapshot por sessão do Claude Code (`dh snapshot prune` apaga os com mais de 7 dias) | mod do plugin |
@@ -62,7 +62,7 @@ Como o `FACTS.md`, o §7 do `REPO-MAP.md` com a prova dos comandos, as linhas qu
 
 ## Se algo falhar
 
-- Rode `/dh:doctor` na sessão ou `dh doctor` no terminal; ele aponta o que falta.
+- Rode `/dh:doctor` na sessão ou `dh doctor` no terminal; ele aponta o que falta. O plugin não põe o `dh` no `PATH` do seu terminal: instalado pelo marketplace, ele fica em `~/.claude/plugins/cache/dev-harness/dh/<versão>/bin/dh` (a pasta muda a cada versão) e, num clone, em `dist/claude-code/dev-harness/bin/dh`. Chame pelo caminho, ou crie um alias e refaça-o depois de atualizar.
 - `dh: sem o programa dh para <plataforma>`: o pacote não traz o binário da sua plataforma, e o `bin/dh` sai com código 1. Reinstale o plugin.
 - Plugin não encontrado: confira `/plugin marketplace add ...` e `/plugin install dh@dev-harness`; ao carregar de um clone, não use `~` entre aspas em `--plugin-dir` (o Claude ignora o plugin em silêncio).
 - Não resolveu: abra uma issue em [GitHub Issues](https://github.com/danielmalka/dev-harness/issues). Vulnerabilidade: ver [`SECURITY.md`](SECURITY.md).
@@ -76,7 +76,7 @@ Opcional; o kit não precisa de nenhum dos dois.
 
 ## Mapa da documentação
 
-- [Início rápido](docs/inicio-rapido.html) e [tutorial](docs/tutorial.html): comece por aqui. [Roadmap](docs/roadmap.html) e [`CHANGELOG.md`](CHANGELOG.md): o que foi entregue e o que vem.
+- [Tutorial](docs/tutorial.html): comece por aqui. [Roadmap](docs/roadmap.html) e [`CHANGELOG.md`](CHANGELOG.md): o que foi entregue e o que vem.
 - [`docs/contrato.md`](docs/contrato.md): o que congela na 1.0 (comandos estáveis e experimentais, subcomandos públicos do `dh`, saídas, chaves dos três YAML e layout) e o que fica livre ([ADR-017](docs/adr/ADR-017-contrato-1.0.md)).
 - `docs/prd/`, `docs/adr/` e `docs/discovery/`: histórico de design, em pt-br.
 - `evals/`: histórico de medição; não é preciso para usar o kit. Os evals não rodam na CI: o workflow `evals` é só manual (`workflow_dispatch`), para medir uma funcionalidade durante a implementação.

@@ -17,20 +17,20 @@ Uma entrada por problema recorrente. Copie o bloco para cada regra nova.
 ### Contagem nos docs deriva da contagem real
 
 - Sintoma: um doc, README ou tutorial afirma uma contagem (13 agentes; 20 comandos) que não bate mais com as fontes.
-- Por que importa: o dono confia nas contagens declaradas; o `AGENTS.md` as fixa ("Agentes (13)"). Um número desatualizado diz que o kit perdeu ou ganhou capacidade quando isso não aconteceu.
-- Exemplo: `docs/tutorial.html:781`
+- Por que importa: o dono confia nas contagens declaradas; os pisos ficam em `internal/kit/validate.go:19-21`, e o `dh validate` confere as contagens dos docs (`internal/kit/doc_counts.go`). Um número desatualizado diz que o kit perdeu ou ganhou capacidade quando isso não aconteceu.
+- Exemplo: `docs/tutorial.html:689`
 
 ### Caminho privado em um PRD, relatório de revisão ou doc
 
 - Sintoma: o texto contém um caminho de home expandido ou outro caminho concreto de máquina, em vez de `<harness dir>` ou `<home>`.
 - Por que importa: vaza a máquina do autor para um repositório compartilhado. O `dh validate` (`checkPrivatePaths`) o rejeita e bloqueia a entrega.
-- Exemplo: `internal/kit/validate.go:577`
+- Exemplo: `internal/kit/validate.go:530` (`checkPrivatePaths`)
 
 ### Mudança deixa referências obsoletas
 
 - Sintoma: um arquivo, contagem, link ou cópia é removido ou renomeado, mas referências a ele permanecem em docs ou templates.
 - Por que importa: o `AGENTS.md` ("Premissa de limpeza") bloqueia a entrega quando uma mudança deixa sobras obsoletas.
-- Exemplo: `AGENTS.md:12`
+- Exemplo: `AGENTS.md:17`
 
 ## Ignorar
 

@@ -263,9 +263,9 @@ Os rótulos e títulos abaixo são escritos em pt-BR pelas skills e pelos agente
 | `### <SEVERIDADE>: <título>` | `### <SEVERITY>: <title>` | `coordinator`, `external-clis` | `security-review`, `reviewer` |
 | `Reportado por:` | `Reported by:` | `coordinator` | `code-review`, `security-review`, `document-review` |
 | `## Compreensão` | `## Comprehension` | `coordinator` | `document-review`, `document-validator` |
-| `## Não levantado` | `## Not raised` | `coordinator` | `document-review`, `document-validator` |
+| `## Não levantado` | `## Not raised` | nenhum arquivo; o autor e o dono, no relatório | `document-review`, `document-validator` |
 | `Regra do guia:` | `Guide rule:` | `.commands/review.md` | `code-review`, `reviewer` |
-| `cobertura incompleta: <eixo>` | `coverage incomplete: <axis>` | `coordinator` | `code-review`, `security-review`, `document-review`, `reviewer`, `document-validator` |
+| `cobertura incompleta: <eixo>` | `coverage incomplete: <axis>` | nenhum arquivo busca o texto; o `coordinator` o recebe como achado em `## Achados` | `code-review`, `security-review`, `document-review`, `reviewer`, `document-validator` |
 
 O pacote de contexto da etapa de documento tem **quatro** itens (documento, material-fonte, relatório anterior, harness dir). O `coordinator` e o `document-validator` não citam mais o item "idioma do projeto".
 
