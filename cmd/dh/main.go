@@ -350,8 +350,12 @@ func projectHarness(cmd, pos []string, stderr io.Writer) (repo, dir string, ok b
 }
 
 // noHarnessMessage explains mode none. When the folder is itself a harness dir (a `.harness` folder or <home>/projects/<name>), the usual cause is passing it
-// instead of the project folder, so it says that and, when the project is known, prints the command again with the project folder.
+// instead of the project folder, so it says that and, when the project is known, prints the command again (POSIX shell syntax) with the project folder.
+// The global folder itself (<home>, by default ~/.harness) is not a project's harness dir: suggesting its parent would write records next to config.yaml.
 func noHarnessMessage(cmd []string, hasFolder bool, folder, home string, c harness.Config) string {
+	if home != "" && evalOrSelf(folder) == evalOrSelf(home) {
+		return folder + " é a pasta global do dh (a do config.yaml e de projects/), não a pasta de um projeto: passe a pasta do projeto (dh projects lista os projetos registrados)"
+	}
 	project, isHarnessDir := harnessDirOwner(folder, home, c)
 	if !isHarnessDir {
 		return "não há harness dir para " + folder + " (mode none): rode /dh:setup antes"
@@ -359,6 +363,10 @@ func noHarnessMessage(cmd []string, hasFolder bool, folder, home string, c harne
 	msg := folder + " é um harness dir, não a pasta do projeto: o [pasta-do-projeto] é a pasta do repositório"
 	if project == "" {
 		return msg + "; passe a pasta do projeto ligada a ele (dh projects lista os projetos registrados)"
+	}
+	if strings.ContainsAny(project, "\n\r") {
+		// printError flattens line breaks, so a copied command would name another folder: only name the folder, quoted
+		return msg + "; a pasta do projeto é " + strconv.Quote(project) + " (o nome tem quebra de linha, então não há comando para copiar)"
 	}
 	words := cmd
 	if hasFolder {
@@ -368,7 +376,7 @@ func noHarnessMessage(cmd []string, hasFolder bool, folder, home string, c harne
 	for _, w := range append(append([]string{}, words...), project) {
 		quoted = append(quoted, shellQuote(w))
 	}
-	return msg + "; rode: dh " + strings.Join(quoted, " ")
+	return msg + "; rode (sintaxe de shell POSIX): dh " + strings.Join(quoted, " ")
 }
 
 // harnessDirOwner says whether folder is a harness dir and, when it can tell, the project folder that owns it: the parent of a `.harness` folder, or the folder

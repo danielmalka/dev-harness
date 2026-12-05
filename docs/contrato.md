@@ -41,18 +41,18 @@ O resto do texto de argumento de cada comando (`argument-hint`) é orientação,
 
 ## 2. Subcomandos do `dh`
 
-Público congela o nome, as flags do uso, os códigos de saída, os tokens e os campos do `--json`. Interno pode mudar ou sair numa versão menor. O uso abaixo é o trecho exato do `usage()` (`cmd/dh/main.go:414-416`); os públicos vêm antes de `; internos:`.
+Público congela o nome, as flags do uso, os códigos de saída, os tokens e os campos do `--json`. Interno pode mudar ou sair numa versão menor. O uso abaixo é o trecho exato do `usage()` (`cmd/dh/main.go:422-424`); os públicos vêm antes de `; internos:`.
 
 - `dh memory` — público. Uso: `memory <hash|write>`. Fato: `cmd/dh/main.go:167-249`.
 - `dh facts check` — público. Uso: `facts check [pasta-do-projeto]`. Fato: `cmd/dh/main.go:251-296`.
-- `dh snapshot prune` — público. Uso: `snapshot prune [--days N]`. Fato: `cmd/dh/main.go:72-84,418-430`.
+- `dh snapshot prune` — público. Uso: `snapshot prune [--days N]`. Fato: `cmd/dh/main.go:72-84,426-438`.
 - `dh doctor` — público. Uso: `doctor [pasta-do-plugin-ou-raiz-do-kit]`. Fato: `cmd/dh/main.go:32-41`, `internal/doctor/doctor.go:24-78`.
-- `dh harness-path` — público. Uso: `harness-path [pasta] [--json]`. Fato: `cmd/dh/main.go:471-525`.
-- `dh link` — público. Uso: `link [nome] [--off] [pasta] [--json]`. Fato: `cmd/dh/main.go:535-574`.
-- `dh projects` — público. Uso: `projects [--json]`. Fato: `cmd/dh/main.go:576-606`.
-- `dh config` — público. Uso: `config [--json]`. Fato: `cmd/dh/main.go:617-654`.
-- `dh config set` — público. Uso: `config set <chave> <valor>`. Fato: `cmd/dh/main.go:617-638`, `internal/harness/config_set.go:9-23`.
-- `dh config unset` — público. Uso: `config unset <chave>`. Fato: `cmd/dh/main.go:617-638`, `internal/harness/config_set.go:9-23`.
+- `dh harness-path` — público. Uso: `harness-path [pasta] [--json]`. Fato: `cmd/dh/main.go:479-533`.
+- `dh link` — público. Uso: `link [nome] [--off] [pasta] [--json]`. Fato: `cmd/dh/main.go:543-582`.
+- `dh projects` — público. Uso: `projects [--json]`. Fato: `cmd/dh/main.go:584-614`.
+- `dh config` — público. Uso: `config [--json]`. Fato: `cmd/dh/main.go:625-662`.
+- `dh config set` — público. Uso: `config set <chave> <valor>`. Fato: `cmd/dh/main.go:625-646`, `internal/harness/config_set.go:9-23`.
+- `dh config unset` — público. Uso: `config unset <chave>`. Fato: `cmd/dh/main.go:625-646`, `internal/harness/config_set.go:9-23`.
 - `dh validate` — interno. Uso: `validate [--source-only] [caminho]`. Manutenção do kit. Fato: `cmd/dh/main.go:135-165`.
 - `dh build` — interno. Uso: `build [--targets os/arch,...] [--no-binaries]`. Manutenção do kit. Fato: `cmd/dh/main.go:91-133`.
 - `dh snapshot subagents` — interno. Uso: `snapshot subagents`. Chamado pelo Claude Code (`subagentStatusLine`). Fato: `cmd/dh/main.go:67-71`, `adapters/claude-code/plugin/settings.json:4`.
@@ -62,7 +62,7 @@ Regras comuns aos públicos:
 - Sem subcomando, ou com um desconhecido, o `dh` imprime o uso no stderr e sai com 1. Fato: `cmd/dh/main.go:25-28,60-63`.
 - Erro de uso ou de E/S sai com 1. As mensagens de erro vão para o stderr, em pt-BR, e não são contrato.
 - Uso completo do `dh memory`: `uso: dh memory hash [--file MEMORY.md|FACTS.md] [pasta-do-projeto] | dh memory write --expect <sha256|absent> [--file MEMORY.md|FACTS.md] [--from <arquivo>] [pasta-do-projeto]`. Fato: `cmd/dh/main.go:172`.
-- `harness-path`, `link`, `projects` e `config` aceitam as flags em qualquer posição. `memory` lê as flags antes da pasta. Fato: `cmd/dh/main.go:438-456`, `:178-182`.
+- `harness-path`, `link`, `projects` e `config` aceitam as flags em qualquer posição. `memory` lê as flags antes da pasta. Fato: `cmd/dh/main.go:446-464`, `:178-182`.
 - O invólucro `bin/dh` (`bin\dh.cmd` no Windows) sem o binário da plataforma avisa no stderr e sai com 1. Fato: `adapters/claude-code/plugin/bin/dh:21-26`, `adapters/claude-code/plugin/bin/dh.cmd:3-7`.
 
 Saídas por subcomando:
@@ -72,13 +72,13 @@ Saídas por subcomando:
 | `dh memory hash [--file MEMORY.md ou FACTS.md] [pasta-do-projeto]` | o sha256 do registro, ou `absent` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:172-201` |
 | `dh memory write --expect <sha256 ou absent> [--file MEMORY.md ou FACTS.md] [--from <arquivo>] [pasta-do-projeto]` | `written <sha256>`; o conteúdo novo vem do `--from` ou da entrada padrão | 0 gravou; 1 uso ou E/S; 3 o arquivo mudou desde a leitura, e nada foi gravado | `cmd/dh/main.go:169-170,203-244` |
 | `dh facts check [pasta-do-projeto]` | linha 1: `ok <n> fatos <m> candidatos` ou `absent`; linha 2: `sha <curto>` ou `sha ausente` (só quando a linha 1 sai ou há violação; nunca no modo none nem em erro de uso ou E/S) | 0 arquivo bom ou ausente; 1 violação, modo none ou erro | `cmd/dh/main.go:251-296` |
-| `dh snapshot prune [--days N]` | `removidos <n>`; padrão de 7 dias | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:72-84,418-430` |
+| `dh snapshot prune [--days N]` | `removidos <n>`; padrão de 7 dias | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:72-84,426-438` |
 | `dh doctor [pasta]` | relatório em Markdown; a última linha é `status: aprovado` ou `status: reprovado (<motivo>)` | 0 aprovado; 1 reprovado | `internal/doctor/doctor.go:72-77` |
-| `dh harness-path [pasta]` | `mode: <repo, global ou none>` e, fora do none, `dir: <caminho>` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:464-469,501-504` |
-| `dh harness-path [pasta] --json` | `{"mode","dir","pdocs","defaults":{"mode","reviewers","worktree"},"linked_worktree"}`; `defaults.reviewers` é o bloco YAML cru do `config.yaml` numa string; `defaults.worktree` é o valor efetivo (`on-request` quando ausente); `linked_worktree` é `null` ou `{"main","gitdir","commondir"}` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:505-525,527-533`, `internal/harness/resolve.go:10-13`, `internal/harness/worktree.go:13-17` |
-| `dh link [nome] [--off] [pasta]` | igual ao texto do `harness-path`; com `--json`, `{"mode","dir"}`; o aviso no stderr (saída 0) sai só quando o modo resolvido é `none` com a pasta ligada: `<home>/projects/<nome>/` tem `pdocs/` e nenhum de `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks/`, `prd/`, e `<pasta>/.harness/` não existe; a pasta do projeto vazia, inclusive a que o próprio `dh link` cria, conta como harness (PRD-017 R2): modo `global`, sem aviso | 0 ok; 1 uso, nome em conflito ou E/S | `cmd/dh/main.go:560-574` (aviso em `:515-517`), `internal/harness/pdocs.go:16-27` |
-| `dh projects` | uma linha por projeto: `<nome>`, `<modo>`, `<caminho>` e `<harness>` separados por tab; com `--json`, uma lista de `{"name","path","mode","harness"}` (`[]` quando vazia) | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:595-605`, `internal/harness/projects.go:13-18` |
-| `dh config` | `mode: <valor>` e `worktree: <valor gravado>`; com `--json`, `{"mode","worktree"}` com o `worktree` efetivo | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:645-653` |
+| `dh harness-path [pasta]` | `mode: <repo, global ou none>` e, fora do none, `dir: <caminho>` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:472-477,509-512` |
+| `dh harness-path [pasta] --json` | `{"mode","dir","pdocs","defaults":{"mode","reviewers","worktree"},"linked_worktree"}`; `defaults.reviewers` é o bloco YAML cru do `config.yaml` numa string; `defaults.worktree` é o valor efetivo (`on-request` quando ausente); `linked_worktree` é `null` ou `{"main","gitdir","commondir"}` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:513-533,535-541`, `internal/harness/resolve.go:10-13`, `internal/harness/worktree.go:13-17` |
+| `dh link [nome] [--off] [pasta]` | igual ao texto do `harness-path`; com `--json`, `{"mode","dir"}`; o aviso no stderr (saída 0) sai só quando o modo resolvido é `none` com a pasta ligada: `<home>/projects/<nome>/` tem `pdocs/` e nenhum de `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks/`, `prd/`, e `<pasta>/.harness/` não existe; a pasta do projeto vazia, inclusive a que o próprio `dh link` cria, conta como harness (PRD-017 R2): modo `global`, sem aviso | 0 ok; 1 uso, nome em conflito ou E/S | `cmd/dh/main.go:568-582` (aviso em `:515-517`), `internal/harness/pdocs.go:16-27` |
+| `dh projects` | uma linha por projeto: `<nome>`, `<modo>`, `<caminho>` e `<harness>` separados por tab; com `--json`, uma lista de `{"name","path","mode","harness"}` (`[]` quando vazia) | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:603-613`, `internal/harness/projects.go:13-18` |
+| `dh config` | `mode: <valor>` e `worktree: <valor gravado>`; com `--json`, `{"mode","worktree"}` com o `worktree` efetivo | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:653-661` |
 | `dh config set <chave> <valor>` e `dh config unset <chave>` | nada; chaves `mode` (`repo` ou `global`) e `worktree` (`always` ou `on-request`); `reviewers`, `projects` e qualquer outra chave são recusadas com saída 1 (a mensagem não é contrato) | 0 gravou; 1 entrada inválida, e o arquivo não muda | `internal/harness/config_set.go:9-23,39-56` |
 
 ## 3. Chaves dos três YAML
@@ -113,11 +113,11 @@ Idioma: não há chave de idioma. Commits, PRs, código, comentários e docstrin
 | Chave | Tipo e valores | Padrão | Quem lê | Fato |
 | --- | --- | --- | --- | --- |
 | `mode` | `repo` ou `global` | ausente: o `/dh:setup` pergunta | `dh`, `/dh:setup` | `internal/harness/config.go:193-210`, `internal/harness/config_set.go:9` |
-| `worktree` | `always` ou `on-request` | ausente: `on-request` | `dh`, Coordenador | `internal/harness/config.go:193`, `cmd/dh/main.go:527-533` |
+| `worktree` | `always` ou `on-request` | ausente: `on-request` | `dh`, Coordenador | `internal/harness/config.go:193`, `cmd/dh/main.go:535-541` |
 | `reviewers` | bloco YAML com a forma de `reviewers` do `project.yaml` | ausente: o setup não copia nada | `dh harness-path --json`, `/dh:setup` (copia para o `project.yaml` novo) | `internal/harness/config.go:211-215`, `internal/harness/config_set.go:16-17` |
 | `projects` | mapa `"<caminho>": <nome>` | vazio | `dh` | `internal/harness/config.go:216`, `internal/harness/config_set.go:18-19` |
 
-Legado: `dashboard` e `language` são lidas, ignoradas e preservadas ao salvar; `dh config` e `dh doctor` avisam (`cmd/dh/main.go:608-615`).
+Legado: `dashboard` e `language` são lidas, ignoradas e preservadas ao salvar; `dh config` e `dh doctor` avisam (`cmd/dh/main.go:616-623`).
 
 ## 4. Layout da pasta do harness
 

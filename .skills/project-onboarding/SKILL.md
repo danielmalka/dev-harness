@@ -77,7 +77,7 @@ Dois movimentos, um procedimento: descobrir o que esta máquina e este projeto r
 
 ## Bootstrap do repositório
 
-Segunda fase opcional de `/dh:setup`, rodada só quando o dono aceita ou passa `bootstrap`, e nunca num repositório vazio (`git ls-files` sem saída): ali o setup não despacha o `repo-scout` e registra `repositório vazio`. Uma execução de `docs-guide` (com `repository-mapping` e esta skill) escreve `<harness dir>/REPO-MAP.md` a partir dos achados somente leitura de `repo-scout`; ele não tem template nem chave em `project.yaml`. O mapa é um ponteiro, nunca uma fonte de verdade: os leitores verificam qualquer afirmação antes de confiar nela.
+Segunda fase opcional de `/dh:setup`, rodada só quando o dono aceita ou passa `bootstrap`, e nunca num repositório vazio (`git ls-files | head -n 1` sem saída): ali o setup não despacha o `repo-scout` e registra `repositório vazio`. Uma execução de `docs-guide` (com `repository-mapping` e esta skill) escreve `<harness dir>/REPO-MAP.md` a partir dos achados somente leitura de `repo-scout`; ele não tem template nem chave em `project.yaml`. O mapa é um ponteiro, nunca uma fonte de verdade: os leitores verificam qualquer afirmação antes de confiar nela.
 
 - Entradas: o sha do `HEAD`, que o Coordenador obtém de uma execução de `qa-verifier` (`git rev-parse HEAD`) e passa no despacho. O redator o copia e não roda git. O redator lê o repositório e não roda código nem scripts do projeto.
 - Parada: mais de 15 diretórios de nível superior. Não escreva nada e devolva a contagem ao Coordenador, que pede ao dono para nomear o escopo.
