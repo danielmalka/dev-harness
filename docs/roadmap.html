@@ -594,7 +594,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-05</b></span>
-          <span class="chip">status <b>0.71.0 · vivo</b></span>
+          <span class="chip">status <b>1.0.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -631,6 +631,17 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>1.0.0 · Release 1.0.0: contrato congelado (cartão 374, F7)</h3>
+        <p><strong>Status:</strong> entregue.</p>
+        <p><strong>Resumo:</strong> a superfície de <code>docs/contrato.md</code> (ADR-017) congela a partir desta versão: comandos estáveis, subcomandos públicos do
+          <code>dh</code>, saídas, chaves dos três YAML e layout só quebram numa 2.0. Fecha a auditoria da v1.0.0 (F2 a F6d, 0.64.0 a 0.71.0). O README ganha a
+          desinstalação completa: remover o marketplace, apagar o cache do plugin à mão (o <code>marketplace remove</code> não o apaga, medido na CLI 2.1.337) e o que
+          fica no git do projeto (<code>REVIEW.md</code> e a linha <code>.worktrees/</code> do <code>.gitignore</code>).</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 1.0.0; <code>docs/contrato.md</code>; <code>docs/adr/ADR-017-contrato-1.0.md</code>; evidência em <code>tasks/374/evidence/f7-desinstalar/</code> no harness dir do projeto.</p>
+        <p><strong>Testado?</strong> os passos de desinstalação sem login (Verificador) e o teste do cache num HOME temporário; <code>go test ./...</code>, <code>go vet</code>, <code>dh validate</code>, <code>claude plugin test</code> nas CLIs 2.1.337 e 2.1.332; prova de clone limpo dos binários.</p>
+      </div>
 
       <div class="card">
         <h3>0.71.0 · Escrita trivial de texto pelo Coordenador (cartão 374, F6d, ADR-018)</h3>
@@ -2159,7 +2170,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.71.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.0.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

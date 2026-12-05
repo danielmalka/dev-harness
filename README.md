@@ -34,9 +34,12 @@ O plugin vem da tag fixada em `.claude-plugin/marketplace.json`. Para uma versã
 ## Desinstalar e remover dados
 
 1. Na sessão: `/plugin uninstall dh@dev-harness`. Isso remove o plugin; não apaga seus dados.
-2. Pasta global: apague `~/.harness` (ou o caminho de `DH_HOME`) para remover o registro de projetos, os registros do modo global e os snapshots.
-3. Se você adicionou `~/.harness` em `additionalDirectories` no `~/.claude/settings.json`, remova essa entrada.
-4. Em cada repositório em modo repositório: apague a pasta `.harness/` (memória, tarefas, PRDs e ADRs do projeto). O kit nunca a apaga sozinho.
+2. Marketplace: o `uninstall` deixa o marketplace registrado. Remova-o com `/plugin marketplace remove dev-harness` na sessão, ou `claude plugin marketplace remove dev-harness` no terminal.
+3. Cache do plugin: nem o `uninstall` nem o `marketplace remove` apagam `~/.claude/plugins/cache/dev-harness/` (medido na CLI 2.1.337). Apague essa pasta à mão.
+4. Pasta global: apague `~/.harness` (ou o caminho de `DH_HOME`) para remover o registro de projetos, os registros do modo global e os snapshots.
+5. Se você adicionou `~/.harness` em `additionalDirectories` no `~/.claude/settings.json`, remova essa entrada.
+6. Em cada repositório em modo repositório: apague a pasta `.harness/` (memória, tarefas, PRDs e ADRs do projeto). O kit nunca a apaga sozinho.
+7. Nos dois modos, o `/dh:setup` deixa na árvore do repositório o `REVIEW.md` e a linha `.worktrees/` do `.gitignore` (tabela abaixo) e, se você aceitou, as linhas que acrescentou ao `AGENTS.md`. Eles estão no git do projeto e o kit não os apaga: quem quiser removê-los apaga o arquivo e as linhas e faz o commit.
 
 ## O que o kit grava e onde
 
@@ -47,7 +50,7 @@ No modo global, a pasta `~/.harness/` (`DH_HOME` muda o lugar) é única por má
 | `<repositório>/.harness/` | modo repositório: MEMORY, EPOCHAL, RISKS, `project.yaml`, tarefas, PRDs, ADRs, propostas do `/dh:dream` | Coordenador e comandos `/dh:` |
 | `~/.harness/config.yaml` | registro de projetos e padrões (`mode`, `worktree`) | só o `dh` (`dh config`, `dh link`) |
 | `~/.harness/projects/<nome>/` | modo global: os mesmos registros do `.harness/` | Coordenador e comandos `/dh:` |
-| `<repositório>/REVIEW.md` | guia de revisão, criado quando falta e nunca sobrescrito; em modo global, o setup grava na árvore só ele, a linha `.worktrees/` do `.gitignore` e, com o seu sim, as linhas que acrescenta ao `AGENTS.md` do projeto | `/dh:setup` (via especialista) |
+| `<repositório>/REVIEW.md` | guia de revisão, criado quando falta e nunca sobrescrito; em modo global, o setup grava na árvore só ele, a linha `.worktrees/` do `.gitignore` e, com o seu sim, as linhas que acrescenta ao `AGENTS.md` do projeto | `/dh:setup` (o Coordenador copia o template, ADR-018) |
 | `<pasta do harness>/FACTS.md` | fatos curtos do sistema com evidência `caminho:linha` (até 150 linhas, 12 KB); é dica, o código vence | Coordenador (candidatos); o curador `docs-guide` confirma |
 | `<pasta do harness>/REPO-MAP.md` | mapa derivado do repositório, até 240 linhas, com a parte `## 7. Como provar` | `docs-guide` no bootstrap opcional |
 | `~/.harness/sessions/` | snapshot por sessão do Claude Code (`dh snapshot prune` apaga os com mais de 7 dias) | mod do plugin |
@@ -77,7 +80,7 @@ Opcional; o kit não precisa de nenhum dos dois.
 ## Mapa da documentação
 
 - [Tutorial](docs/tutorial.html): comece por aqui. [Roadmap](docs/roadmap.html) e [`CHANGELOG.md`](CHANGELOG.md): o que foi entregue e o que vem.
-- [`docs/contrato.md`](docs/contrato.md): o que congela na 1.0 (comandos estáveis e experimentais, subcomandos públicos do `dh`, saídas, chaves dos três YAML e layout) e o que fica livre ([ADR-017](docs/adr/ADR-017-contrato-1.0.md)).
+- [`docs/contrato.md`](docs/contrato.md): o que congelou na 1.0.0 (comandos estáveis e experimentais, subcomandos públicos do `dh`, saídas, chaves dos três YAML e layout) e o que fica livre ([ADR-017](docs/adr/ADR-017-contrato-1.0.md)).
 - `docs/prd/`, `docs/adr/` e `docs/discovery/`: histórico de design, em pt-br.
 - `evals/`: histórico de medição; não é preciso para usar o kit. Os evals não rodam na CI: o workflow `evals` é só manual (`workflow_dispatch`), para medir uma funcionalidade durante a implementação.
 - [`docs/plano-produto.html`](docs/plano-produto.html): plano de produto, em pt-br e interno.

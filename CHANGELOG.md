@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.0 — 2026-12-05
+
+- **Release 1.0.0: contrato congelado (cartão 374, F7)**. A superfície listada em [`docs/contrato.md`](docs/contrato.md) (ADR-017) congela a partir desta versão: os comandos estáveis, os subcomandos públicos do `dh`, as saídas, as chaves dos três YAML e o layout só quebram numa 2.0. O que não está no contrato (agentes, skills, texto interno, comandos experimentais) continua livre. Muda a versão (e por isso o binário).
+  - **O que a auditoria do cartão 374 entregou**:
+    - [0.64.0](#0640--2026-12-05) F2: CLI limpa;
+    - [0.65.0](#0650--2026-12-05) F3: contrato escrito e ADR-017;
+    - [0.66.0](#0660--2026-12-05) F4: docs sem deriva e comandos experimentais marcados;
+    - [0.67.0](#0670--2026-12-05) F5: adapter generic experimental;
+    - [0.68.0](#0680--2026-12-05) F6: instalação do zero sem login e CLI mínima 2.1.299;
+    - [0.69.0](#0690--2026-12-05) F6b: commits e comentários sempre em inglês;
+    - [0.70.0](#0700--2026-12-05) F6c: ajustes do teste com login;
+    - [0.71.0](#0710--2026-12-05) F6d: escrita trivial de texto pelo Coordenador (ADR-018).
+  - **README, "Desinstalar e remover dados"**: dois passos novos e um aviso.
+    - Remover o marketplace: `/plugin marketplace remove dev-harness` na sessão, ou `claude plugin marketplace remove dev-harness` no terminal.
+    - Apagar à mão o cache `~/.claude/plugins/cache/dev-harness/`. Medido na CLI 2.1.337, num HOME temporário sem login: nem o `uninstall` nem o `marketplace remove` o apagam; o `marketplace remove` tira só o registro e o clone do marketplace.
+    - O `REVIEW.md`, a linha `.worktrees/` do `.gitignore` e as linhas aceitas no `AGENTS.md` ficam no git do projeto nos dois modos; o kit não os apaga, e quem quiser removê-los apaga e faz o commit.
+    - O tutorial aponta para essa seção.
+  - A tabela "O que o kit grava e onde" diz que o `REVIEW.md` é cópia do template feita pelo Coordenador (ADR-018). O README e o contrato passam a dizer que a superfície "congelou na 1.0.0".
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.71.0 — 2026-12-05
 
 - **Escrita trivial de texto pelo Coordenador (cartão 374, F6d, ADR-018)**. Decisão do Malka de 2026-12-05: opção B da proposta do Especialista, limite de 3 arquivos e 30 linhas, aviso do mod sem mudança. Muda regra da classe inegociável do `AGENTS.md` (registrada no ADR-015, R34). Só prosa; o binário muda só pela versão.
