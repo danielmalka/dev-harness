@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1 — 2026-12-05
+
+- **Correção: a trava de commit reconhece o gate próprio do projeto numa sessão aberta fora do repositório (cartão 380)**. A mensagem de bloqueio já lia os comandos de gate do `project.yaml` do repositório do commit, mas a liberação lia os da pasta da sessão. Numa sessão fora do repositório (todo bot do OpenBot abre no próprio workspace), a lista ficava vazia e o comando que a mensagem pedia nunca liberava; só um gate genérico (`npm run lint`, `go test` e afins) liberava.
+  - Agora a liberação lê o `project.yaml` de cada repositório em que o comando entra (a pasta inicial e a de cada `cd`) e que tem arquivo editado desde o último gate verde. O gate próprio de um repositório libera só esse repositório; o gate de outro repositório não o libera, nem rodado dentro dele.
+  - Continua barato: comando Bash comum não lê `project.yaml` quando não há arquivo editado, e a raiz de cada pasta vem do cache por pasta. Falha de leitura continua falhando aberto. A trava de menção a IA não muda.
+  - Testes novos: 380a a 380d em `panel.engine.test.ts` e o de `commandDirs` em `panel.test.ts`.
+  - Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 1.0.0 — 2026-12-05
 
 - **Release 1.0.0: contrato congelado (cartão 374, F7)**. A superfície listada em [`docs/contrato.md`](docs/contrato.md) (ADR-017) congela a partir desta versão: os comandos estáveis, os subcomandos públicos do `dh`, as saídas, as chaves dos três YAML e o layout só quebram numa 2.0. O que não está no contrato (agentes, skills, texto interno, comandos experimentais) continua livre. Muda a versão (e por isso o binário).

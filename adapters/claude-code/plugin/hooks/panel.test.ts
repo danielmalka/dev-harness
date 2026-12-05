@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { commandDir, deniesAiMention, native, resolvePath, isGateCommand, isHarnessPath, parseGateCommands, sessionsDir, taskStatus } from './panel'
+import { commandDir, commandDirs, deniesAiMention, native, resolvePath, isGateCommand, isHarnessPath, parseGateCommands, sessionsDir, taskStatus } from './panel'
 
 test('only commit/PR text that mentions AI is denied', () => {
   expect(deniesAiMention('git commit -m "feat: x\n\nCo-Authored-By: Claude Opus"')).toBe(true)
@@ -109,4 +109,10 @@ test('commandDir finds the directory a commit runs in', () => {
 
 test('git -C commit is a commit for the AI-mention trap', () => {
   expect(deniesAiMention('git -C /o commit -m "x\n\nCo-Authored' + '-By: Cla' + 'ude"')).toBe(true)
+})
+
+test('380 commandDirs lists the start dir and one per cd, without repeats', () => {
+  expect(commandDirs('go test ./...', '/proj', '/h')).toEqual(['/proj'])
+  expect(commandDirs('cd /r && ./g.sh && (cd backend && go run x)', '/ws', '/h')).toEqual(['/ws', '/r', '/r/backend'])
+  expect(commandDirs('cd /a; cd /a; cd ~', '/ws', '/h')).toEqual(['/ws', '/a', '/h'])
 })

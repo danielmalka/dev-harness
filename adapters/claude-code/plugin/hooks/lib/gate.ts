@@ -52,14 +52,22 @@ export const native = (p: string) => p.replace(/^\/([A-Z]):/, '$1:')
 // (relative to the previous one; a bare `cd` goes home), then `git -C <dir>` on the commit itself
 // resolves against that. `home` expands a leading `~`.
 // ponytail: shell parsing by regex; pushd, `cd -`, env-var dirs and `--git-dir` resolve wrong and fail open.
+const CD = /(?:^|[;&|(\n]\s*|\bthen\s+)cd(?:\s+("[^"]*"|'[^']*'|[^\s;&|)]+))?(?=\s*(?:$|[;&|)\n]))/g
+
 export function commandDir(command: string, cwd: string, home: string, at = command.length): string {
   let dir = cwd
   const expand = (d: string) => resolvePath(dir, unquote(d).replace(/^~(?=\/|$)/, home))
-  for (const m of command.slice(0, at).matchAll(/(?:^|[;&|(\n]\s*|\bthen\s+)cd(?:\s+("[^"]*"|'[^']*'|[^\s;&|)]+))?(?=\s*(?:$|[;&|)\n]))/g)) {
+  for (const m of command.slice(0, at).matchAll(CD)) {
     dir = m[1] === undefined ? (home || dir) : expand(m[1])
   }
   const c = /^git\s+-C\s+("[^"]*"|'[^']*'|\S+)\s+/.exec(command.slice(at))
   return c ? expand(c[1] ?? '.') : dir
+}
+
+// Every directory `command` runs in: the start one, then one after each `cd` (card 380, the gate release).
+export function commandDirs(command: string, cwd: string, home: string): string[] {
+  const ends = [0, ...[...command.matchAll(CD)].map(m => (m.index ?? 0) + m[0].length)]
+  return [...new Set(ends.map(at => commandDir(command, cwd, home, at)))]
 }
 
 // Offset of the first gate command in `command`, or -1.
