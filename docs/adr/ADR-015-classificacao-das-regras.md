@@ -67,7 +67,7 @@
 | R4 | Rótulos lidos por outros arquivos | M | `docs/glossario.md` §7; `rotulos_test.go` |
 | R5 | Memória e trava de hash | M | `context-handoff`; `runtime-guard`; `coordinator.md` |
 | R6 | Arquivo de fatos | M | `coordinator.md` (Arquivo de fatos); `facts-curation`; `.commands/setup.md` |
-| R7 | Trava de `gh` | M | `gh-guard.ts`; ADR-005; PRD-027; `release-manager.md` |
+| R7 | Trava de `gh` | M | `gh-guard.ts`; ADR-005; PRD-027; `release-manager.md`. 2026-12-05: a regra de publicação muda de "só o `release-manager` publica" para "o Coordenador, na sessão principal, faz push, PR, merge e tag; o `release-manager` fica para release de verdade (notas, GitHub release, pacote, deploy)"; a trava do mod não muda (decisão do dono) |
 | R8 | Clonar repositório remoto | I | — |
 | R9 | Mod antes de hook de comando | C | `harness-authoring` |
 | R10 | Premissa de limpeza | I | — |
@@ -94,7 +94,7 @@
 | R31 | Relatório de deriva | C | `drift-report`; `.commands/review.md` |
 | R32 | Agentes e contagens | M | `internal/kit/validate.go`; `docs-guide` |
 | R33 | `/dh:dream` | C | `.commands/dream.md`; a frase "proposta só vira regra com o dono" sobe para a regra de classe |
-| R34 | Escopo do Coordenador | M | `coordinator.md` (Escopo de orquestração). 2026-12-05: o Coordenador passa a ler e checar sozinho quando é barato (arquivo conhecido, grep pontual, comando somente leitura e rápido); exploração, build, suíte e revisão seguem em subagentes. Motivo: cota; numa sessão um scout gastou cerca de 103 mil tokens e um verificador cerca de 57 mil para medir bytes que um `wc -c` dava. Sem ADR novo (decisão do dono, cartão 368) |
+| R34 | Escopo do Coordenador | M | `coordinator.md` (Escopo de orquestração). 2026-12-05: o Coordenador passa a ler e checar sozinho quando é barato (arquivo conhecido, grep pontual, comando somente leitura e rápido); exploração, build, suíte e revisão seguem em subagentes. Motivo: cota; numa sessão um scout gastou cerca de 103 mil tokens e um verificador cerca de 57 mil para medir bytes que um `wc -c` dava. Sem ADR novo (decisão do dono, cartão 368). 2026-12-05 (fatia 2): o limite de leitura própria ganha números (arquivo até ~8 KB, saída por `head -n 40`, comando até ~10 s), a checagem do Coordenador nunca conta como `verified`, `REPO-MAP.md`, `FACTS.md` e `review_guide` ficam fora da leitura própria, e a tarefa pequena (até ~3 arquivos e ~80 linhas, sem área sensível) segue o fluxo enxuto: 1 `builder`, 1 `qa-verifier`, 1 revisor, sem planejador, descoberta, validador de documento nem `docs-guide` (decisão do dono) |
 | R35 | `AGENTS.md` canônico | I | — |
 | Nova | Consultar riscos e fatos nos gatilhos | I | `coordinator.md`; linha `Riscos do projeto:` do `/dh:setup` |
 | Nova | Classe das regras e lista viva | I | este ADR |

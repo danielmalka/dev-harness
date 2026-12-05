@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.61.0 — 2026-12-05
+
+- **Fluxo enxuto, publicação pelo Coordenador e Monitor nos papéis somente leitura (cartão 368, fatia 2)**. Corta o gasto de cota com despachos que a tarefa pequena não precisa. Muda a versão (e por isso o binário).
+  - `coordinator.md` (Escopo de orquestração): a leitura própria exclui `REPO-MAP.md`, `FACTS.md` e o `review_guide`; "rápido" passa a ser até ~10 s; a checagem do Coordenador é registrada como dele e nunca conta como `verified`; o freio de contexto tem número (`wc -c` antes de ler, trecho acima de ~8 KB, saída por `head -n 40`). Recepção: `repo-scout` só para área desconhecida.
+  - Tarefa pequena (`coordinator.md`, Fluxos e conclusão): até ~3 arquivos e ~80 linhas, sem contrato público, migração, segurança, dados, concorrência, comportamento crítico em tempo de execução nem caminho crítico do `review_guide`; na dúvida, fluxo completo. O fluxo dispensa `implementation-planner`, `product-discovery`, `document-validator` e `docs-guide`: 1 `builder` (que atualiza `CHANGELOG.md` e docs na mesma fatia), 1 `qa-verifier` e 1 revisor. Limites de rodadas e regra do `verified` não mudam. Comandos `build`, `auto`, `discover`, `plan` e `document` apontam para esse critério.
+  - Publicação (decisão do dono): o Coordenador, na sessão principal, faz push, PR, merge e tag; o `release-manager` fica para release de verdade (notas, GitHub release, pacote, deploy). `AGENTS.md`, `coordinator.md`, `release-manager.md`, `release` e `auto` alinhados; a trava do mod (`gh` de escrita e push negados aos subagentes, PRD-027) não muda. Orçamentos de leitura de `auto` ajustados (`discover` 2500, `build` 4400, `release` 1300).
+  - `reviewer`, `repo-scout` e `document-validator`: a descrição e o corpo dizem que são somente leitura, a não ser pelo que rodam com o Monitor, só para esperar condição. A lista `tools:` e os exemplos não mudam.
+  - `docs/adr/ADR-015-classificacao-das-regras.md`, R34 e R7: linha datada. Sem ADR novo.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.60.0 — 2026-12-05
 
 - **Escopo do Coordenador: lê e checa sozinho quando é barato (cartão 368, fatia 1)**. Corta o gasto de cota com subagentes que só leem ou rodam um comando. Muda a versão (e por isso o binário).

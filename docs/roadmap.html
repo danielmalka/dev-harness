@@ -594,7 +594,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-05</b></span>
-          <span class="chip">status <b>0.60.0 · vivo</b></span>
+          <span class="chip">status <b>0.61.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -631,6 +631,14 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>0.61.0 · Fluxo enxuto, publicação pelo Coordenador e Monitor somente leitura (cartão 368, fatia 2)</h3>
+        <p><strong>Status:</strong> concluído.</p>
+        <p><strong>Resumo:</strong> a tarefa pequena (até ~3 arquivos e ~80 linhas, sem área sensível) vai direto a 1 builder, 1 qa-verifier e 1 revisor, sem planejador, descoberta, validador de documento nem docs-guide. O Coordenador faz push, PR, merge e tag; o release-manager fica para release de verdade. Os limites de leitura própria ganham números, e três papéis somente leitura declaram o uso do Monitor.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.61.0; <code>AGENTS.md</code>; <code>.agents/coordinator.md</code>; <code>docs/adr/ADR-015-classificacao-das-regras.md</code> (R34, R7).</p>
+        <p><strong>Testado?</strong> <code>dh build</code> e <code>dh validate</code>; a suíte de testes e a prova de clone limpo ficam com o QA (a versão muda).</p>
+      </div>
 
       <div class="card">
         <h3>0.60.0 · Escopo do Coordenador: lê e checa sozinho quando é barato (cartão 368, fatia 1)</h3>
@@ -2037,7 +2045,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.60.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.61.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>
