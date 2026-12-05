@@ -294,6 +294,22 @@ func TestHarnessDirOfAProjectWithALineBreakSuggestsNoCommand(t *testing.T) {
 	}
 }
 
+// Review of F6c: a line break in any other word of the suggested command (here the --from file) also means no command to copy.
+func TestHarnessDirWithALineBreakInFromSuggestsNoCommand(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows does not allow a line break in a file name")
+	}
+	repo, _ := memRepo(t, "v1")
+	from := filepath.Join(t.TempDir(), "novo\nconteúdo.md")
+	if err := os.WriteFile(from, []byte("v2"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, _, e := dh(t, "memory", "write", "--expect", "absent", "--from", from, filepath.Join(repo, ".harness"))
+	if code != 1 || !strings.Contains(e, "a pasta do projeto é "+strconv.Quote(repo)) || strings.Contains(e, "rode") {
+		t.Errorf("%d %q", code, e)
+	}
+}
+
 func TestShellQuote(t *testing.T) {
 	for in, want := range map[string]string{"/a/b": "/a/b", "/a b": "'/a b'", "it's": `'it'\''s'`, "": "''", "--expect": "--expect"} {
 		if got := shellQuote(in); got != want {

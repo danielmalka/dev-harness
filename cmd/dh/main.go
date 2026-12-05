@@ -364,16 +364,17 @@ func noHarnessMessage(cmd []string, hasFolder bool, folder, home string, c harne
 	if project == "" {
 		return msg + "; passe a pasta do projeto ligada a ele (dh projects lista os projetos registrados)"
 	}
-	if strings.ContainsAny(project, "\n\r") {
-		// printError flattens line breaks, so a copied command would name another folder: only name the folder, quoted
-		return msg + "; a pasta do projeto é " + strconv.Quote(project) + " (o nome tem quebra de linha, então não há comando para copiar)"
-	}
 	words := cmd
 	if hasFolder {
 		words = cmd[:len(cmd)-1]
 	}
-	quoted := make([]string, 0, len(words)+1)
-	for _, w := range append(append([]string{}, words...), project) {
+	words = append(append([]string{}, words...), project)
+	quoted := make([]string, 0, len(words))
+	for _, w := range words {
+		if strings.ContainsAny(w, "\n\r") {
+			// printError flattens line breaks, so a copied command would differ (another folder, another --from file): only name the folder, quoted
+			return msg + "; a pasta do projeto é " + strconv.Quote(project) + " (o comando tem quebra de linha, então não há comando para copiar)"
+		}
 		quoted = append(quoted, shellQuote(w))
 	}
 	return msg + "; rode (sintaxe de shell POSIX): dh " + strings.Join(quoted, " ")
