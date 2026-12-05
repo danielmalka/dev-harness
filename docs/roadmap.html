@@ -594,7 +594,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-05</b></span>
-          <span class="chip">status <b>0.66.0 · vivo</b></span>
+          <span class="chip">status <b>0.67.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -631,6 +631,16 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>0.67.0 · Adapter generic marcado como experimental (cartão 374, F5)</h3>
+        <p><strong>Status:</strong> concluído.</p>
+        <p><strong>Resumo:</strong> <code>adapters/generic/README.md</code> ganha a faixa experimental, a lista do que não cobre em relação ao adapter
+          <code>claude-code</code> (as travas do mod, o harness dir na sessão, os instantâneos, o <code>dh</code>, a prova) e a tabela das travas manuais com o <code>dh</code>.
+          O README da raiz marca o generic como experimental. Só docs.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.67.0; ADR-017.</p>
+        <p><strong>Testado?</strong> <code>go test ./...</code>, <code>go vet</code>, <code>dh validate</code>, <code>claude plugin test</code> nas CLIs 2.1.337 e 2.1.332; prova de clone limpo dos binários.</p>
+      </div>
 
       <div class="card">
         <h3>0.66.0 · Docs sem deriva e comandos experimentais marcados (cartão 374, F4)</h3>
@@ -2104,7 +2114,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.66.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.67.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>
