@@ -215,6 +215,58 @@ test('9e a gate followed by cd clears the gate\'s repo, not the later one', asyn
   expect(text(await bash($, 'git commit -m "feat: x"'))).not.toContain('último gate verde')
 })
 
+// Card 380: the release read the gates of the session's project.yaml, the deny those of the commit's repo, so a
+// session opened outside the repo (every OpenBot bot) was told to run a gate that never cleared it. Own dirs per
+// test: the mod caches roots and harness answers per directory.
+const OWN = 'python3 tools/lint.py && (cd backend && go run ./cmd/runner lint-os)'
+const own = (g: string) => `commands:\n  lint:\n    value: ${g}\n`
+
+test('380a session outside the repo: the repo own gate run inside the repo clears the commit; a later edit gates again', async ($, on) => {
+  world(on, { cwd: '/ws1', files: { '/r380a/.harness/project.yaml': own(OWN) } })
+  await $.tool.call({ tool: 'Edit', file_path: '/r380a/src/a.go' } as any)
+  const d = text(await bash($, 'cd /r380a && git commit -m "feat: x"'))
+  expect(d).toContain('último gate verde')
+  expect(d).toContain(OWN)
+  await bash($, `cd /r380a && ${OWN}`)
+  expect(text(await bash($, 'cd /r380a && git commit -m "feat: x"'))).not.toContain('último gate verde')
+  await $.tool.call({ tool: 'Write', file_path: '/r380a/src/b.go', content: 'x' } as any)
+  expect(text(await bash($, 'cd /r380a && git commit -m "feat: x"'))).toContain('último gate verde')
+  await bash($, `cd /r380a && ${OWN}`)
+})
+
+test('380b the own gate of another repo does not clear this one, run there or here', async ($, on) => {
+  world(on, { cwd: '/ws2', files: { '/r380b/.harness/project.yaml': own('./check-b.sh'), '/r380c/.harness/project.yaml': own('./check-c.sh') } })
+  await $.tool.call({ tool: 'Edit', file_path: '/r380b/a.go' } as any)
+  await $.tool.call({ tool: 'Edit', file_path: '/r380c/a.go' } as any)
+  await bash($, 'cd /r380c && ./check-c.sh')
+  expect(text(await bash($, 'cd /r380c && git commit -m "feat: x"'))).not.toContain('último gate verde')
+  expect(text(await bash($, 'cd /r380b && git commit -m "feat: x"'))).toContain('último gate verde')
+  await bash($, 'cd /r380b && ./check-c.sh')
+  expect(text(await bash($, 'cd /r380b && git commit -m "feat: x"'))).toContain('último gate verde')
+  await bash($, './check-b.sh') // the session dir, outside the repo
+  expect(text(await bash($, 'cd /r380b && git commit -m "feat: x"'))).toContain('último gate verde')
+  await bash($, 'cd /r380b && ./check-b.sh')
+  expect(text(await bash($, 'cd /r380b && git commit -m "feat: x"'))).not.toContain('último gate verde')
+})
+
+test('380c session outside the repo: a generic gate run inside the repo still clears it', async ($, on) => {
+  world(on, { cwd: '/ws3', files: { '/r380d/.harness/project.yaml': own('./check-d.sh') } })
+  await $.tool.call({ tool: 'Edit', file_path: '/r380d/a.go' } as any)
+  await bash($, 'cd /r380d && npm run lint')
+  expect(text(await bash($, 'cd /r380d && git commit -m "feat: x"'))).not.toContain('último gate verde')
+})
+
+test('380d without project.yaml: as before, a generic gate clears and any other command does not', async ($, on) => {
+  world(on, { cwd: '/ws4' })
+  await $.tool.call({ tool: 'Edit', file_path: '/r380e/a.go' } as any)
+  await bash($, 'cd /r380e && ./verify.sh')
+  const d = text(await bash($, 'cd /r380e && git commit -m "feat: x"'))
+  expect(d).toContain('último gate verde')
+  expect(d).toContain('o quality gate do projeto')
+  await bash($, 'cd /r380e && go test ./...')
+  expect(text(await bash($, 'cd /r380e && git commit -m "feat: x"'))).not.toContain('último gate verde')
+})
+
 // PRD-014 R20: prompt.compose adds one session section naming the resolved harness.
 // Each test uses its own cwd: the mod caches a repo/global answer per directory for the module's life.
 const INPUT = { model: 'm', promptModel: 'm', surfaces: [], tools: [], outputStyle: null, traits: [] }

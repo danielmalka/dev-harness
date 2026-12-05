@@ -3,11 +3,11 @@ import { denyCuratorShell, denySpawn, forceCuratorModel, guardFile, homeFrom, no
 import { applyEvent, iso, limitsFrom, type Ev, type Limits, type Snap } from './snapshot-writer.ts'
 import { driftMessage, findDrift, statusValue } from './status-drift.ts'
 import {
-  COMMIT, commandDir, deniesAiMention, gateAt, type Harness, harnessArgv, HARNESS_SECTION, harnessText, isGateCommand,
+  COMMIT, commandDir, commandDirs, deniesAiMention, gateAt, type Harness, harnessArgv, HARNESS_SECTION, harnessText, isGateCommand,
   isHarnessPath, MSG, native, parseGateCommands, parseHarness, taskStatus,
 } from './lib/gate.ts'
 import { ASK_MSG, GH_MSG, cloneAsk, ghDenied } from './lib/gh-guard.ts'
-export { commandDir, deniesAiMention, harnessArgv, HARNESS_SECTION, harnessText, isGateCommand, isHarnessPath, native, parseGateCommands, parseHarness, resolvePath, taskStatus }
+export { commandDir, commandDirs, deniesAiMention, harnessArgv, HARNESS_SECTION, harnessText, isGateCommand, isHarnessPath, native, parseGateCommands, parseHarness, resolvePath, taskStatus }
 
 // ponytail: module-level state; a mod reload resets the gate (current session only).
 // Absolute paths edited since the last green gate of their repository.
@@ -160,6 +160,21 @@ async function guardBash($: EngineInterface, command: string, agentId?: string):
   if ([...dirty].some(f => inside(f, root))) return MSG.gate(gates.length ? gates.join(' && ') : MSG.gateDefault)
   const drift = await driftNow($, native(root))
   return drift.length ? driftMessage(drift, native(root)) : undefined
+}
+
+// Card 380: a gate clears the repository it runs in, by the project.yaml of the dir it runs in (harnessDir: the
+// repo's harness, or <dir>/.harness below the toplevel), not the session's: an OpenBot session opens outside
+// the repo. Only repos the command enters that hold dirty files are read; their roots come from the per-dir
+// cache, so a plain Bash spawns no git once warm.
+// ponytail: the first hit of a repo's gates decides (as before); a later run of the same gate in it does not count.
+async function clearGate($: EngineInterface, command: string): Promise<void> {
+  const cwd = await $.session.cwd(), hm = await home($)
+  for (const dir of commandDirs(command, cwd, hm)) {
+    const root = await rootFor($, dir)
+    if (![...dirty].some(f => inside(f, root))) continue
+    const at = gateAt(command, (await readProject($, native(dir))).gates)
+    if (at >= 0 && await rootFor($, commandDir(command, cwd, hm, at)) === root) for (const f of dirty) if (inside(f, root)) dirty.delete(f)
+  }
 }
 
 async function markDirty<R extends { deny?: unknown; isError?: boolean }>($: EngineInterface, r: R, e: any): Promise<R> {
@@ -388,13 +403,7 @@ export const register: Register = on => {
     const denied = await guardBash($, e.command, e.agentId).catch(() => undefined)
     if (denied) return { deny: denied }
     const r = await next(e)
-    // ponytail: pre-filter by generic + session gates (no git spawn on plain Bash); a custom gate that only
-    // another repo's project.yaml names does not clear that repo.
-    const at = r.deny === undefined && r.isError !== true && dirty.size ? gateAt(e.command, (await readProject($)).gates) : -1
-    if (at >= 0) {
-      const root = await rootOf($, e.command, at)
-      for (const f of dirty) if (inside(f, root)) dirty.delete(f)
-    }
+    if (r.deny === undefined && r.isError !== true && dirty.size) await clearGate($, e.command).catch(() => undefined)
     return r
   }).catch(failOpen)
 }
