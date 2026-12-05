@@ -1,4 +1,4 @@
-// PRD-027 2.3: a short rule on the command text, no parser. No I/O.
+// PRD-027 2.3: a short rule on the command text, no parser. No I/O. Card 371 A1 (2026-12-05) adds the read pipeline below.
 // ponytail: accepted false positives and bypasses are listed in PRD 2.3 and 2.4. Ceiling: any text that names
 // `gh` or a git write word is denied unless it is a plain gh read or a plain grep; the main session runs the rest.
 
@@ -22,6 +22,18 @@ const JQ = /^(--jq|-q)$/
 const HEADER = /^(-H|--header)$/
 const ACCEPT = /^accept: ?[\w.+/-]+$/i // the only header a read may set
 const isR = (x: string | undefined) => x === '-R' || x === '--repo'
+// Card 371 A1: a quoted `gh api` endpoint is a path (has `/`), never a flag, a full URL or graphql.
+const ENDPOINT = /^[A-Za-z0-9._/:=,@%+?&-]+$/
+const isQuotedEndpoint = (x: string) => ENDPOINT.test(x) && x.includes('/') && !x.startsWith('-') && !x.includes('://')
+// How many `gh api` arguments are not a flag nor a flag value: a quoted endpoint must be the only one.
+function apiPositionals(rest: string[]): number {
+  let n = 0
+  for (let j = 0; j < rest.length; j++) {
+    if (API_VALUE.test(rest[j]!) || HEADER.test(rest[j]!) || rest[j] === '-X' || rest[j] === '--method') j++
+    else if (!rest[j]!.startsWith('-')) n++
+  }
+  return n
+}
 
 // Shell-aware split: a space outside quotes ends a token; quotes are dropped and mark the token as quoted. Single quotes
 // are literal up to the next `'`; a double-quoted text must hold no `$`, backtick or backslash. Any other char outside
@@ -67,6 +79,9 @@ function isGhRead(raw: string): boolean {
       if (api && HEADER.test(x)) { j++; if (!rq[j] || !ACCEPT.test(rest[j] ?? '')) return false; continue }
       if (api && x.startsWith('--header=')) { if (!rq[j] || !ACCEPT.test(x.slice(9))) return false; continue }
       if ((api ? API_VALUE : /^(-h|--hostname)$/).test(x)) { j++; if (j >= rest.length || (rq[j] && !JQ.test(x))) return false; continue }
+      if (api && (x === '-X' || x === '--method')) { if (rest[++j] !== 'GET') return false; continue } // card 371 A1: GET only
+      if (api && (x === '-XGET' || x === '--method=GET')) continue
+      if (api && rq[j] && isQuotedEndpoint(x) && apiPositionals(rest) === 1) continue
       if (rq[j] && !(api && x.startsWith('--jq='))) return false
       if (!x.startsWith('-')) continue
       if (api ? !API_FLAG.test(x) && !API_EQ.test(x) : !/^(-a|--active|(-h|--hostname)=.*)$/.test(x)) return false
@@ -82,6 +97,62 @@ function isGhRead(raw: string): boolean {
     else a.push(x)
   }
   return !!READ[group] && (!a[0] || READ[group]!.includes(a[0]))
+}
+
+// Card 371 A1 (owner, 2026-12-05): a read may start with `cd <dir> &&` and pipe into filters that only read stdin.
+// Only space or tab around `cd` (a newline there ran a hidden first command, review of 665a472), and one word as <dir>.
+const CD = /^[ \t]*cd[ \t]+[A-Za-z0-9._/~-]+[ \t]*&&[ \t]*/
+// Each filter reads stdin only: no long option (`sort --compress-program` runs a program), no option that writes or
+// reads a file (`sort -o`, `-T`; `grep -f`, `-r`; `jq -f`, `-L`), and no file argument. grep and jq keep one positional,
+// the pattern or the filter (none for grep after `-e`). `values`: short options that take a value.
+type FilterSpec = { values: string; banned: string; maxPos: number }
+const FILTERS: Record<string, FilterSpec> = {
+  head: { values: 'nc', banned: '', maxPos: 0 }, tail: { values: 'nc', banned: '', maxPos: 0 }, wc: { values: '', banned: '', maxPos: 0 },
+  sort: { values: 'ktS', banned: 'oT', maxPos: 0 }, uniq: { values: 'fsw', banned: '', maxPos: 0 },
+  cut: { values: 'dfcb', banned: '', maxPos: 0 }, grep: { values: 'emABC', banned: 'frRd', maxPos: 1 },
+  jq: { values: '', banned: 'fL', maxPos: 1 },
+}
+
+// The `|` segments outside quotes; undefined on an open quote or an empty segment (`||`).
+function pipeSegments(raw: string): string[] | undefined {
+  const segs: string[] = []
+  let cur = '', quote = ''
+  for (const c of raw) {
+    if (quote) { if (c === quote) quote = ''; cur += c }
+    else if (c === "'" || c === '"') { quote = c; cur += c }
+    else if (c === '|') { segs.push(cur); cur = '' }
+    else cur += c
+  }
+  segs.push(cur)
+  return quote || segs.some(x => !x.trim()) ? undefined : segs
+}
+
+function isReadFilter(seg: string): boolean {
+  const tk = tokenize(seg)
+  const spec = tk && !tk.q[0] ? FILTERS[tk.t[0] ?? ''] : undefined
+  if (!tk || !spec) return false
+  let pos = 0, usedE = false
+  for (let j = 1; j < tk.t.length; j++) {
+    const x = tk.t[j]!
+    if (x.startsWith('--')) return false
+    if (x === '-' || !x.startsWith('-')) { pos++; continue }
+    for (let k = 1; k < x.length; k++) {
+      const c = x[k]!
+      if (spec.banned.includes(c)) return false
+      if (!spec.values.includes(c)) continue
+      if (c === 'e') usedE = true
+      if (k === x.length - 1 && ++j >= tk.t.length) return false // the value is the next token
+      break // the rest of the cluster, or the next token, is the value
+    }
+  }
+  return pos <= (usedE ? 0 : spec.maxPos)
+}
+
+// A gh read, optionally after `cd <dir> &&` and piped into read filters. Only gh and the filters run, so a `git`
+// word in it is text (`gh pr view 1 | grep 'git push'`).
+function isReadPipeline(raw: string): boolean {
+  const segs = pipeSegments(raw.replace(CD, ''))
+  return !!segs && isGhRead(segs[0]!) && segs.slice(1).every(isReadFilter)
 }
 
 // Issue #54: the repository a remote clone or download names, or undefined. The caller asks the owner (never denies).
@@ -104,15 +175,17 @@ export function cloneAsk(command: string, powershell = false): string | undefine
     if (r) return repoOf(r[0])
     // Linear overall: the segment end is found once per segment, only the first 3 plain tokens are read per match,
     // and the tarball scan runs once per segment (a later gh in the same segment sees a suffix of the same tokens).
-    let segEnd = -1, noDl = false
+    // forkClone: `-c` / `--clone` is read once per segment, like noDl (card 371: a repeated `gh repo fork` was quadratic).
+    let segEnd = -1, noDl = false, forkClone: boolean | undefined
     for (const m of t.matchAll(new RegExp(GH.source, 'g'))) {
       let from = m.index! + 2
       if (t.startsWith('.exe', from)) from += 4
-      if (m.index! >= segEnd) { const k = t.slice(from).search(/[;|&\n]/); segEnd = k < 0 ? t.length : from + k; noDl = false }
+      if (m.index! >= segEnd) { const k = t.slice(from).search(/[;|&\n]/); segEnd = k < 0 ? t.length : from + k; noDl = false; forkClone = undefined }
       const seg = t.slice(from, segEnd)
       const plain: string[] = []
       for (const x of seg.matchAll(/\S+/g)) { if (!x[0].startsWith('-')) plain.push(x[0]); if (plain.length === 3) break }
-      if (plain[0] === 'repo' && (plain[1] === 'clone' || (plain[1] === 'fork' && seg.split(/\s+/).some(x => x === '-c' || x.startsWith('--clone'))))) return repoOf(plain[2] ?? 'o repositório atual')
+      if (plain[0] === 'repo' && plain[1] === 'clone') return repoOf(plain[2] ?? 'o repositório atual')
+      if (plain[0] === 'repo' && plain[1] === 'fork' && (forkClone ??= seg.split(/\s+/).some(x => x === '-c' || x.startsWith('--clone')))) return repoOf(plain[2] ?? 'o repositório atual')
       if (plain[0] === 'api' && !noDl) {
         let dl: string | undefined
         for (const x of seg.matchAll(/\S+/g)) if (!x[0].startsWith('-') && /tarball|zipball/.test(x[0])) { dl = x[0]; break }
@@ -121,6 +194,8 @@ export function cloneAsk(command: string, powershell = false): string | undefine
       }
     }
   }
+  const runtime = runtimeDownload(command, powershell)
+  if (runtime !== undefined) return runtime
   // Backstop for escaped separators / quote tricks that cut the command before the endpoint: on the raw text,
   // the gh executable, then `api`, then tarball|zipball anywhere. A false positive is only an extra prompt.
   const raw = command.toLowerCase()
@@ -130,6 +205,40 @@ export function cloneAsk(command: string, powershell = false): string | undefine
   const a = g < 0 ? -1 : endOf(/(?<![\w.-])api(?![\w.-])/g, g)
   if (a >= 0 && (raw.indexOf('tarball', a) >= 0 || raw.indexOf('zipball', a) >= 0)) {
     return /repos\/([^/\s"'\\]+\/[^/\s"'\\]+)\/(?:tarball|zipball)/.exec(raw)?.[1] ?? 'repositório remoto'
+  }
+  return undefined
+}
+
+// Card 371 (risk accepted in card 368, resolved in 0.63.0): a download whose endpoint is built at run time
+// (`gh api repos/o/r/$T`, `tar$'ball'`, `gh api "$E"`, `gh api $(cat e)`) or a `gh release download --archive` asks.
+// Kit subagents are already denied these forms; this adds a prompt for the main session and non-kit agents only.
+// One pass: quoted spaces and separators are masked, the command is cut into segments, each token is read once.
+const RUNTIME_LABEL = 'repositório remoto (endpoint montado em tempo de execução)'
+const API_VALUE_FLAGS = /^(--jq|-q|--cache|-h|--header|-x|--method|-f|--field|--raw-field|--input|-t|--template|-p|--preview|--hostname)$/
+function runtimeDownload(command: string, powershell: boolean): string | undefined {
+  const lc = command.toLowerCase().replace(powershell ? /`\r?\n/g : /\\\r?\n/g, ' ')
+    .replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, m => m.replace(/[\s;|&]/g, '\u0001'))
+  const dynamic = powershell ? /\$/ : /[$`]/
+  for (const seg of lc.split(/[;|&\n]/)) {
+    const t = seg.trim().split(/\s+/)
+    const g = t.findIndex(x => /(^|[/\\])gh(\.exe)?$/.test(x.replace(/['"]/g, '')))
+    if (g < 0) continue
+    const plain: string[] = []
+    for (let j = g + 1; j < t.length; j++) {
+      const x = t[j]!
+      if (x === '-r' || x === '--repo') { j++; continue }
+      if (plain[0] === 'api' && API_VALUE_FLAGS.test(x)) { j++; continue }
+      if (x.startsWith('-')) continue
+      plain.push(x)
+      if (plain[0] === 'api' && plain.length === 2) { if (dynamic.test(x)) return RUNTIME_LABEL; break }
+      if (plain.length === 2) break
+    }
+    // `-A` matched as a prefix: pflag takes a value glued to the short option (`-Azip`, `-A=zip`; tokens are lowercased here)
+    if (plain[0] === 'release' && plain[1] === 'download' && t.some(x => /^-a/.test(x) || x === '--archive' || x.startsWith('--archive='))) {
+      const r = t.findIndex(x => x === '-r' || x === '--repo'), eq = t.find(x => x.startsWith('--repo='))
+      const repo = eq?.slice(7) ?? (r >= 0 ? t[r + 1] : undefined)
+      return repo ? repoOf(repo.replace(/[\u0001'"]/g, '')) : 'o repositório atual'
+    }
   }
   return undefined
 }
@@ -157,7 +266,8 @@ export function ghWriteVerb(command: string, powershell = false): string | undef
   if (text === undefined) return undefined
   const ghHit = GH.test(text)
   if (powershell) return verbOf(text, ghHit)
-  if (!gitHit && isGhRead(command)) return undefined
+  // A newline or carriage return could hide a second command; a `git` write word outside quotes is never exempt.
+  if (!/[\r\n]/.test(command) && !hit(lc.replace(/'[^']*'|"[^"]*"/g, ' ')) && isReadPipeline(command)) return undefined
   if (/^\s*(grep|egrep|fgrep)\s/.test(command) && !/[;|&$()<>`\n]/.test(command)) return undefined
   return verbOf(text, ghHit)
 }
