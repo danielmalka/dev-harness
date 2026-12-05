@@ -54,7 +54,7 @@ func Run(target string, out io.Writer) int {
 	fmt.Fprintln(out, "|---|---|---|---|---|")
 	probe(out, "runtime", "python3", "python3", "--version")
 	probe(out, "runtime", "git", "git", "--version")
-	probe(out, "runtime", "claude", "claude", "--version")
+	claudeFound := probe(out, "runtime", "claude", "claude", "--version")
 
 	fmt.Fprintln(out)
 	fmt.Fprintln(out, "## Harness")
@@ -64,7 +64,9 @@ func Run(target string, out io.Writer) int {
 	fmt.Fprintln(out, "## Limites")
 	fmt.Fprintln(out, "- Nada foi instalado, atualizado nem configurado.")
 	fmt.Fprintln(out, "- A descoberta de comandos e agentes pelo Claude Code não foi verificada, a menos que esta sessão tenha carregado o plugin.")
-	fmt.Fprintln(out, "- A falta do binário claude impede carregar o plugin; não impede ler a documentação.")
+	if !claudeFound {
+		fmt.Fprintln(out, "- A falta do binário claude impede carregar o plugin; não impede ler a documentação.")
+	}
 	printRF07(out, targetForDisplay)
 
 	if validateStatus != 0 {
@@ -75,24 +77,26 @@ func Run(target string, out io.Writer) int {
 	return validateStatus
 }
 
-func probe(out io.Writer, layer, check string, args ...string) {
+// probe prints one Ambiente row and reports whether the binary is on PATH (a failed version probe still counts as found).
+func probe(out io.Writer, layer, check string, args ...string) bool {
 	command := strings.Join(args, " ")
 	path, err := exec.LookPath(args[0])
 	if err != nil {
 		fmt.Fprintf(out, "| %s | %s | %s | ausente | comando não encontrado |\n", layer, check, command)
-		return
+		return false
 	}
 	result := exec.Command(path, args[1:]...)
 	data, err := result.CombinedOutput()
 	if err != nil {
 		fmt.Fprintf(out, "| %s | %s | %s | desconhecido | a sonda falhou |\n", layer, check, command)
-		return
+		return true
 	}
 	trimmed := strings.ReplaceAll(strings.TrimSpace(string(data)), "\n", " ")
 	if len(trimmed) > 120 {
 		trimmed = trimmed[:120]
 	}
 	fmt.Fprintf(out, "| %s | %s | %s | presente | %s |\n", layer, check, command, trimmed)
+	return true
 }
 
 func printRF07(out io.Writer, target string) {

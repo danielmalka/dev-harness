@@ -169,7 +169,7 @@ func runValidate(args []string, stdout, stderr io.Writer) int {
 // Exit codes: 0 ok, 1 usage or I/O error, 3 the file changed since it was read (nothing written).
 // The tokens `absent` and `written <hash>` are a contract the kit skills document, so they stay as they are; only the errors are in pt-BR.
 func runMemory(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	const memUsage = "uso: dh memory hash [--file MEMORY.md|FACTS.md] [pasta] | dh memory write --expect <sha256|absent> [--file MEMORY.md|FACTS.md] [--from <arquivo>] [pasta]"
+	const memUsage = "uso: dh memory hash [--file MEMORY.md|FACTS.md] [pasta-do-projeto] | dh memory write --expect <sha256|absent> [--file MEMORY.md|FACTS.md] [--from <arquivo>] [pasta-do-projeto]"
 	if len(args) == 0 {
 		printError(stderr, memUsage)
 		return 1
@@ -189,7 +189,7 @@ func runMemory(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			printError(stderr, err.Error())
 			return 1
 		}
-		dir, ok := memoryDir(flags.Args(), stderr)
+		_, dir, ok := projectHarness(append([]string{"memory"}, args...), flags.Args(), stderr)
 		if !ok {
 			return 1
 		}
@@ -216,7 +216,7 @@ func runMemory(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			printError(stderr, err.Error())
 			return 1
 		}
-		dir, ok := memoryDir(flags.Args(), stderr)
+		_, dir, ok := projectHarness(append([]string{"memory"}, args...), flags.Args(), stderr)
 		if !ok {
 			return 1
 		}
@@ -248,18 +248,18 @@ func runMemory(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 }
 
-// runFacts is `dh facts check [pasta]` (PRD-035 R27): it resolves the harness dir like `dh harness-path`, checks <harness dir>/FACTS.md against R3 to R6 and that
+// runFacts is `dh facts check [pasta-do-projeto]` (PRD-035 R27): it resolves the harness dir like `dh harness-path`, checks <harness dir>/FACTS.md against R3 to R6 and that
 // every evidence path is a file under the project folder, and writes nothing. Exit codes: 0 the file is fine or absent, 1 a violation, mode none or an I/O error.
 // The first stdout line is `ok <n> fatos <m> candidatos` or `absent` (a contract the kit documents). A second line, `sha <curto>`, gives the short sha of HEAD of the
 // project folder, or `sha ausente` when git or a commit is missing; the Coordinator takes the sha for a fact or for a curator dispatch from it, and it is printed
 // when the file is fine, absent or has violations (stdout is then only that line), never in mode none or on a usage or I/O error.
 func runFacts(args []string, stdout, stderr io.Writer) int {
-	const factsUsage = "uso: dh facts check [pasta]"
+	const factsUsage = "uso: dh facts check [pasta-do-projeto]"
 	if len(args) == 0 || args[0] != "check" || len(args) > 2 {
 		printError(stderr, factsUsage)
 		return 1
 	}
-	repo, dir, ok := projectHarness(args[1:], stderr)
+	repo, dir, ok := projectHarness(append([]string{"facts"}, args...), args[1:], stderr)
 	if !ok {
 		return 1
 	}
@@ -315,14 +315,9 @@ func isRepoFile(repo, rel string) bool {
 	return err == nil && r != ".." && !strings.HasPrefix(r, ".."+string(filepath.Separator))
 }
 
-// memoryDir resolves the harness dir of the optional project dir argument, like `dh harness-path`; mode none is an error.
-func memoryDir(pos []string, stderr io.Writer) (string, bool) {
-	_, dir, ok := projectHarness(pos, stderr)
-	return dir, ok
-}
-
 // projectHarness resolves the project folder (the optional argument, else the current one) and its harness dir; mode none is an error.
-func projectHarness(pos []string, stderr io.Writer) (repo, dir string, ok bool) {
+// cmd is the full invocation (subcommand words, flags and the folder last), used to show the right command when the folder is a harness dir.
+func projectHarness(cmd, pos []string, stderr io.Writer) (repo, dir string, ok bool) {
 	arg := "."
 	if len(pos) == 1 {
 		arg = pos[0]
@@ -348,16 +343,85 @@ func projectHarness(pos []string, stderr io.Writer) (repo, dir string, ok bool) 
 	}
 	r := harness.Resolve(repo, c)
 	if r.Mode == "none" || r.Dir == "" {
-		printError(stderr, "não há harness dir para "+repo+" (mode none): rode /dh:setup antes")
+		printError(stderr, noHarnessMessage(cmd, len(pos) == 1, repo, home, c))
 		return "", "", false
 	}
 	return repo, r.Dir, true
 }
 
+// noHarnessMessage explains mode none. When the folder is itself a harness dir (a `.harness` folder or <home>/projects/<name>), the usual cause is passing it
+// instead of the project folder, so it says that and, when the project is known, prints the command again (POSIX shell syntax) with the project folder.
+// The global folder itself (<home>, by default ~/.harness) is not a project's harness dir: suggesting its parent would write records next to config.yaml.
+func noHarnessMessage(cmd []string, hasFolder bool, folder, home string, c harness.Config) string {
+	if home != "" && evalOrSelf(folder) == evalOrSelf(home) {
+		return folder + " é a pasta global do dh (a do config.yaml e de projects/), não a pasta de um projeto: passe a pasta do projeto (dh projects lista os projetos registrados)"
+	}
+	project, isHarnessDir := harnessDirOwner(folder, home, c)
+	if !isHarnessDir {
+		return "não há harness dir para " + folder + " (mode none): rode /dh:setup antes"
+	}
+	msg := folder + " é um harness dir, não a pasta do projeto: o [pasta-do-projeto] é a pasta do repositório"
+	if project == "" {
+		return msg + "; passe a pasta do projeto ligada a ele (dh projects lista os projetos registrados)"
+	}
+	words := cmd
+	if hasFolder {
+		words = cmd[:len(cmd)-1]
+	}
+	words = append(append([]string{}, words...), project)
+	quoted := make([]string, 0, len(words))
+	for _, w := range words {
+		if strings.ContainsAny(w, "\n\r") {
+			// printError flattens line breaks, so a copied command would differ (another folder, another --from file): only name the folder, quoted
+			return msg + "; a pasta do projeto é " + strconv.Quote(project) + " (o comando tem quebra de linha, então não há comando para copiar)"
+		}
+		quoted = append(quoted, shellQuote(w))
+	}
+	return msg + "; rode (sintaxe de shell POSIX): dh " + strings.Join(quoted, " ")
+}
+
+// harnessDirOwner says whether folder is a harness dir and, when it can tell, the project folder that owns it: the parent of a `.harness` folder, or the folder
+// registered under <name> for <home>/projects/<name> ("" when no project is registered with that name).
+func harnessDirOwner(folder, home string, c harness.Config) (project string, ok bool) {
+	folder = evalOrSelf(folder)
+	if filepath.Base(folder) == ".harness" {
+		return filepath.Dir(folder), true
+	}
+	if home == "" || filepath.Dir(folder) != filepath.Join(evalOrSelf(home), "projects") {
+		return "", false
+	}
+	name := filepath.Base(folder)
+	registered := make([]string, 0, 1)
+	for repo, n := range c.Projects {
+		if n == name {
+			registered = append(registered, repo)
+		}
+	}
+	if len(registered) != 1 {
+		return "", true // shortcut: with two projects on one name there is no single right command, so the message points to dh projects
+	}
+	return registered[0], true
+}
+
+func evalOrSelf(p string) string {
+	if r, err := filepath.EvalSymlinks(p); err == nil {
+		return r
+	}
+	return p
+}
+
+// shellQuote quotes a word for a POSIX shell only when it needs it.
+func shellQuote(w string) string {
+	if w != "" && !strings.ContainsAny(w, " \t\n'\"$`\\*?[]#~&;|<>(){}!") {
+		return w
+	}
+	return "'" + strings.ReplaceAll(w, "'", `'\''`) + "'"
+}
+
 // usage lists the public subcommands first; the internal ones (kit maintenance, and `snapshot subagents`, which only
 // Claude Code calls) come after and stay out of the 1.0 contract (card 374, F2).
 func usage() string {
-	return "uso: dh <memory <hash|write>|facts check [pasta]|snapshot prune [--days N]|doctor [pasta-do-plugin-ou-raiz-do-kit]|harness-path [pasta] [--json]|link [nome] [--off] [pasta] [--json]|projects [--json]|config [--json]|config set <chave> <valor>|config unset <chave>>; internos: dh <validate [--source-only] [caminho]|build [--targets os/arch,...] [--no-binaries]|snapshot subagents>"
+	return "uso: dh <memory <hash|write>|facts check [pasta-do-projeto]|snapshot prune [--days N]|doctor [pasta-do-plugin-ou-raiz-do-kit]|harness-path [pasta] [--json]|link [nome] [--off] [pasta] [--json]|projects [--json]|config [--json]|config set <chave> <valor>|config unset <chave>>; internos: dh <validate [--source-only] [caminho]|build [--targets os/arch,...] [--no-binaries]|snapshot subagents>"
 }
 
 func pruneDays(args []string) (int, error) {

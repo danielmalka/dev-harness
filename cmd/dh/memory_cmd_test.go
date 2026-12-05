@@ -8,6 +8,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -180,5 +182,138 @@ func TestMemoryConcurrentProcesses(t *testing.T) {
 	}
 	if left, _ := filepath.Glob(filepath.Join(filepath.Dir(mem), ".MEMORY.md.tmp-*")); len(left) != 0 {
 		t.Fatalf("temp left: %v", left)
+	}
+}
+
+// Card 374, F6c: passing the harness dir instead of the project folder names the mistake and prints the command with the project folder.
+func TestMemoryAndFactsOnAHarnessDirShowTheProjectCommand(t *testing.T) {
+	repo, _ := memRepo(t, "v1")
+	hd := filepath.Join(repo, ".harness")
+	for _, args := range [][]string{
+		{"memory", "write", "--expect", "absent", hd},
+		{"memory", "hash", "--file", "FACTS.md", hd},
+		{"facts", "check", hd},
+	} {
+		code, _, e := dh(t, args...)
+		want := "rode (sintaxe de shell POSIX): dh " + strings.Join(append(append([]string{}, args[:len(args)-1]...), repo), " ")
+		if code != 1 || !strings.Contains(e, hd+" é um harness dir, não a pasta do projeto") || !strings.Contains(e, want) || strings.Contains(e, "/dh:setup") {
+			t.Errorf("%v: %d %q (want %q)", args, code, e, want)
+		}
+	}
+
+	// global mode: <home>/projects/<name> points back to the folder registered under that name
+	home, project := env(t)
+	if code, _, e := dh(t, "link", project); code != 0 {
+		t.Fatalf("link: %d %q", code, e)
+	}
+	global := filepath.Join(home, "projects", "repo")
+	code, _, e := dh(t, "memory", "write", "--expect", "absent", global)
+	if want := "rode (sintaxe de shell POSIX): dh memory write --expect absent " + project; code != 1 || !strings.Contains(e, "é um harness dir") || !strings.Contains(e, want) {
+		t.Errorf("global: %d %q (want %q)", code, e, want)
+	}
+
+	// a projects/<name> folder with no registered project: no command to guess, point to dh projects
+	orphan := filepath.Join(home, "projects", "orphan")
+	if err := os.MkdirAll(orphan, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, e := dh(t, "facts", "check", orphan); code != 1 || !strings.Contains(e, "é um harness dir") || !strings.Contains(e, "dh projects") {
+		t.Errorf("orphan: %d %q", code, e)
+	}
+
+	// a plain folder keeps the setup hint, and the usage names the project folder
+	_, plain := env(t)
+	if code, _, e := dh(t, "memory", "hash", plain); code != 1 || !strings.Contains(e, "(mode none): rode /dh:setup antes") || strings.Contains(e, "harness dir, não") {
+		t.Errorf("plain: %d %q", code, e)
+	}
+	for _, args := range [][]string{{"memory"}, {"facts"}} {
+		if _, _, e := dh(t, args...); !strings.Contains(e, "[pasta-do-projeto]") {
+			t.Errorf("%v usage: %q", args, e)
+		}
+	}
+}
+
+// Review of F6c: the global folder (by default ~/.harness) is not a project's harness dir; suggesting its parent would put MEMORY.md next to config.yaml.
+func TestGlobalFolderIsNotTakenForAProjectHarnessDir(t *testing.T) {
+	home := filepath.Join(t.TempDir(), ".harness") // the default name of the global folder
+	t.Setenv("DH_HOME", home)
+	if err := os.MkdirAll(home, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"memory", "write", "--expect", "absent", home},
+		{"memory", "hash", home},
+		{"facts", "check", home},
+	} {
+		code, _, e := dhStdin(t, "conteúdo", args...)
+		if code != 1 || !strings.Contains(e, home+" é a pasta global do dh") || !strings.Contains(e, "dh projects") || strings.Contains(e, "rode") {
+			t.Errorf("%v: %d %q", args, code, e)
+		}
+	}
+	for _, p := range []string{filepath.Join(home, "MEMORY.md"), filepath.Join(filepath.Dir(home), ".harness", "MEMORY.md"), filepath.Join(filepath.Dir(home), "MEMORY.md")} {
+		if _, err := os.Stat(p); err == nil {
+			t.Errorf("%s foi criado", p)
+		}
+	}
+}
+
+// Review of F6c: two projects registered under one name have no single right command, so the message points to dh projects.
+func TestHarnessDirOfADuplicatedNamePointsToProjects(t *testing.T) {
+	home, repo := env(t)
+	other := filepath.Join(t.TempDir(), "repo")
+	if err := os.MkdirAll(filepath.Join(home, "projects", "repo"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(other, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cfg := "projects:\n  \"" + repo + "\": repo\n  \"" + other + "\": repo\n"
+	if err := os.WriteFile(filepath.Join(home, "config.yaml"), []byte(cfg), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, _, e := dh(t, "memory", "write", "--expect", "absent", filepath.Join(home, "projects", "repo"))
+	if code != 1 || !strings.Contains(e, "é um harness dir") || !strings.Contains(e, "dh projects") || strings.Contains(e, "rode") {
+		t.Errorf("%d %q", code, e)
+	}
+}
+
+// Review of F6c: printError turns line breaks into spaces, so a project folder with one gets no command to copy, only its quoted name.
+func TestHarnessDirOfAProjectWithALineBreakSuggestsNoCommand(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows does not allow a line break in a folder name")
+	}
+	_, base := env(t)
+	project := filepath.Join(base, "a\nb")
+	hd := filepath.Join(project, ".harness")
+	if err := os.MkdirAll(hd, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	code, _, e := dh(t, "facts", "check", hd)
+	if code != 1 || !strings.Contains(e, "a pasta do projeto é "+strconv.Quote(project)) || strings.Contains(e, "rode") {
+		t.Errorf("%d %q", code, e)
+	}
+}
+
+// Review of F6c: a line break in any other word of the suggested command (here the --from file) also means no command to copy.
+func TestHarnessDirWithALineBreakInFromSuggestsNoCommand(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows does not allow a line break in a file name")
+	}
+	repo, _ := memRepo(t, "v1")
+	from := filepath.Join(t.TempDir(), "novo\nconteúdo.md")
+	if err := os.WriteFile(from, []byte("v2"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, _, e := dh(t, "memory", "write", "--expect", "absent", "--from", from, filepath.Join(repo, ".harness"))
+	if code != 1 || !strings.Contains(e, "a pasta do projeto é "+strconv.Quote(repo)) || strings.Contains(e, "rode") {
+		t.Errorf("%d %q", code, e)
+	}
+}
+
+func TestShellQuote(t *testing.T) {
+	for in, want := range map[string]string{"/a/b": "/a/b", "/a b": "'/a b'", "it's": `'it'\''s'`, "": "''", "--expect": "--expect"} {
+		if got := shellQuote(in); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
 	}
 }

@@ -119,3 +119,27 @@ func TestPluginFilesReportTheSessionModAndTheSubagentStatusLine(t *testing.T) {
 		})
 	}
 }
+
+// Card 374, F6c: the missing-claude limit is printed only when the claude binary is not on PATH.
+func TestMissingClaudeLimitOnlyWhenClaudeIsMissing(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake claude is a POSIX shell script")
+	}
+	t.Setenv("DH_HOME", t.TempDir())
+	const limit = "A falta do binário claude impede carregar o plugin"
+	bin := t.TempDir()
+	t.Setenv("PATH", bin)
+	var b bytes.Buffer
+	Run(t.TempDir(), &b)
+	if !strings.Contains(b.String(), "| runtime | claude | claude --version | ausente |") || !strings.Contains(b.String(), limit) {
+		t.Errorf("sem claude, falta a linha ou o limite:\n%s", b.String())
+	}
+	if err := os.WriteFile(filepath.Join(bin, "claude"), []byte("#!/bin/sh\necho '2.1.337 (Claude Code)'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	b.Reset()
+	Run(t.TempDir(), &b)
+	if !strings.Contains(b.String(), "| runtime | claude | claude --version | presente |") || strings.Contains(b.String(), limit) {
+		t.Errorf("com claude, o limite não pode sair:\n%s", b.String())
+	}
+}
