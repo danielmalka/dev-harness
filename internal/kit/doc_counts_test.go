@@ -40,7 +40,7 @@ func TestCheckDocumentedCounts(t *testing.T) {
 		},
 		{
 			name:    "stale expected-state enumeration, pt-br",
-			path:    "docs/tutoriais/00-primeira-maquina.html",
+			path:    "docs/tutoriais/guia.html",
 			content: "<p>Esperado: 18 agentes, 17 comandos, 19 skills, 3 perfis</p>",
 			want: []string{
 				"a contagem documentada de agents é 18, a real é 19",

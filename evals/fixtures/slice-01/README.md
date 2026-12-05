@@ -16,7 +16,7 @@ A árvore inicial é intencionalmente incompleta: `greet("  ")` e `greet("")` de
 
 ## Conclusão
 
-1. Carregue o kit contra este diretório (`docs/inicio-rapido.html`).
+1. Carregue o kit contra este diretório (`docs/tutorial.html`, seção Instalação).
 2. `/dh:setup` e depois `/dh:plan` usando `BRIEF.md`.
 3. `/dh:build` da fatia única, depois `/dh:verify` e `/dh:review`.
 4. `python3 -m unittest test_greet.py` bate com `expected/unittest.txt`.

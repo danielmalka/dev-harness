@@ -2,7 +2,7 @@
 
 Mapeia as fontes canônicas do kit para o layout de plugin do Claude Code. O mapeamento é uma cópia mais um manifesto gerado. Ele não reescreve corpos de prompt.
 
-Caminho de carga documentado para a v1:
+O caminho principal de instalação é o marketplace (`.claude-plugin/marketplace.json`; passos no `README.md` da raiz). Para desenvolvimento, carregue a partir de um clone:
 
 ```bash
 claude --plugin-dir "/absolute/path/to/clone/dist/claude-code/dev-harness" --agent coordinator
@@ -23,7 +23,7 @@ Não apresente `.agents/`, `.commands/` ou `.skills/` como diretórios que o Cla
 | `profiles/` | `profiles/` | Não é descoberto automaticamente. Referenciado pela `project-onboarding`. |
 | `cmd/dh`, `internal/` (Go) | `bin/<os>_<arch>/dh` mais o invólucro `bin/dh` | Diagnóstico mecânico, validação, build e instantâneos de sessão. `/dh:doctor` roda `bin/dh doctor` a partir do diretório do plugin. Sem o binário da plataforma, `bin/dh` (e `bin\dh.cmd`) avisa em pt-BR e sai com código 1. |
 | `adapters/claude-code/plugin/settings.json` | `settings.json` | `subagentStatusLine` chamando `bin/dh snapshot subagents` (subcomando interno). |
-| `adapters/claude-code/plugin/hooks/hooks.json` | `hooks/hooks.json` | Declara só o mod `./panel.ts`, sem hooks de comando. O mod grava o instantâneo da sessão a partir dos eventos do engine (eventos de sessão, prompt, ferramenta, agente e turno); o subcomando `dh snapshot event` saiu na 0.64.0. Em contas Team, o engine contorna os hooks `classic.*` do plugin, por isso o mod não os usa. |
+| `adapters/claude-code/plugin/hooks/hooks.json` | `hooks/hooks.json` | Declara só o mod `./panel.ts`, sem hooks de comando. O mod grava o instantâneo da sessão a partir dos eventos do engine (eventos de sessão, prompt, ferramenta, agente e turno) e roda as travas (memória, commit, `gh` e `git push`, despacho), chamando o `git` e o `dh` (`panel.ts:1-9`); não usa rede. O nome `panel.ts` vem do painel removido na 0.56.0; o subcomando `dh snapshot event` saiu na 0.64.0. Em contas Team, o engine contorna os hooks `classic.*` do plugin, por isso o mod não os usa. |
 | gerado | `.claude-plugin/plugin.json` | Identidade do plugin. `name` é `dh`, `license` é `MIT`. |
 | gerado | `harness-manifest.json` | Inventário derivado das fontes na hora do build. |
 | gerado | `GENERATED.txt` | Marcador de que esta árvore não é uma fonte. |
@@ -47,7 +47,7 @@ Build: a partir da raiz do kit, `go run ./cmd/dh build` (Go 1.22+ com a toolchai
 
 ## O que este adapter não faz
 
-- Fixar uma versão mínima do Claude Code. Esse valor continua `unverified` até a Fase 4.
-- Instalar o plugin globalmente ou por um marketplace.
+- Fixar uma versão mínima do Claude Code. O `harness-manifest.json` ainda traz `unverified`, até a versão ser medida numa instalação do zero.
+- Instalar o plugin sozinho: quem instala é o `/plugin install` do Claude Code, pelo marketplace ou pelo `--plugin-dir`.
 - Traduzir prompts para outro produto.
 - Impor travas de sistema de arquivos nos arquivos de `.harness/`.

@@ -1,4 +1,4 @@
 {
-  "description": "Instantâneos de sessão do Dev Harness, gravados pelo mod; só arquivos locais, sem rede",
+  "description": "Instantâneos de sessão e travas (memória, commit, gh/push, despacho) do Dev Harness; chama git e dh; sem rede",
   "modules": ["./panel.ts"]
 }
