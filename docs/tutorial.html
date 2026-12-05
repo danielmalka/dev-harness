@@ -579,13 +579,14 @@ pre.mermaid svg { max-width: 100%; height: auto; }
       <div class="sum-links">
           <a href="#instalacao"><b>01</b>Instalação</a>
           <a href="#pdocs"><b>02</b>Documentação do projeto</a>
-          <a href="#primeira-sessao"><b>03</b>Primeira sessão</a>
-          <a href="#harness"><b>04</b>O que vive em .harness/</a>
-          <a href="#modo-global"><b>04b</b>Modo global</a>
-          <a href="#fluxos"><b>05</b>Fluxos</a>
-          <a href="#configuracao"><b>06</b>Configuração</a>
-          <a href="#avancado"><b>07</b>Avançado</a>
-          <a href="#referencia"><b>08</b>Referência dos comandos</a>
+          <a href="#extensao-vscode"><b>03</b>Extensão VS Code</a>
+          <a href="#primeira-sessao"><b>04</b>Primeira sessão</a>
+          <a href="#harness"><b>05</b>O que vive em .harness/</a>
+          <a href="#modo-global"><b>05b</b>Modo global</a>
+          <a href="#fluxos"><b>06</b>Fluxos</a>
+          <a href="#configuracao"><b>07</b>Configuração</a>
+          <a href="#avancado"><b>08</b>Avançado</a>
+          <a href="#referencia"><b>09</b>Referência dos comandos</a>
       </div>
       <p class="tema-wrap"><button id="tema" type="button" aria-pressed="false">Tema: escuro</button></p>
     </nav>
@@ -620,14 +621,14 @@ pre.mermaid svg { max-width: 100%; height: auto; }
       <p>O pacote inclui o mod <code>hooks/panel.ts</code> (listado em <code>hooks/hooks.json</code>) e o <code>settings.json</code>. O mod grava snapshots por sessão em <code>~/.harness/sessions/&lt;session_id&gt;.json</code> (a pasta global, ver <a href="#modo-global">Modo global</a>) a partir de eventos do motor, não de hooks de comando; são só arquivos locais, e nada os apaga sozinho: <code>dh snapshot prune</code> remove os com mais de 7 dias (padrão).</p>
 
       <h2 id="pdocs"><span class="n">02</span>Documentação do projeto</h2>
-      <p>O dashboard local saiu na 0.56.0 (ADR-016): o estado dos projetos fica nos arquivos do harness dir, e <code>dh projects</code> lista os projetos registrados.</p>
+      <p>O estado dos projetos fica nos arquivos do harness dir, e <code>dh projects</code> lista os projetos registrados.</p>
       <ol class="steps">
         <li><strong>Documentação do projeto (pdocs).</strong> Peça <code>/dh:document pdocs</code> e o <code>docs-guide</code> cria <code>~/.harness/projects/&lt;nome&gt;/pdocs/index.html</code> (a pasta vem de <code>dh harness-path --json</code>, campo <code>pdocs</code>; é sempre global, nos modos <code>repo</code> e <code>global</code>, nunca dentro do repositório). É o tipo <code>projeto</code>: sete seções e um diagrama macro Mermaid. Abra o <code>index.html</code> direto no navegador. Ao fim de cada lote, se os pdocs existem, o <code>docs-guide</code> os atualiza. Regra de CDN dos documentos HTML: duas exceções de CDN, Mermaid (origem e versão exata fixadas no <code>stamp.sh</code>) e Google Fonts; tudo o mais inline.</li>
         <li><strong>Linha <code>Concluído em</code>.</strong> Cada ticket tem a linha <code>Concluído em | AAAA-MM-DD</code>, preenchida ao marcá-lo concluído. Um PRD com <code>entregue em</code> no status conta como entregue, e o <code>dh validate</code> barra a deriva entre os tickets e o PRD.</li>
       </ol>
 
       <h2 id="extensao-vscode"><span class="n">03</span>Extensão VS Code</h2>
-      <p>A extensão <code>dev-harness-vscode</code> mostrava o dashboard local numa view e o estado das sessões na barra de status. Sem o dashboard (0.56.0, ADR-016), as duas não têm o que mostrar, e o kit não mantém mais a extensão.</p>
+      <p>O kit não mantém mais a extensão <code>dev-harness-vscode</code> (0.56.0, ADR-016); o estado fica nos arquivos do harness dir.</p>
 
       <h2 id="primeira-sessao"><span class="n">04</span>Primeira sessão</h2>
       <p>Abra o Claude Code no projeto, com o Coordenador como agente principal (<code>--agent coordinator</code> quando carrega do clone), e rode:</p>
@@ -651,7 +652,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
           <tr><td><code>prd/</code>, <code>adr/</code></td><td>PRDs e decisões de arquitetura do projeto, a partir dos templates do kit.</td></tr>
         </tbody>
       </table></div>
-      <div class="callout">Só o Coordenador escreve <code>MEMORY.md</code>, <code>EPOCHAL.md</code> e <code>RISKS.md</code>. Os outros agentes devolvem propostas. O plugin Claude Code força essa regra em tempo de execução: um subagente que tenta escrever naqueles arquivos é bloqueado. No Claude Code o mesmo mod também nega, em subagentes <code>dh:*</code> que não são o <code>dh:release-manager</code>, todo comando que cita <code>gh</code>, e todo <code>git</code> com palavra de escrita (<code>push</code>, <code>send-pack</code>, <code>subtree</code>, <code>p4</code>, <code>svn</code>, <code>dcommit</code>, <code>alias</code>), salvo uma leitura <code>gh</code> simples e um <code>grep</code> sem metacaractere de shell; é análise de texto, em melhor esforço, e na dúvida nega (para buscar texto, use a ferramenta Grep). Fora do Claude Code vale só a proibição em prosa. O disco é a verdade: se você apagou registros, o Coordenador não os recria de memória da conversa. O Coordenador orquestra e julga: leituras, comandos, checagens e chamadas de revisão por CLI externa vão a subagentes, e ele edita direto só um arquivo existente, até 5 linhas. O mod avisa (sem negar) quando a sessão principal passa desse limite fora da pasta do harness.</div>
+      <div class="callout">Só o Coordenador escreve <code>MEMORY.md</code>, <code>EPOCHAL.md</code> e <code>RISKS.md</code>. Os outros agentes devolvem propostas. O plugin Claude Code força essa regra em tempo de execução: um subagente que tenta escrever naqueles arquivos é bloqueado. No Claude Code o mesmo mod também nega, em subagentes <code>dh:*</code> que não são o <code>dh:release-manager</code>, todo comando que cita <code>gh</code>, e todo <code>git</code> com palavra de escrita (<code>push</code>, <code>send-pack</code>, <code>subtree</code>, <code>p4</code>, <code>svn</code>, <code>dcommit</code>, <code>alias</code>), salvo uma leitura <code>gh</code> (inclusive com <code>--jq</code>/<code>-q</code> entre aspas, <code>--json</code> ou <code>-H 'Accept: ...'</code>; encadeamento, métodos de escrita, outros cabeçalhos e <code>graphql</code> seguem negados) e um <code>grep</code> sem metacaractere de shell; é análise de texto, em melhor esforço, e na dúvida nega (para buscar texto, use a ferramenta Grep). Fora do Claude Code vale só a proibição em prosa. O disco é a verdade: se você apagou registros, o Coordenador não os recria de memória da conversa. O Coordenador orquestra e julga: ele lê sozinho um arquivo de caminho conhecido e roda comando somente leitura e rápido (<code>git status</code>, <code>wc</code>, <code>dh validate</code>, <code>dh harness-path</code>); a exploração de área desconhecida, o build e a suíte de testes (a prova do <code>verified</code>), a revisão e as chamadas por CLI externa vão a subagentes, e ele edita direto só um arquivo existente, até 5 linhas. Push, PR, merge e tag da entrega comum são dele, na sessão principal. O mod avisa (sem negar) quando a sessão principal passa desse limite fora da pasta do harness.</div>
 
       <div class="callout"><strong>Arquivo de fatos.</strong> Quando o código contradiz um fato, quem leu devolve <code>Fato contradito: F-&lt;n&gt;, &lt;caminho:linha&gt;</code>; o Coordenador registra a linha em <code>## Mudanças</code> e o curador decide na rodada seguinte (o fato continua no arquivo até lá). O revisor não abre achado só porque o código desvia de um fato. O curador roda em <code>sonnet</code> ou mais forte e não tem shell: o mod do Claude Code nega o <code>Bash</code> a ele. No <code>/dh:setup</code>, o kit pergunta se acrescenta uma linha <code>Fatos do sistema:</code> ao arquivo de instruções do projeto.</div>
 
@@ -690,7 +691,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
       <h2 id="fluxos"><span class="n">06</span>Fluxos</h2>
       <p>O kit tem 13 agentes e 20 comandos. Você fala com o Coordenador; ele despacha os especialistas e guarda a autorização: nada é instalado, commitado, publicado ou implantado sem você autorizar.</p>
       <h3>Tarefa pequena</h3>
-      <p>Uma mudança de até ~3 arquivos e ~80 linhas, sem contrato público, migração, segurança, dados, concorrência nem comportamento crítico em tempo de execução, e fora dos caminhos críticos do guia de revisão, pula descoberta, plano, validação de documento e <code>docs-guide</code>: vai direto a um <code>builder</code> (que atualiza <code>CHANGELOG.md</code> e docs na mesma fatia), um <code>qa-verifier</code> e um revisor. Na dúvida, vale o fluxo abaixo.</p>
+      <p>Uma mudança de até ~3 arquivos e ~80 linhas, sem contrato público, migração, segurança, dados, concorrência nem comportamento crítico em tempo de execução, e fora dos caminhos críticos do guia de revisão, pula descoberta, plano, validação de documento e <code>docs-guide</code>: vai direto a um <code>builder</code> (que atualiza <code>CHANGELOG.md</code> e docs na mesma fatia), um <code>qa-verifier</code> e um revisor. Se o diff real do <code>builder</code> passar desse critério, o Coordenador reclassifica para o fluxo abaixo antes do QA. Na dúvida, vale o fluxo abaixo.</p>
       <h3>Feature, do pedido à release</h3>
       <ol class="steps">
         <li><strong><code>/dh:discover</code> &lt;ideia&gt;.</strong> O <code>product-discovery</code> pergunta uma coisa bloqueante por vez e escreve o PRD em pt-BR (Problema, Solução, Regras, Docs), com regras curtas de escrita. Um <code>document-validator</code> revisa até 2 rodadas, e toda revisão abre com um bloco <code>## Compreensão</code> (duas paráfrases, o que o documento propõe e como o sistema atual funciona segundo o documento, escritas antes dos achados); você recebe o PRD depois de <code>approved</code> ou do teto.</li>

@@ -43,7 +43,7 @@ Build: a partir da raiz do kit, `go run ./cmd/dh build` (Go 1.22+ com a toolchai
 | `author` | Registrado, não é uma chave de runtime | n/a | Registrado |
 | `metadata.provenance` | n/a | n/a | `authorial` ou `adapted` |
 
-"Somente leitura" em linguagem natural não é um sandbox. Papéis somente leitura omitem ferramentas de escrita no frontmatter. O shell ainda pode escrever; esses papéis não recebem Bash.
+"Somente leitura" em linguagem natural não é um sandbox. Papéis somente leitura omitem ferramentas de escrita no frontmatter. O shell ainda pode escrever; esses papéis não recebem Bash. `reviewer`, `repo-scout` e `document-validator` têm o Monitor, só para esperar uma condição.
 
 ## O que este adapter não faz
 
