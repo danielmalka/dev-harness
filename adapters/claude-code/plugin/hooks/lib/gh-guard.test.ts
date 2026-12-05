@@ -286,12 +286,13 @@ test('card 371 A1: the study commands, subagent and main session', () => {
 
 // Card 371 (LOW accepted in card 368, resolved in 0.63.0): `-c` / `--clone` of `gh repo fork` is read once per
 // segment. A huge segment of repeated forks without the flag was quadratic (2000 repeats took 2.3 s, 10000 took 76 s).
+// n = 1000 so the quadratic form takes ~9 s at 4n = 4000: still over the 1.5 s floor on a machine several times faster.
 test('cloneAsk: a repeated gh repo fork runs in linear time and still asks with --clone', () => {
   const forks = 'gh repo fork o/r '.repeat(2000)
   expect(cloneAsk(forks)).toBe(undefined)
   expect(cloneAsk(forks + '--clone')).toBe('o/r')
   expect(cloneAsk('gh repo fork o/r -c ' + forks)).toBe('o/r')
-  expect(scalesLinearly(n => cloneAsk('gh repo fork o/r '.repeat(n)), 500)).toBe(true)
+  expect(scalesLinearly(n => cloneAsk('gh repo fork o/r '.repeat(n)), 1000)).toBe(true)
 })
 
 // Card 371 (LOW accepted in card 368, resolved in 0.63.0): an endpoint built at run time, or a release archive,
