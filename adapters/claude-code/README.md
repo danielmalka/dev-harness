@@ -25,7 +25,7 @@ Não apresente `.agents/`, `.commands/` ou `.skills/` como diretórios que o Cla
 | `adapters/claude-code/plugin/settings.json` | `settings.json` | `subagentStatusLine` chamando `bin/dh snapshot subagents` (subcomando interno). |
 | `adapters/claude-code/plugin/hooks/hooks.json` | `hooks/hooks.json` | Declara só o mod `./panel.ts`, sem hooks de comando. O mod grava o instantâneo da sessão a partir dos eventos do engine (eventos de sessão, prompt, ferramenta, agente e turno) e roda as travas (memória, commit, `gh` e `git push`, despacho), chamando o `git` e o `dh` (`panel.ts:1-9`); não usa rede. O nome `panel.ts` vem do painel removido na 0.56.0; o subcomando `dh snapshot event` saiu na 0.64.0. Em contas Team, o engine contorna os hooks `classic.*` do plugin, por isso o mod não os usa. |
 | gerado | `.claude-plugin/plugin.json` | Identidade do plugin. `name` é `dh`, `license` é `MIT`. |
-| gerado | `harness-manifest.json` | Inventário derivado das fontes na hora do build, mais a versão mínima do Claude Code (`runtime.minimum_version`, 2.1.299, medida numa instalação do zero). |
+| gerado | `harness-manifest.json` | Inventário derivado das fontes na hora do build, mais a versão mínima do Claude Code (`runtime.minimum_version`, 2.1.299, medida só nos passos sem login (instalação pelo marketplace, `dh doctor` e `claude plugin test`); uma sessão com login na 2.1.299 não foi medida). |
 | gerado | `GENERATED.txt` | Marcador de que esta árvore não é uma fonte. |
 
 Build: a partir da raiz do kit, `go run ./cmd/dh build` (Go 1.22+ com a toolchain fixada em `go.mod`; compila para cinco alvos). Ele valida as fontes, monta um pacote completo e então substitui `dist/claude-code/dev-harness`. Edite as fontes e refaça o build. Nunca altere arquivos em `dist/`.

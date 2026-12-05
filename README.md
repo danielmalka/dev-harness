@@ -8,7 +8,7 @@ Crédito: parte do fluxo de revisão e o relatório de deriva se inspiram nas id
 
 ## Requisitos
 
-Claude Code 2.1.299 ou mais novo (a versão mínima medida numa instalação do zero; `minimum_version` no `harness-manifest.json`), autenticado, com acesso a um modelo; Git; `bash` e `python3`, que o carimbo dos documentos HTML (`stamp.sh` da skill `doc-template-html`) usa no `/dh:document` e na página de aprovação do `/dh:plan`.
+Claude Code 2.1.299 ou mais novo (a versão mínima, medida só nos passos sem login (instalação pelo marketplace, `dh doctor` e `claude plugin test`); uma sessão com login na 2.1.299 não foi medida; `minimum_version` no `harness-manifest.json`), autenticado, com acesso a um modelo; Git; `bash` e `python3`, que o carimbo dos documentos HTML (`stamp.sh` da skill `doc-template-html`) usa no `/dh:document` e na página de aprovação do `/dh:plan`.
 
 ## Instalar
 

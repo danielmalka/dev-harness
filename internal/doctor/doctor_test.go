@@ -67,7 +67,8 @@ func TestPluginFilesReportTheSessionModAndTheSubagentStatusLine(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	pkg := func(hooks string, withMod bool) string {
+	const goodSettings = `{"subagentStatusLine":{"type":"command","command":"\"${CLAUDE_PLUGIN_ROOT}/bin/dh\" snapshot subagents"}}`
+	pkg := func(hooks string, withMod bool, settings string) string {
 		root := t.TempDir()
 		write(root, "agents/coordinator.md", "x")
 		write(root, ".claude-plugin/plugin.json", "{}")
@@ -75,7 +76,7 @@ func TestPluginFilesReportTheSessionModAndTheSubagentStatusLine(t *testing.T) {
 		if withMod {
 			write(root, "hooks/panel.ts", "export const register = () => {}")
 		}
-		write(root, "settings.json", `{"subagentStatusLine":{"type":"command","command":"\"${CLAUDE_PLUGIN_ROOT}/bin/dh\" snapshot subagents"}}`)
+		write(root, "settings.json", settings)
 		return root
 	}
 	for _, tc := range []struct {
@@ -89,16 +90,31 @@ func TestPluginFilesReportTheSessionModAndTheSubagentStatusLine(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out bytes.Buffer
-			printRF07(&out, pkg(tc.hooks, tc.withMod))
+			printRF07(&out, pkg(tc.hooks, tc.withMod, goodSettings))
 			got := out.String()
 			if !strings.Contains(got, tc.want) {
 				t.Errorf("want %q in:\n%s", tc.want, got)
 			}
-			if !strings.Contains(got, "- settings: presente e liga a linha de status dos subagentes ao dh snapshot subagents") {
+			if !strings.Contains(got, "- settings: presente e a subagentStatusLine chama o dh snapshot subagents") {
 				t.Errorf("settings line missing in:\n%s", got)
 			}
 			if strings.Contains(got, "não cita dh snapshot") {
 				t.Errorf("stale hooks line in:\n%s", got)
+			}
+		})
+	}
+
+	// settings.json: only the subagentStatusLine key counts; a `dh snapshot` elsewhere, or another subcommand, does not.
+	for name, settings := range map[string]string{
+		"other key":        `{"statusLine":{"type":"command","command":"\"${CLAUDE_PLUGIN_ROOT}/bin/dh\" snapshot subagents"}}`,
+		"other subcommand": `{"subagentStatusLine":{"type":"command","command":"\"${CLAUDE_PLUGIN_ROOT}/bin/dh\" snapshot prune"}}`,
+		"not json":         `subagentStatusLine bin/dh snapshot subagents`,
+	} {
+		t.Run("settings "+name, func(t *testing.T) {
+			var out bytes.Buffer
+			printRF07(&out, pkg(`{"modules": ["./panel.ts"]}`, true, settings))
+			if want := "- settings: presente, mas a subagentStatusLine não chama o dh snapshot subagents"; !strings.Contains(out.String(), want) {
+				t.Errorf("want %q in:\n%s", want, out.String())
 			}
 		})
 	}

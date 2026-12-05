@@ -17,7 +17,8 @@ import (
 	"github.com/danielmalka/dev-harness/internal/snapshot"
 )
 
-var snapshotMention = regexp.MustCompile(`bin/dh(\.cmd)?\\?"? +snapshot`)
+// subagentsCommand is the plugin's own `dh snapshot subagents`, as settings.json writes it after JSON decoding.
+var subagentsCommand = regexp.MustCompile(`bin[/\\]dh(\.cmd)?"?\s+snapshot\s+subagents\b`)
 
 // Run prints the read-only diagnosis and returns the exit status (validator and harness).
 func Run(target string, out io.Writer) int {
@@ -159,17 +160,22 @@ func printHooksFile(out io.Writer, path string) {
 	}
 }
 
-// printSettingsFile checks that settings.json wires the subagent status line to `dh snapshot subagents`.
+// printSettingsFile checks that the subagentStatusLine key of settings.json runs `dh snapshot subagents`.
 func printSettingsFile(out io.Writer, path string) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		fmt.Fprintf(out, "- settings: ausente (%s)\n", path)
 		return
 	}
-	if snapshotMention.Match(data) {
-		fmt.Fprintf(out, "- settings: presente e liga a linha de status dos subagentes ao dh snapshot subagents (%s)\n", path)
+	var settings struct {
+		SubagentStatusLine struct {
+			Command string `json:"command"`
+		} `json:"subagentStatusLine"`
+	}
+	if json.Unmarshal(data, &settings) == nil && subagentsCommand.MatchString(settings.SubagentStatusLine.Command) {
+		fmt.Fprintf(out, "- settings: presente e a subagentStatusLine chama o dh snapshot subagents (%s)\n", path)
 	} else {
-		fmt.Fprintf(out, "- settings: presente, mas não chama o dh snapshot subagents (%s)\n", path)
+		fmt.Fprintf(out, "- settings: presente, mas a subagentStatusLine não chama o dh snapshot subagents (%s)\n", path)
 	}
 }
 

@@ -46,7 +46,7 @@ Público congela o nome, as flags do uso, os códigos de saída, os tokens e os 
 - `dh memory` — público. Uso: `memory <hash|write>`. Fato: `cmd/dh/main.go:167-249`.
 - `dh facts check` — público. Uso: `facts check [pasta]`. Fato: `cmd/dh/main.go:251-296`.
 - `dh snapshot prune` — público. Uso: `snapshot prune [--days N]`. Fato: `cmd/dh/main.go:72-84,363-375`.
-- `dh doctor` — público. Uso: `doctor [pasta-do-plugin-ou-raiz-do-kit]`. Fato: `cmd/dh/main.go:32-41`, `internal/doctor/doctor.go:21-79`.
+- `dh doctor` — público. Uso: `doctor [pasta-do-plugin-ou-raiz-do-kit]`. Fato: `cmd/dh/main.go:32-41`, `internal/doctor/doctor.go:24-82`.
 - `dh harness-path` — público. Uso: `harness-path [pasta] [--json]`. Fato: `cmd/dh/main.go:416-470`.
 - `dh link` — público. Uso: `link [nome] [--off] [pasta] [--json]`. Fato: `cmd/dh/main.go:480-519`.
 - `dh projects` — público. Uso: `projects [--json]`. Fato: `cmd/dh/main.go:521-551`.
@@ -73,7 +73,7 @@ Saídas por subcomando:
 | `dh memory write --expect <sha256 ou absent> [--file MEMORY.md ou FACTS.md] [--from <arquivo>] [pasta]` | `written <sha256>`; o conteúdo novo vem do `--from` ou da entrada padrão | 0 gravou; 1 uso ou E/S; 3 o arquivo mudou desde a leitura, e nada foi gravado | `cmd/dh/main.go:169-170,203-244` |
 | `dh facts check [pasta]` | linha 1: `ok <n> fatos <m> candidatos` ou `absent`; linha 2: `sha <curto>` ou `sha ausente` (só quando a linha 1 sai ou há violação; nunca no modo none nem em erro de uso ou E/S) | 0 arquivo bom ou ausente; 1 violação, modo none ou erro | `cmd/dh/main.go:251-296` |
 | `dh snapshot prune [--days N]` | `removidos <n>`; padrão de 7 dias | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:72-84,363-375` |
-| `dh doctor [pasta]` | relatório em Markdown; a última linha é `status: aprovado` ou `status: reprovado (<motivo>)` | 0 aprovado; 1 reprovado | `internal/doctor/doctor.go:67-79` |
+| `dh doctor [pasta]` | relatório em Markdown; a última linha é `status: aprovado` ou `status: reprovado (<motivo>)` | 0 aprovado; 1 reprovado | `internal/doctor/doctor.go:70-82` |
 | `dh harness-path [pasta]` | `mode: <repo, global ou none>` e, fora do none, `dir: <caminho>` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:409-414,446-449` |
 | `dh harness-path [pasta] --json` | `{"mode","dir","pdocs","defaults":{"mode","reviewers","worktree"},"linked_worktree"}`; `defaults.reviewers` é o bloco YAML cru do `config.yaml` numa string; `defaults.worktree` é o valor efetivo (`on-request` quando ausente); `linked_worktree` é `null` ou `{"main","gitdir","commondir"}` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:450-470,472-478`, `internal/harness/resolve.go:10-13`, `internal/harness/worktree.go:13-17` |
 | `dh link [nome] [--off] [pasta]` | igual ao texto do `harness-path`; com `--json`, `{"mode","dir"}`; o aviso no stderr (saída 0) sai só quando o modo resolvido é `none` com a pasta ligada: `<home>/projects/<nome>/` tem `pdocs/` e nenhum de `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks/`, `prd/`, e `<pasta>/.harness/` não existe; a pasta do projeto vazia, inclusive a que o próprio `dh link` cria, conta como harness (PRD-017 R2): modo `global`, sem aviso | 0 ok; 1 uso, nome em conflito ou E/S | `cmd/dh/main.go:505-519` (aviso em `:515-517`), `internal/harness/pdocs.go:16-27` |
