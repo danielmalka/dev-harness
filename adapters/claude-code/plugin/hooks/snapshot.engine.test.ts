@@ -225,7 +225,8 @@ test('R10 without DH_HOME the snapshot goes to $HOME/.harness/sessions', async (
 })
 test('R10 USERPROFILE is the last fallback', async ($, on) => {
   // POSIX value on purpose (card 373): under WSL, Claude Code 2.1.337 refuses an fs.write path with a `C:` segment
-  // before the mock sees it. The Windows drive form is covered by resolvePath in panel.test.ts.
+  // before the mock sees it. The Windows drive form is covered outside the engine: homeFrom in runtime-guard.test.ts
+  // (R8 homeFrom), resolvePath and sessionsDir in panel.test.ts.
   const w = world(on, { env: { USERPROFILE: '/w/u' } })
   await start($)
   expect([...w.files.keys()]).toEqual([`/w/u/.harness/sessions/${SID}.json`])
