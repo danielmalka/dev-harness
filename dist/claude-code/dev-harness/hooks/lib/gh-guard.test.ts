@@ -86,6 +86,16 @@ const denied = [
   "gh pr list | grep 'x' | sh -c 'gh pr merge 1'", 'gh release create v1 | head', 'gh repo delete o/r | head',
   'gh pr create --fill', 'git push --force', 'git push origin --delete x', "gh api 'graphql'", "gh api 'repos/a' 'repos/b'",
   "gh api repos/a 'repos/b'", "gh api -X GET 'graphql' -f query=x", 'gh pr list | head "$(id)"', 'gh pr list | grep -e x | sh',
+  // review of 665a472 (Critical): a newline or CR after `cd` hid a first command; `git` + a write word outside quotes is never a read
+  'cd\ngit push --force origin main && gh pr view 1', 'cd\ngh pr merge 1 --squash && gh pr view 1', 'cd\r\ngit push && gh pr view 1',
+  'cd\r\ngh pr merge 1 && gh pr view 1', 'cd x\n&& gh pr view 1', 'cd x \n&& gh pr view 1', 'cd x &&\ngit push && gh pr view 1',
+  'gh pr view 1\ngit push', 'gh pr view 1\r\n', 'cd\f/x && gh pr view 1', 'cd\v/x && gh pr view 1',
+  'cd git push --force origin main && gh pr view 1', 'gh pr view 1 --jq .git | grep push',
+  // review of 665a472 (Minor): a filter reads stdin only, no option or argument that writes or reads a file
+  'gh pr list | sort -o out', 'gh pr list | sort -ro out', 'gh pr list | sort -oout', 'gh pr list | sort -T /tmp', 'gh pr list | uniq in out',
+  'gh pr list | uniq in', 'gh pr list | head file', 'gh pr list | tail -n 3 file', 'gh pr list | wc -l file', 'gh pr list | grep x file',
+  'gh pr list | grep -e x file', 'gh pr list | grep -f pats', 'gh pr list | grep -r x', 'gh pr list | jq . file', 'gh pr list | jq -f prog',
+  'gh pr list | cut -f1 file', 'gh pr list | head -n',
 ]
 const allowed = [
   'gh pr view 1 --json title', 'gh pr diff 1', 'gh api repos/o/r/pulls/1', 'gh api repos/o/r/pulls/1 --jq .title',
@@ -121,6 +131,8 @@ const allowed = [
   "gh api -X GET 'repos/o/r'", 'gh api -XGET repos/o/r', "gh api --method GET repos/o/r --jq '.name'", 'gh api --method=GET repos/o/r',
   "gh api -H 'Accept: a/b' 'repos/o/r/readme'", 'gh pr list | head -5', "gh pr list | head -n 5 | jq '.[]' | sort -r | uniq | cut -d, -f1 | wc -l",
   "gh pr view 85 --json title --jq '.title | ascii_downcase' | head", "gh pr view 1 | grep 'git push'", 'cd ~/x-y/z_1 && gh run list | tail -3',
+  'gh pr list | sort -k2 -t, -r', 'gh pr list | grep -e x -i', 'gh pr list | uniq -c', 'gh pr list | grep -v -n x', "gh pr list | jq -r '.[].title'",
+  'gh pr list | tail -n 3', 'gh pr list | cut -c1-10 | sort -u', "gh pr view 1 --jq '.git.push'",
 ]
 
 test('ghWriteVerb: denied commands return a verb', () => {
@@ -262,4 +274,33 @@ const outcome = (cmd: string, agentId: string | undefined) =>
 test('card 371 A1: the study commands, subagent and main session', () => {
   expect(study.length).toBe(26)
   for (const [cmd, sub, main] of study) expect([cmd, outcome(cmd, 'a'), outcome(cmd, undefined)]).toEqual([cmd, sub, main])
+})
+
+// Card 371 (LOW accepted in card 368, resolved in 0.63.0): `-c` / `--clone` of `gh repo fork` is read once per
+// segment. A huge segment of repeated forks without the flag was quadratic (2000 repeats took 2.3 s, 10000 took 76 s).
+test('cloneAsk: a repeated gh repo fork runs in linear time and still asks with --clone', () => {
+  const forks = 'gh repo fork o/r '.repeat(3000)
+  const t0 = performance.now()
+  expect(cloneAsk(forks)).toBe(undefined)
+  expect(cloneAsk(forks + '--clone')).toBe('o/r')
+  expect(cloneAsk('gh repo fork o/r -c ' + forks)).toBe('o/r')
+  expect(performance.now() - t0 < 1000).toBe(true)
+})
+
+// Card 371 (LOW accepted in card 368, resolved in 0.63.0): an endpoint built at run time, or a release archive,
+// asks in the main session too (kit subagents are already denied these forms).
+const runtime = 'repositório remoto (endpoint montado em tempo de execução)'
+test('cloneAsk: a gh api endpoint built at run time and a release archive ask', () => {
+  for (const cmd of ['T=tarball; gh api repos/o/r/$T', "gh api repos/o/r/tar$'ball'", 'gh api "$E"', 'gh api $(cat e)', 'gh api `cat e`',
+    "gh api --jq '. | .' \"$E\"", 'gh api repos/o/r/pulls; gh api $E']) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, runtime])
+  expect(cloneAsk("gh api \"repos/o/r/tar$('ball')\"", true)).toBe(runtime)
+  expect(cloneAsk('gh release download --archive=zip')).toBe('o repositório atual')
+  expect(cloneAsk('gh release download v1 --archive zip')).toBe('o repositório atual')
+  expect(cloneAsk('gh release download v1 -A tar.gz -R o/r')).toBe('o/r')
+  // controls: a literal endpoint, a `$` inside a jq value, an asset download and other reads do not ask
+  for (const cmd of ['gh api repos/o/r/pulls/1', "gh api repos/o/r --jq '.[] | $x'", 'gh api -H "Accept: x" repos/o/r',
+    'gh release download v1 -p "*.zip"', 'gh pr view 1', 'echo $HOME', "gh api repos/o/r/commits --jq '.[] | \"\\(.sha) $x\"'"])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+  for (const cmd of ['T=tarball; gh api repos/o/r/$T', 'gh api "$E"', 'gh api $(cat e)', 'gh release download --archive=zip'])
+    expect([cmd, !!ghDenied(cmd, 'a', 'dh:qa-verifier')]).toEqual([cmd, true])
 })
