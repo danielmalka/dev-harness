@@ -98,12 +98,14 @@
 | R35 | `AGENTS.md` canônico | I | — |
 | Nova | Consultar riscos e fatos nos gatilhos | I | `coordinator.md`; linha `Riscos do projeto:` do `/dh:setup` |
 | Nova | Classe das regras e lista viva | I | este ADR |
+| Nova | Contrato da 1.0 | M | `docs/contrato.md`; ADR-017; `internal/kit/contrato_test.go` |
 
 ## 7. Registro de mudanças
 
 | Data | Regra | De | Para | Motivo | Quem decidiu |
 |---|---|---|---|---|---|
 | 2026-12-03 | todas | — | estado inicial da §6 | classificação do cartão 313 | Daniel Malka |
+| 2026-12-05 | Contrato da 1.0 | — | M | a superfície da 1.0 congela (cartão 374, F3; ADR-017) | Daniel Malka |
 
 ## 8. Referências
 

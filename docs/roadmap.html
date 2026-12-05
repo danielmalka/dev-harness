@@ -594,7 +594,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-05</b></span>
-          <span class="chip">status <b>0.64.0 · vivo</b></span>
+          <span class="chip">status <b>0.65.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -631,6 +631,16 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>0.65.0 · Contrato escrito da 1.0 e ADR-017 (cartão 374, F3)</h3>
+        <p><strong>Status:</strong> concluído.</p>
+        <p><strong>Resumo:</strong> <code>docs/contrato.md</code> lista a superfície que congela na 1.0: os 20 comandos <code>/dh:*</code> (17 estáveis, 3 experimentais), os subcomandos
+          públicos e internos do <code>dh</code> com flags, saídas e códigos, as chaves dos três YAML com tipo, padrão e quem lê, e o layout, cada item com o fato de origem. O ADR-017 traz
+          a decisão, a política de versão e as alternativas recusadas. Um teste Go confere a lista contra <code>.commands/</code> e o <code>usage()</code> do <code>dh</code>.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.65.0; <code>docs/contrato.md</code>; ADR-017; ADR-015 (regra nova); <code>internal/kit/contrato_test.go</code>; <code>profiles/examples/project.yaml</code>.</p>
+        <p><strong>Testado?</strong> <code>go test ./...</code> (com <code>contrato_test.go</code> e mutações: um comando fora da lista e um subcomando fora da lista quebram o teste), <code>go vet</code>, <code>dh validate</code>, <code>claude plugin test</code> nas CLIs 2.1.337 e 2.1.332; prova de clone limpo dos binários.</p>
+      </div>
 
       <div class="card">
         <h3>0.64.0 · CLI limpa antes do contrato da 1.0 (cartão 374, F2)</h3>
@@ -2084,7 +2094,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.64.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 0.65.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

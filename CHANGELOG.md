@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.65.0 — 2026-12-05
+
+- **Contrato escrito da 1.0 e ADR-017 (cartão 374, F3)**. Decisões do dono de 2026-12-05 sobre a auditoria da v1.0.0. Muda a versão (e por isso o binário); o código do `dh` não muda.
+  - `docs/contrato.md`: a lista exata do que congela, cada item com o fato de origem (arquivo:linha). Os 20 comandos `/dh:*`, 17 estáveis e 3 experimentais (`/dh:plan-loop`, `/dh:dream`, `/dh:improve`), com as formas de argumento congeladas (`/dh:review pr <n>`, `/dh:review feature PRD-<n>`, `/dh:setup bootstrap`). Os subcomandos públicos do `dh`, com flags, saídas, tokens, campos do `--json` e códigos de saída, e os internos (`validate`, `build`, `snapshot subagents`). As chaves do `project.yaml`, do `local.yaml` e do `config.yaml`, com tipo, padrão e quem lê. E o layout da pasta do harness, com os nomes de topo (ids e conteúdo de `tasks/` e `sessions/` ficam livres).
+  - `docs/adr/ADR-017-contrato-1.0.md`: a decisão, o que congela, o que fica livre, a política de versão (patch, minor, major; como marcar algo como experimental ou interno) e as alternativas recusadas (congelar tudo; não ter contrato).
+  - `internal/kit/contrato_test.go`: confere a seção 1 contra `.commands/` e a seção 2 contra o `usage()` do `dh`, nos dois sentidos, e que os experimentais são exatamente os três. Um comando ou subcomando novo, removido ou renomeado, ou uma forma de uso alterada, quebra o teste até o contrato mudar.
+  - Regra nova no `AGENTS.md` (o contrato muda no mesmo PR do código), registrada no ADR-015 (classe M).
+  - `profiles/examples/project.yaml` traz `review_guide` e `plan_loop` (este comentado, por ser opcional).
+  - Dívida registrada fora do contrato (`docs/contrato.md` §6): a CLI 2.1.337 marca como obsoleto o `subagentStatusLine`, que alimenta o `dh snapshot subagents` (interno).
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.64.0 — 2026-12-05
 
 - **CLI limpa antes do contrato da 1.0 (cartão 374, F2)**. Decisão do dono de 2026-12-05 sobre a auditoria da v1.0.0: só os subcomandos públicos do `dh` congelam. Muda a versão (e por isso o binário).
