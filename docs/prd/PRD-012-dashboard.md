@@ -102,6 +102,8 @@ Sessões e limites
 - R12 Os hooks de comando `dh snapshot event` saem de `hooks.json`; a chave `modules` fica. O subcomando `dh snapshot event`
   permanece no binário (compatibilidade e outros adaptadores). `subagentStatusLine` fica em `settings.json`, fora de
   escopo. Verificável: `hooks.json` sem `type: command`; `claude plugin validate` no pacote construído passa.
+  Emenda de 2026-12-05 (cartão 374, F2): `dh snapshot event` e `dh snapshot statusline` saíram do binário na 0.64.0, por
+  decisão do dono; nenhum adaptador, hook ou comando os chamava. O R13b segue provado pela saída gravada no teste do mod.
 - R13 O mod grava `activity` (e `state`) pela tabela de eventos abaixo, no estilo do jevmon. Verificável: um teste do mod por
   linha da tabela, mais uma sessão real que dispare um pedido de permissão.
 
