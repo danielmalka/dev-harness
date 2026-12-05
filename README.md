@@ -77,6 +77,7 @@ Opcional; o kit não precisa de nenhum dos dois.
 ## Mapa da documentação
 
 - [Início rápido](docs/inicio-rapido.html) e [tutorial](docs/tutorial.html): comece por aqui. [Roadmap](docs/roadmap.html) e [`CHANGELOG.md`](CHANGELOG.md): o que foi entregue e o que vem.
+- [`docs/contrato.md`](docs/contrato.md): o que congela na 1.0 (comandos estáveis e experimentais, subcomandos públicos do `dh`, saídas, chaves dos três YAML e layout) e o que fica livre ([ADR-017](docs/adr/ADR-017-contrato-1.0.md)).
 - `docs/prd/`, `docs/adr/` e `docs/discovery/`: histórico de design, em pt-br.
 - `evals/`: histórico de medição; não é preciso para usar o kit. Os evals não rodam na CI: o workflow `evals` é só manual (`workflow_dispatch`), para medir uma funcionalidade durante a implementação.
 - [`docs/plano-produto.html`](docs/plano-produto.html): plano de produto, em pt-br e interno.

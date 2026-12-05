@@ -36,3 +36,10 @@ notes:
 #   document: [claude, "cli:agy/gemini-3.1-pro-high"]
 #   code: [claude, "cli:codex/gpt-5.6-sol"]
 #   security: [claude]
+# review_guide: o guia de revisão do projeto, um caminho relativo ao repositório, sem `..`.
+# O setup cria REVIEW.md na raiz quando falta e grava esta chave.
+review_guide: REVIEW.md
+# plan_loop: opcional, lido só pelo /dh:plan-loop (experimental). Ausente, valem 6 ondas e 48 despachos.
+# plan_loop:
+#   wave_cap: 6
+#   dispatch_cap: 48
