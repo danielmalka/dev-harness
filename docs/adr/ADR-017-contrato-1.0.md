@@ -31,7 +31,7 @@
   - os subcomandos públicos do `dh` (`memory`, `facts check`, `snapshot prune`, `doctor`, `harness-path`, `link`, `projects`, `config`, `config set`, `config unset`), as flags do uso deles, os códigos de saída, os tokens (`absent`, `written <hash>`, `ok <n> fatos <m> candidatos`, `sha <curto>`, `sha ausente`, `removidos <n>`, a linha `status:` do `dh doctor`) e os campos do `--json`;
   - as chaves do `project.yaml`, do `local.yaml` e do `<home>/config.yaml`, com tipo e padrão;
   - o layout: a resolução de `<home>` (`DH_HOME`, `HOME`, `USERPROFILE`), `<home>/config.yaml`, `<home>/projects/<nome>/`, `<home>/sessions/`, `<repo>/.harness/` e os nomes de topo dentro do harness dir.
-- **Escopo aceito**: as formas de argumento, os códigos de saída, a resolução de `<home>`, e o `REVIEW.md` e a `.worktrees/` na árvore do projeto entraram no contrato além da lista da auditoria; o escopo foi aceito pelo Malka em 2026-12-05.
+- **Escopo aceito**: as formas de argumento, os códigos de saída, a resolução de `<home>`, e o `REVIEW.md` e a `.worktrees/` na árvore do projeto entraram no contrato além da lista de decisões do Malka; o escopo foi aceito pelo Malka em 2026-12-05.
 - **Fica livre**: agentes, skills, templates e o texto interno; as mensagens de erro; os ids e o conteúdo de `tasks/` e de `sessions/`; o corpo do relatório do `dh doctor`, menos a linha `status:`.
 - **Experimental**: `/dh:plan-loop` (depende de CLIs de terceiros), `/dh:dream` (sem uso medido) e `/dh:improve` (só serve num checkout do kit); e o adapter `generic`. Só o adapter `claude-code` é estável.
 - **Interno**: `dh validate` e `dh build` (manutenção do kit) e `dh snapshot subagents` (o Claude Code o chama, não a pessoa).
