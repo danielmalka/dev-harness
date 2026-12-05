@@ -187,9 +187,11 @@ const skips = new Map<string, number>() // consecutive skipped writes per sessio
 // R10: <home>/sessions, <home> by the ADR-007 rule (DH_HOME is the only control); '' when no home is known.
 // $.fs.write creates missing parent directories (engine type doc), so a clean machine needs no `dh` call first.
 async function snapshotDir($: EngineInterface): Promise<string> {
-  const home = homeFrom(await $.env.get('DH_HOME'), await $.env.get('HOME'), await $.env.get('USERPROFILE'), await $.session.cwd().catch(() => '/'))
-  return home ? `${home.replace(/^\/([A-Z]):/, '$1:')}/sessions` : ''
+  return sessionsDir(homeFrom(await $.env.get('DH_HOME'), await $.env.get('HOME'), await $.env.get('USERPROFILE'), await $.session.cwd().catch(() => '/')))
 }
+
+// Pure, for the test (card 373): homeFrom's `/C:/…` becomes the engine's `C:/…`; a POSIX home stays as it is.
+export const sessionsDir = (home: string): string => home ? `${native(home)}/sessions` : ''
 
 // {} when the file does not exist; undefined when it exists but cannot be read or parsed (the caller skips the write).
 async function readPrev($: EngineInterface, path: string): Promise<Snap | undefined> {

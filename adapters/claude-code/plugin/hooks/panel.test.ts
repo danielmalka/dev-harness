@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { commandDir, deniesAiMention, native, resolvePath, isGateCommand, isHarnessPath, parseGateCommands, taskStatus } from './panel'
+import { commandDir, deniesAiMention, native, resolvePath, isGateCommand, isHarnessPath, parseGateCommands, sessionsDir, taskStatus } from './panel'
 
 test('only commit/PR text that mentions AI is denied', () => {
   expect(deniesAiMention('git commit -m "feat: x\n\nCo-Authored-By: Claude Opus"')).toBe(true)
@@ -76,6 +76,12 @@ test('resolvePath normalizes relative, dot and dot-dot segments', () => {
   expect(resolvePath('/', 'C:/repo')).toBe('/C:/repo')
   expect(native('/C:/repo')).toBe('C:/repo')
   expect(native('/home/u')).toBe('/home/u')
+})
+
+test('R10 sessionsDir turns the drive form back to C:/ and keeps a POSIX home', () => {
+  expect(sessionsDir('/C:/Users/u/.harness')).toBe('C:/Users/u/.harness/sessions')
+  expect(sessionsDir('/w/u/.harness')).toBe('/w/u/.harness/sessions')
+  expect(sessionsDir('')).toBe('')
 })
 
 test('commandDir finds the directory a commit runs in', () => {

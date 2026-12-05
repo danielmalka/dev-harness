@@ -224,11 +224,12 @@ test('R10 without DH_HOME the snapshot goes to $HOME/.harness/sessions', async (
   expect([...w.files.keys()]).toEqual([`/u/.harness/sessions/${SID}.json`])
 })
 test('R10 USERPROFILE is the last fallback', async ($, on) => {
-  const w = world(on, { env: { USERPROFILE: 'C:\\Users\\u' } })
+  // POSIX value on purpose (card 373): under WSL, Claude Code 2.1.337 refuses an fs.write path with a `C:` segment
+  // before the mock sees it. The Windows drive form is covered outside the engine: homeFrom in runtime-guard.test.ts
+  // (R8 homeFrom), resolvePath and sessionsDir in panel.test.ts.
+  const w = world(on, { env: { USERPROFILE: '/w/u' } })
   await start($)
-  // On Linux the engine reads `C:/...` as relative to the working directory; on Windows it is absolute.
-  expect([...w.files.keys()].every(k => k.endsWith(`C:/Users/u/.harness/sessions/${SID}.json`))).toBe(true)
-  expect(w.files.size).toBe(1)
+  expect([...w.files.keys()]).toEqual([`/w/u/.harness/sessions/${SID}.json`])
 })
 test('R10 no home variable writes nothing', async ($, on) => {
   const w = world(on, { env: {} })
