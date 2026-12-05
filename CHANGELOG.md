@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.67.0 — 2026-12-05
+
+- **Adapter generic marcado como experimental (cartão 374, F5)**. Recomendação da seção 08 da auditoria da v1.0.0, aceita pelo dono em 2026-12-05. Só docs; muda a versão (e por isso o binário), o código do `dh` e o mod não mudam.
+  - `adapters/generic/README.md`: faixa no topo ("experimental: sem trava de runtime; regras só em prosa", sem paridade nem prova executada). Uma lista do que o generic não cobre em relação ao adapter `claude-code`: as travas do mod (despacho, registros, commit, `gh` e `git push`, curador do `FACTS.md`), o harness dir em cada prompt, os instantâneos de sessão, o `dh` (que só existe no pacote do Claude Code) e a condição de conclusão nunca registrada como cumprida. E uma tabela das travas manuais com o `dh` (`dh harness-path --json`, `dh link`, `dh memory hash/write`, `dh facts check`) e do que fica em prosa.
+  - `README.md`: a linha de `adapters/` marca o generic como experimental e aponta para o README dele.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.66.0 — 2026-12-05
 
 - **Docs sem deriva e comandos experimentais marcados (cartão 374, F4)**. Recomendações da auditoria da v1.0.0, aceitas pelo dono em 2026-12-05. Só docs; muda a versão (e por isso o binário), o código do `dh` não muda.
