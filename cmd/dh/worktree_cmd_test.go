@@ -95,9 +95,10 @@ func TestR1_R2_R3_ConfigSetUnsetWorktree(t *testing.T) {
 	}
 }
 
-// R4: text and JSON output of dh config carry worktree (empty when absent).
+// R4: text and JSON output of dh config carry worktree. The text shows the stored value (empty when absent); the
+// JSON shows the effective one, the same as defaults.worktree of `dh harness-path --json` (card 374, F2).
 func TestR4_ConfigShowsWorktree(t *testing.T) {
-	env(t)
+	_, repo := env(t)
 	_, out, _ := dh(t, "config")
 	if !strings.HasSuffix(out, "worktree: \n") {
 		t.Errorf("absent text: %q", out)
@@ -107,8 +108,8 @@ func TestR4_ConfigShowsWorktree(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &m); err != nil {
 		t.Fatal(err, out)
 	}
-	if v, ok := m["worktree"]; !ok || v != "" {
-		t.Errorf("absent json: %q", out)
+	if v := m["worktree"]; v != "on-request" || v != hp(t, repo).Defaults["worktree"] {
+		t.Errorf("absent json: %q, harness-path defaults: %v", out, hp(t, repo).Defaults)
 	}
 	dh(t, "config", "set", "worktree", "always")
 	_, out, _ = dh(t, "config")
@@ -117,7 +118,7 @@ func TestR4_ConfigShowsWorktree(t *testing.T) {
 	}
 	_, out, _ = dh(t, "config", "--json")
 	json.Unmarshal([]byte(out), &m)
-	if m["worktree"] != "always" {
+	if m["worktree"] != "always" || m["worktree"] != hp(t, repo).Defaults["worktree"] {
 		t.Errorf("set json: %q", out)
 	}
 }

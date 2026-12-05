@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.64.0 — 2026-12-05
+
+- **CLI limpa antes do contrato da 1.0 (cartão 374, F2)**. Decisão do dono de 2026-12-05 sobre a auditoria da v1.0.0: só os subcomandos públicos do `dh` congelam. Muda a versão (e por isso o binário).
+  - **Removidos** `dh snapshot event` e `dh snapshot statusline`, com o código e os testes deles: sem chamador desde o PRD-012 (o mod grava o instantâneo). Agora saem com `subcomando de snapshot desconhecido` e código 1. O teste R13b do mod continua: ele compara com a saída do `dh snapshot event` gravada em 2026-10-07 e não roda o binário. PRD-012 R12 ganhou uma emenda.
+  - **Migração**: se você usava `statusLine` com `dh snapshot statusline` no seu `settings.json`, remova a linha (o plugin nunca a instalou; PRD-001 RF-05 ganhou uma emenda).
+  - **Internos**: `dh build`, `dh validate` e `dh snapshot subagents` aparecem no uso depois de `internos:` e ficam fora do contrato; o comportamento deles não muda. Públicos: `memory`, `facts check`, `snapshot prune`, `doctor`, `harness-path`, `link`, `projects` e `config`.
+  - **`dh config --json`** mostra o `worktree` efetivo (`on-request` sem valor gravado), igual a `defaults.worktree` do `dh harness-path --json`. O texto de `dh config` continua mostrando o valor gravado; PRD-028 R4 e ADR-008 D5 ganharam uma emenda com essa assimetria.
+  - **`bin/dh` e `bin\dh.cmd`** sem o binário da plataforma: o aviso passa a ser em pt-BR (ADR-011: `dh: sem o programa dh para <plataforma>; reinstale o plugin ou, no checkout do kit, rode go run ./cmd/dh build`) e a saída passa de 0 para 1. Nenhum chamador dependia do 0: o mod lê a falha do `dh harness-path --json` como "sem harness", igual a uma saída vazia; o Claude Code só registra um `subagentStatusLine` que falha; comandos e skills conferem o token esperado.
+  - **Teste de tempo do gh-guard**: "cloneAsk net runs in linear time on long adversarial input" ganha `timeoutMs: 30_000` (o padrão de 5 s estourou num runner da CI, 5,3 s, PR #89). O critério do `scalesLinearly` não muda; caminho crítico (`REVIEW.md`) com o ok do dono só para o timeout.
+- Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 0.63.1 — 2026-12-05
 
 - **Teste R10 do USERPROFILE passa no WSL com a CLI 2.1.337 (cartão 373, F1 do cartão 374)**. Plano de etapas da v1.0.0 aprovado pelo dono em 2026-12-05; caminho crítico (`REVIEW.md`), tudo com o ok do dono: mudam os testes e entra uma extração sem efeito no mod (`sessionsDir` em `panel.ts`, que reaproveita o `native` de `lib/gate.ts`). Muda a versão (e por isso o binário).

@@ -19,9 +19,11 @@ esac
 
 platform="${os}_${arch}"
 binary="$dir/$platform/dh"
+# Exit 1, not 0: no caller needs 0 (the mod reads a failure as "no harness", Claude Code only logs a failed
+# subagentStatusLine) and 0 hid a broken install (card 374, F2). Message in pt-BR (ADR-011).
 if [ ! -x "$binary" ]; then
-  printf 'dh: no dh binary for %s; run dh doctor\n' "$platform" >&2
-  exit 0
+  printf 'dh: sem o programa dh para %s; reinstale o plugin ou, no checkout do kit, rode go run ./cmd/dh build\n' "$platform" >&2
+  exit 1
 fi
 
 exec "$binary" "$@"

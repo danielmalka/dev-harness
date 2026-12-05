@@ -5,10 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/danielmalka/dev-harness/internal/harness"
@@ -77,16 +75,6 @@ type EventRecord struct {
 	AgentID   string `json:"agent_id,omitempty"`
 }
 
-type eventInput struct {
-	SessionID     string  `json:"session_id"`
-	HookEventName string  `json:"hook_event_name"`
-	CWD           *string `json:"cwd"`
-	AgentID       *string `json:"agent_id"`
-	AgentType     *string `json:"agent_type"`
-	Model         *string `json:"model"`
-	SessionName   *string `json:"session_name"`
-}
-
 type taskInput struct {
 	ID                *string `json:"id"`
 	Name              *string `json:"name"`
@@ -106,111 +94,9 @@ type subagentsInput struct {
 	Tasks     *[]taskInput `json:"tasks"`
 }
 
-type statuslineInput struct {
-	SessionID     string          `json:"session_id"`
-	SessionName   *string         `json:"session_name"`
-	Model         *modelInput     `json:"model"`
-	Workspace     *workspaceInput `json:"workspace"`
-	Cost          *costInput      `json:"cost"`
-	ContextWindow *contextInput   `json:"context_window"`
-	RateLimits    json.RawMessage `json:"rate_limits"`
-	Agent         *agentInput     `json:"agent"`
-}
-
-type modelInput struct {
-	ID          *string `json:"id"`
-	DisplayName *string `json:"display_name"`
-}
-
-type workspaceInput struct {
-	CurrentDir *string `json:"current_dir"`
-}
-
-type costInput struct {
-	TotalCostUSD    *float64 `json:"total_cost_usd"`
-	TotalDurationMS *int64   `json:"total_duration_ms"`
-}
-
-type contextInput struct {
-	UsedPercentage    *float64 `json:"used_percentage"`
-	ContextWindowSize *int64   `json:"context_window_size"`
-	TotalInputTokens  *int64   `json:"total_input_tokens"`
-	TotalOutputTokens *int64   `json:"total_output_tokens"`
-}
-
-type agentInput struct {
-	Name *string `json:"name"`
-}
-
 type outputTask struct {
 	ID      string `json:"id"`
 	Content string `json:"content"`
-}
-
-func Event(dir string, r io.Reader) error {
-	if dir == "" {
-		return errNoHome
-	}
-	var input eventInput
-	if err := decodeJSON(r, &input); err != nil {
-		return err
-	}
-	if input.SessionID == "" {
-		return ErrMissingSessionID
-	}
-
-	snapshot, _, err := loadSnapshot(dir, input.SessionID)
-	if err != nil {
-		return err
-	}
-	if snapshot.Schema == 0 {
-		snapshot.Schema = 1
-	}
-	now := timestamp()
-
-	switch input.HookEventName {
-	case "SessionStart":
-		if input.SessionName != nil {
-			snapshot.SessionName = *input.SessionName
-		}
-		if snapshot.StartedAt == "" {
-			snapshot.StartedAt = now
-		}
-		snapshot.State = "idle"
-		if input.CWD != nil {
-			snapshot.CWD = *input.CWD
-		}
-		if input.AgentType != nil {
-			snapshot.Agent = *input.AgentType
-		}
-		if input.Model != nil {
-			if snapshot.Model == nil {
-				snapshot.Model = &Model{}
-			}
-			snapshot.Model.ID = *input.Model
-		}
-	case "UserPromptSubmit":
-		snapshot.State = "active"
-	case "Stop":
-		snapshot.State = "idle"
-	case "SubagentStart", "SubagentStop":
-		snapshot.State = "active"
-		record := EventRecord{At: now, Event: input.HookEventName}
-		if input.AgentType != nil {
-			record.AgentType = *input.AgentType
-		}
-		if input.AgentID != nil {
-			record.AgentID = *input.AgentID
-		}
-		snapshot.Events = append(snapshot.Events, record)
-		if len(snapshot.Events) > 50 {
-			snapshot.Events = snapshot.Events[len(snapshot.Events)-50:]
-		}
-	case "SessionEnd":
-		snapshot.State = "closed"
-	}
-	snapshot.UpdatedAt = now
-	return writeSnapshot(dir, *snapshot)
 }
 
 func Subagents(dir string, r io.Reader, w io.Writer) error {
@@ -250,93 +136,6 @@ func Subagents(dir string, r io.Reader, w io.Writer) error {
 	}
 	snapshot.UpdatedAt = timestamp()
 	return writeSnapshot(dir, *snapshot)
-}
-
-func Statusline(dir string, r io.Reader, w io.Writer) error {
-	if dir == "" {
-		return errNoHome
-	}
-	var input statuslineInput
-	if err := decodeJSON(r, &input); err != nil {
-		return err
-	}
-	if input.SessionID == "" {
-		return ErrMissingSessionID
-	}
-	snapshot, existed, err := loadSnapshot(dir, input.SessionID)
-	if err != nil {
-		return err
-	}
-	if snapshot.Schema == 0 {
-		snapshot.Schema = 1
-	}
-	if !existed {
-		snapshot.State = "idle"
-	}
-	if input.SessionName != nil {
-		snapshot.SessionName = *input.SessionName
-	}
-	if input.Model != nil {
-		if snapshot.Model == nil {
-			snapshot.Model = &Model{}
-		}
-		if input.Model.ID != nil {
-			snapshot.Model.ID = *input.Model.ID
-		}
-		if input.Model.DisplayName != nil {
-			snapshot.Model.DisplayName = *input.Model.DisplayName
-		}
-	}
-	if input.Workspace != nil && input.Workspace.CurrentDir != nil {
-		snapshot.CWD = *input.Workspace.CurrentDir
-	}
-	if input.Cost != nil {
-		if snapshot.Cost == nil {
-			snapshot.Cost = &Cost{}
-		}
-		if input.Cost.TotalCostUSD != nil {
-			snapshot.Cost.TotalCostUSD = *input.Cost.TotalCostUSD
-		}
-		if input.Cost.TotalDurationMS != nil {
-			snapshot.Cost.TotalDurationMS = *input.Cost.TotalDurationMS
-		}
-	}
-	if input.ContextWindow != nil {
-		if snapshot.Context == nil {
-			snapshot.Context = &Context{}
-		}
-		if input.ContextWindow.UsedPercentage != nil {
-			snapshot.Context.UsedPercentage = *input.ContextWindow.UsedPercentage
-		}
-		if input.ContextWindow.ContextWindowSize != nil {
-			snapshot.Context.ContextWindowSize = *input.ContextWindow.ContextWindowSize
-		}
-		if input.ContextWindow.TotalInputTokens != nil {
-			snapshot.Context.InputTokens = *input.ContextWindow.TotalInputTokens
-		}
-		if input.ContextWindow.TotalOutputTokens != nil {
-			snapshot.Context.OutputTokens = *input.ContextWindow.TotalOutputTokens
-		}
-	}
-	if input.RateLimits != nil {
-		snapshot.RateLimits = append(snapshot.RateLimits[:0], input.RateLimits...)
-	}
-	if input.Agent != nil && input.Agent.Name != nil {
-		snapshot.Agent = *input.Agent.Name
-	}
-	snapshot.UpdatedAt = timestamp()
-	if err := writeSnapshot(dir, *snapshot); err != nil {
-		return err
-	}
-	hasContextPercentage := snapshot.Context != nil && snapshot.Context.UsedPercentage != 0
-	if input.ContextWindow != nil && input.ContextWindow.UsedPercentage != nil {
-		hasContextPercentage = true
-	}
-	hasCost := snapshot.Cost != nil && snapshot.Cost.TotalCostUSD != 0
-	if input.Cost != nil && input.Cost.TotalCostUSD != nil {
-		hasCost = true
-	}
-	return writeStatusline(w, *snapshot, hasContextPercentage, hasCost)
 }
 
 func Prune(dir string, days int) (int, error) {
@@ -472,45 +271,6 @@ func writeSnapshot(dir string, snapshot Snapshot) error {
 		return err
 	}
 	return os.Rename(temporaryName, filepath.Join(dir, snapshot.SessionID+".json"))
-}
-
-func writeStatusline(w io.Writer, snapshot Snapshot, hasContextPercentage, hasCost bool) error {
-	parts := make([]string, 0, 4)
-	if snapshot.Model != nil {
-		name := snapshot.Model.DisplayName
-		if name == "" {
-			name = snapshot.Model.ID
-		}
-		if name != "" {
-			parts = append(parts, name)
-		}
-	}
-	if snapshot.Context != nil && hasContextPercentage {
-		parts = append(parts, fmt.Sprintf("ctx %.0f%%", math.Round(snapshot.Context.UsedPercentage)))
-	}
-	if snapshot.Cost != nil && hasCost {
-		parts = append(parts, fmt.Sprintf("$%.2f", snapshot.Cost.TotalCostUSD))
-	}
-	if snapshot.Tasks != nil {
-		active := 0
-		for _, task := range snapshot.Tasks {
-			switch task.Status {
-			case "done", "completed", "failed", "cancelled":
-			default:
-				active++
-			}
-		}
-		label := "agentes ativos"
-		if active == 1 {
-			label = "agente ativo"
-		}
-		parts = append(parts, fmt.Sprintf("%d %s", active, label))
-	}
-	if len(parts) == 0 {
-		return nil
-	}
-	_, err := fmt.Fprintln(w, strings.Join(parts, " · "))
-	return err
 }
 
 func timestamp() string {

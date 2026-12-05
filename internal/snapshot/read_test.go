@@ -95,11 +95,4 @@ func TestWriterPreservesUnknownFields(t *testing.T) {
 			t.Fatalf("missing %s in %s", want, b)
 		}
 	}
-	if err := Event(d, strings.NewReader(`{"session_id":"s","hook_event_name":"Stop"}`)); err != nil {
-		t.Fatal(err)
-	}
-	b, _ = os.ReadFile(filepath.Join(d, "s.json"))
-	if !strings.Contains(string(b), `"activity":"waiting"`) {
-		t.Fatalf("Event dropped fields: %s", b)
-	}
 }

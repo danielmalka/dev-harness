@@ -102,6 +102,8 @@ Sessões e limites
 - R12 Os hooks de comando `dh snapshot event` saem de `hooks.json`; a chave `modules` fica. O subcomando `dh snapshot event`
   permanece no binário (compatibilidade e outros adaptadores). `subagentStatusLine` fica em `settings.json`, fora de
   escopo. Verificável: `hooks.json` sem `type: command`; `claude plugin validate` no pacote construído passa.
+  Emenda de 2026-12-05 (cartão 374, F2): `dh snapshot event` e `dh snapshot statusline` saíram do binário na 0.64.0, por
+  decisão do dono; nenhum adaptador, hook ou comando os chamava. O R13b segue provado pela saída gravada no teste do mod.
 - R13 O mod grava `activity` (e `state`) pela tabela de eventos abaixo, no estilo do jevmon. Verificável: um teste do mod por
   linha da tabela, mais uma sessão real que dispare um pedido de permissão.
 
@@ -120,6 +122,9 @@ Sessões e limites
 - R13b O mod produz todo campo que `dh snapshot event` escreve hoje: `session_name`, `started_at` (só na primeira vez), `cwd`,
   `agent`, `model.id` e o anel `events` de 50 entradas em início/fim de agente. Verificável: um teste do mod por evento
   comparando o snapshot gerado com a saída de `dh snapshot event` para a mesma entrada (campos de tempo excluídos).
+  Emenda de 2026-12-05 (cartão 374, F2, 0.64.0): o `dh snapshot event` saiu, e o GOLDEN do teste (`snapshot.engine.test.ts`) ficou congelado na saída gravada em
+  2026-10-07; não há mais como regenerá-lo. O comentário do teste ainda ensina a regenerar pelo binário e fica desatualizado
+  até uma fatia própria em `hooks/**` (caminho crítico).
 - R14 Os limites 5h e semana vêm de `$.session.usage()` (`rateLimits`, tipos `five_hour` e `seven_day`, como em
   `panel.ts`) e são gravados no snapshot (`rate_limits`) a cada atualização do mod. O limite é da conta, não da sessão: o
   dashboard mostra o valor do snapshot mais recente e a idade dele ("há N min"). Sem nenhum snapshot com limite, a área

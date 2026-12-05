@@ -64,18 +64,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 
 	dir := snapshot.SnapshotDir()
 	switch args[1] {
-	case "event":
-		if err := snapshot.Event(dir, stdin); err != nil {
-			printError(stderr, err.Error())
-		}
-		return 0
 	case "subagents":
 		if err := snapshot.Subagents(dir, stdin, stdout); err != nil {
-			printError(stderr, err.Error())
-		}
-		return 0
-	case "statusline":
-		if err := snapshot.Statusline(dir, stdin, stdout); err != nil {
 			printError(stderr, err.Error())
 		}
 		return 0
@@ -364,8 +354,10 @@ func projectHarness(pos []string, stderr io.Writer) (repo, dir string, ok bool) 
 	return repo, r.Dir, true
 }
 
+// usage lists the public subcommands first; the internal ones (kit maintenance, and `snapshot subagents`, which only
+// Claude Code calls) come after and stay out of the 1.0 contract (card 374, F2).
 func usage() string {
-	return "uso: dh <memory <hash|write>|facts check [pasta]|snapshot <event|subagents|statusline|prune>|validate [--source-only] [caminho]|build [--targets os/arch,...] [--no-binaries]|doctor [pasta-do-plugin-ou-raiz-do-kit]|harness-path [pasta] [--json]|link [nome] [--off] [pasta] [--json]|projects [--json]|config [--json]|config set <chave> <valor>|config unset <chave>>"
+	return "uso: dh <memory <hash|write>|facts check [pasta]|snapshot prune [--days N]|doctor [pasta-do-plugin-ou-raiz-do-kit]|harness-path [pasta] [--json]|link [nome] [--off] [pasta] [--json]|projects [--json]|config [--json]|config set <chave> <valor>|config unset <chave>>; internos: dh <validate [--source-only] [caminho]|build [--targets os/arch,...] [--no-binaries]|snapshot subagents>"
 }
 
 func pruneDays(args []string) (int, error) {
@@ -599,7 +591,7 @@ func runConfig(args []string, stdout, stderr io.Writer) int {
 		writeJSON(stdout, struct {
 			Mode     string `json:"mode"`
 			Worktree string `json:"worktree"`
-		}{c.Mode, c.Worktree})
+		}{c.Mode, worktreeOr(c.Worktree)}) // effective value, as in `dh harness-path --json` (card 374, F2)
 		return 0
 	}
 	fmt.Fprintf(stdout, "mode: %s\nworktree: %s\n", c.Mode, c.Worktree)

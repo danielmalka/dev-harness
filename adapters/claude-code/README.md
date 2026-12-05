@@ -21,9 +21,9 @@ Não apresente `.agents/`, `.commands/` ou `.skills/` como diretórios que o Cla
 | `.skills/<id>/` | `skills/<id>/` | Skill. O `name` do `SKILL.md` deve ser igual ao nome da pasta. |
 | `templates/` | `templates/` | Não é descoberto automaticamente. Referenciado por agentes, skills e pela configuração. |
 | `profiles/` | `profiles/` | Não é descoberto automaticamente. Referenciado pela `project-onboarding`. |
-| `cmd/dh`, `internal/` (Go) | `bin/<os>_<arch>/dh` mais o invólucro `bin/dh` | Diagnóstico mecânico, validação, build e instantâneos de sessão. `/dh:doctor` roda `bin/dh doctor` a partir do diretório do plugin. |
-| `adapters/claude-code/plugin/settings.json` | `settings.json` | `subagentStatusLine` chamando `bin/dh snapshot subagents`. |
-| `adapters/claude-code/plugin/hooks/hooks.json` | `hooks/hooks.json` | Declara só o mod `./panel.ts`, sem hooks de comando. O mod grava o instantâneo da sessão a partir dos eventos do engine (eventos de sessão, prompt, ferramenta, agente e turno); o plugin não chama `dh snapshot event`. Em contas Team, o engine contorna os hooks `classic.*` do plugin, por isso o mod não os usa. |
+| `cmd/dh`, `internal/` (Go) | `bin/<os>_<arch>/dh` mais o invólucro `bin/dh` | Diagnóstico mecânico, validação, build e instantâneos de sessão. `/dh:doctor` roda `bin/dh doctor` a partir do diretório do plugin. Sem o binário da plataforma, `bin/dh` (e `bin\dh.cmd`) avisa em pt-BR e sai com código 1. |
+| `adapters/claude-code/plugin/settings.json` | `settings.json` | `subagentStatusLine` chamando `bin/dh snapshot subagents` (subcomando interno). |
+| `adapters/claude-code/plugin/hooks/hooks.json` | `hooks/hooks.json` | Declara só o mod `./panel.ts`, sem hooks de comando. O mod grava o instantâneo da sessão a partir dos eventos do engine (eventos de sessão, prompt, ferramenta, agente e turno); o subcomando `dh snapshot event` saiu na 0.64.0. Em contas Team, o engine contorna os hooks `classic.*` do plugin, por isso o mod não os usa. |
 | gerado | `.claude-plugin/plugin.json` | Identidade do plugin. `name` é `dh`, `license` é `MIT`. |
 | gerado | `harness-manifest.json` | Inventário derivado das fontes na hora do build. |
 | gerado | `GENERATED.txt` | Marcador de que esta árvore não é uma fonte. |

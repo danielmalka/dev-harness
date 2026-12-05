@@ -255,7 +255,8 @@ function scalesLinearly(run: (n: number) => void, n: number): boolean {
   return t4 < 1500 || t4 / Math.max(t1, 1) < 9
 }
 
-test('cloneAsk net runs in linear time on long adversarial input', () => {
+// timeoutMs: the default 5 s ran out on a CI runner (5.3 s, PR #89; card 374, F2); scalesLinearly decides, not the clock.
+test('cloneAsk net runs in linear time on long adversarial input', { timeoutMs: 30_000 }, () => {
   // tarball comes before any gh, so the net must not ask; the old lazy regex took seconds here
   expect(cloneAsk('echo tarball; ' + 'gh api '.repeat(30000))).toBe(undefined)
   expect(scalesLinearly(n => cloneAsk('echo tarball; ' + 'gh api '.repeat(n)), 7500)).toBe(true)

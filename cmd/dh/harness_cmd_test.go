@@ -140,6 +140,33 @@ func TestLinkCollisionExitsOne(t *testing.T) {
 	}
 }
 
+// Card 374, F2: the public subcommands come first, the internal ones after "internos:"; event and statusline are gone.
+func TestUsageSplitsPublicAndInternal(t *testing.T) {
+	_, _, e := dh(t)
+	public, internal, ok := strings.Cut(e, "; internos: ")
+	if !ok {
+		t.Fatalf("usage without the internal part: %q", e)
+	}
+	for _, c := range []string{"memory", "facts check", "snapshot prune", "doctor", "harness-path", "link", "projects", "config"} {
+		if !strings.Contains(public, c) {
+			t.Errorf("public usage lacks %s: %q", c, public)
+		}
+	}
+	for _, c := range []string{"validate", "build", "subagents"} {
+		if strings.Contains(public, c) || !strings.Contains(internal, c) {
+			t.Errorf("%s must be listed only as internal: %q", c, e)
+		}
+	}
+	for _, gone := range []string{"event", "statusline"} {
+		if strings.Contains(e, gone) {
+			t.Errorf("usage still lists %s: %q", gone, e)
+		}
+		if code, _, se := dh(t, "snapshot", gone); code != 1 || !strings.Contains(se, "subcomando de snapshot desconhecido: "+gone) {
+			t.Errorf("dh snapshot %s: %d %q", gone, code, se)
+		}
+	}
+}
+
 func TestUsageListsNewCommands(t *testing.T) {
 	_, _, e := dh(t)
 	for _, c := range []string{"harness-path", "link", "projects"} {
@@ -279,7 +306,7 @@ func TestConfigReadsLegacyDashboardSpritesWithWarning(t *testing.T) {
 	if !strings.Contains(e, "aviso: `dashboard.sprites` não existe mais e é ignorada") || !strings.Contains(e, p) {
 		t.Errorf("warning: %q", e)
 	}
-	if code, out, _ := dh(t, "config", "--json"); code != 0 || out != `{"mode":"global","worktree":""}`+"\n" {
+	if code, out, _ := dh(t, "config", "--json"); code != 0 || out != `{"mode":"global","worktree":"on-request"}`+"\n" {
 		t.Errorf("json: %d %q", code, out)
 	}
 	if code, _, e := dh(t, "config", "set", "worktree", "always"); code != 0 {

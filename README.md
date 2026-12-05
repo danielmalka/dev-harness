@@ -63,6 +63,7 @@ Como o `FACTS.md`, o §7 do `REPO-MAP.md` com a prova dos comandos, as linhas qu
 ## Se algo falhar
 
 - Rode `/dh:doctor` na sessão ou `dh doctor` no terminal; ele aponta o que falta.
+- `dh: sem o programa dh para <plataforma>`: o pacote não traz o binário da sua plataforma, e o `bin/dh` sai com código 1. Reinstale o plugin.
 - Plugin não encontrado: confira `/plugin marketplace add ...` e `/plugin install dh@dev-harness`; ao carregar de um clone, não use `~` entre aspas em `--plugin-dir` (o Claude ignora o plugin em silêncio).
 - Não resolveu: abra uma issue em [GitHub Issues](https://github.com/danielmalka/dev-harness/issues). Vulnerabilidade: ver [`SECURITY.md`](SECURITY.md).
 
@@ -89,6 +90,8 @@ go test ./...
 go run ./cmd/dh build
 go run ./cmd/dh validate .
 ```
+
+`dh build` e `dh validate` são subcomandos internos, de manutenção do kit, assim como `dh snapshot subagents`, que o Claude Code chama: ficam fora do contrato do `dh` e podem mudar sem aviso. Os públicos são `doctor`, `harness-path`, `link`, `projects`, `config`, `memory`, `facts` e `snapshot prune`.
 
 | Caminho | Papel |
 | --- | --- |
