@@ -298,13 +298,20 @@ func TestLegacyCodeLanguageWarnsWithoutFailingAndNeverRewritesTheFile(t *testing
 		mk(t, path, body)
 		mk(t, filepath.Join(home, "config.yaml"), "projects:\n  \""+repo+"\": p\n")
 		t.Setenv("DH_HOME", home)
-		cwd, _ := os.Getwd()
+		cwd, err := os.Getwd()
+		if err != nil {
+			t.Fatal(err)
+		}
 		if err := os.Chdir(repo); err != nil {
 			t.Fatal(err)
 		}
+		t.Cleanup(func() {
+			if err := os.Chdir(cwd); err != nil {
+				t.Errorf("chdir de volta para %s: %v", cwd, err)
+			}
+		})
 		var b bytes.Buffer
 		status := Run(t.TempDir(), &b)
-		os.Chdir(cwd)
 		want := "aviso: `conventions.code_language` não existe mais e é ignorada (commits e comentários de código são sempre em inglês); pode apagar a linha de " + path
 		if status != 0 || !strings.Contains(b.String(), want) || !strings.Contains(b.String(), "status: aprovado") || strings.Contains(b.String(), "erro:") {
 			t.Errorf("%s: status %d\n%s", value, status, b.String())

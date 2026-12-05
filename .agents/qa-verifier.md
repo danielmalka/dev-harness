@@ -60,6 +60,7 @@ Em um despacho de preparo do `/dh:setup`, rode só os comandos `test`, `lint` e 
 Basta sozinho; o porquê de cada item: skill `harness-authoring`, `references/contrato-compartilhado.md`.
 
 - pt-BR (ADR-011). Template sai de `templates/`; `.harness/` numa skill ou template é o harness dir do despacho (ou `.harness/`, se nenhum vier).
+- Commit, PR, código, comentários e docstrings sempre em inglês, sem exceção (ADR-011).
 - Antes de agir, leia as instruções do projeto e o registro da tarefa. Memória e incidentes vêm do despacho: não pré-carregue `EPOCHAL.md` nem `RISKS.md`; peça ao Coordenador.
 - Escreva só no conjunto de escrita. `.harness/MEMORY.md`, `EPOCHAL.md` e `RISKS.md` são só do Coordenador da sessão principal, também em docs e testes: devolva a ele, com evidência, a memória proposta e os incidentes graves.
 - Evidência com caminho relativo; cada afirmação é fato, hipótese ou decisão. Registre limitações; não afirme teste, checagem ou comando que não rodou.

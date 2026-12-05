@@ -36,7 +36,7 @@ Este procedimento muda a estrutura mantendo idêntico o comportamento contratado
 | Checagens existentes e seus resultados atuais | Rode-as e registre a linha de base. Uma suíte que já falha é um fato da linha de base, não motivo para pulá-la. |
 | Cobertura na fronteira que você vai mover | Use primeiro os testes existentes ou os exemplos registrados. Se a preservação exigir novos testes de caracterização, adicione-os só dentro do escopo de teste autorizado (passo 5); caso contrário, reporte a lacuna antes de mudar a estrutura. |
 | Entradas representativas e suas saídas atuais | Capture-as você mesmo a partir do código atual e guarde-as como o conjunto de comparação. |
-| Idioma de commit e de comentário de código | Inglês, sempre em inglês, sem exceção e sem chave de configuração (ADR-011); o `AGENTS.md`, o `CLAUDE.md` ou o `README.md` do projeto não mudam isso. Os comentários e docstrings novos e as mensagens de commit autorizadas saem em inglês; o comportamento não muda. |
+| Idioma de commit e de comentário de código | Sempre em inglês, sem exceção e sem chave de configuração (ADR-011); o `AGENTS.md`, o `CLAUDE.md` ou o `README.md` do projeto não mudam isso. Os comentários e docstrings novos e as mensagens de commit autorizadas saem em inglês; o comportamento não muda. |
 
 ## Procedimento
 
