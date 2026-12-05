@@ -1,4 +1,4 @@
-// PRD-027 2.3: a short rule on the command text, no parser. No I/O.
+// PRD-027 2.3: a short rule on the command text, no parser. No I/O. Card 371 A1 (2026-12-05) adds the read pipeline below.
 // ponytail: accepted false positives and bypasses are listed in PRD 2.3 and 2.4. Ceiling: any text that names
 // `gh` or a git write word is denied unless it is a plain gh read or a plain grep; the main session runs the rest.
 
@@ -22,6 +22,18 @@ const JQ = /^(--jq|-q)$/
 const HEADER = /^(-H|--header)$/
 const ACCEPT = /^accept: ?[\w.+/-]+$/i // the only header a read may set
 const isR = (x: string | undefined) => x === '-R' || x === '--repo'
+// Card 371 A1: a quoted `gh api` endpoint is a path (has `/`), never a flag, a full URL or graphql.
+const ENDPOINT = /^[A-Za-z0-9._/:=,@%+?&-]+$/
+const isQuotedEndpoint = (x: string) => ENDPOINT.test(x) && x.includes('/') && !x.startsWith('-') && !x.includes('://')
+// How many `gh api` arguments are not a flag nor a flag value: a quoted endpoint must be the only one.
+function apiPositionals(rest: string[]): number {
+  let n = 0
+  for (let j = 0; j < rest.length; j++) {
+    if (API_VALUE.test(rest[j]!) || HEADER.test(rest[j]!) || rest[j] === '-X' || rest[j] === '--method') j++
+    else if (!rest[j]!.startsWith('-')) n++
+  }
+  return n
+}
 
 // Shell-aware split: a space outside quotes ends a token; quotes are dropped and mark the token as quoted. Single quotes
 // are literal up to the next `'`; a double-quoted text must hold no `$`, backtick or backslash. Any other char outside
@@ -67,6 +79,9 @@ function isGhRead(raw: string): boolean {
       if (api && HEADER.test(x)) { j++; if (!rq[j] || !ACCEPT.test(rest[j] ?? '')) return false; continue }
       if (api && x.startsWith('--header=')) { if (!rq[j] || !ACCEPT.test(x.slice(9))) return false; continue }
       if ((api ? API_VALUE : /^(-h|--hostname)$/).test(x)) { j++; if (j >= rest.length || (rq[j] && !JQ.test(x))) return false; continue }
+      if (api && (x === '-X' || x === '--method')) { if (rest[++j] !== 'GET') return false; continue } // card 371 A1: GET only
+      if (api && (x === '-XGET' || x === '--method=GET')) continue
+      if (api && rq[j] && isQuotedEndpoint(x) && apiPositionals(rest) === 1) continue
       if (rq[j] && !(api && x.startsWith('--jq='))) return false
       if (!x.startsWith('-')) continue
       if (api ? !API_FLAG.test(x) && !API_EQ.test(x) : !/^(-a|--active|(-h|--hostname)=.*)$/.test(x)) return false
@@ -82,6 +97,37 @@ function isGhRead(raw: string): boolean {
     else a.push(x)
   }
   return !!READ[group] && (!a[0] || READ[group]!.includes(a[0]))
+}
+
+// Card 371 A1 (owner, 2026-12-05): a read may start with `cd <dir> &&` and pipe into filters that only read stdin.
+// No long option on a filter, so `sort --compress-program` (it runs a program on the gh output) never passes.
+const CD = /^\s*cd\s+[A-Za-z0-9 ._/~-]+&&\s*/
+const FILTERS = new Set(['head', 'tail', 'jq', 'wc', 'grep', 'sort', 'uniq', 'cut'])
+
+// The `|` segments outside quotes; undefined on an open quote or an empty segment (`||`).
+function pipeSegments(raw: string): string[] | undefined {
+  const segs: string[] = []
+  let cur = '', quote = ''
+  for (const c of raw) {
+    if (quote) { if (c === quote) quote = ''; cur += c }
+    else if (c === "'" || c === '"') { quote = c; cur += c }
+    else if (c === '|') { segs.push(cur); cur = '' }
+    else cur += c
+  }
+  segs.push(cur)
+  return quote || segs.some(x => !x.trim()) ? undefined : segs
+}
+
+function isReadFilter(seg: string): boolean {
+  const tk = tokenize(seg)
+  return !!tk && !tk.q[0] && FILTERS.has(tk.t[0] ?? '') && tk.t.every(x => !x.startsWith('--'))
+}
+
+// A gh read, optionally after `cd <dir> &&` and piped into read filters. Only gh and the filters run, so a `git`
+// word in it is text (`gh pr view 1 | grep 'git push'`).
+function isReadPipeline(raw: string): boolean {
+  const segs = pipeSegments(raw.replace(CD, ''))
+  return !!segs && isGhRead(segs[0]!) && segs.slice(1).every(isReadFilter)
 }
 
 // Issue #54: the repository a remote clone or download names, or undefined. The caller asks the owner (never denies).
@@ -157,7 +203,7 @@ export function ghWriteVerb(command: string, powershell = false): string | undef
   if (text === undefined) return undefined
   const ghHit = GH.test(text)
   if (powershell) return verbOf(text, ghHit)
-  if (!gitHit && isGhRead(command)) return undefined
+  if (isReadPipeline(command)) return undefined
   if (/^\s*(grep|egrep|fgrep)\s/.test(command) && !/[;|&$()<>`\n]/.test(command)) return undefined
   return verbOf(text, ghHit)
 }

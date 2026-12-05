@@ -6,7 +6,7 @@
 |---|---|
 | Status | entregue em 2026-10-22 |
 | Responsável | Daniel Malka |
-| Criado / atualizado | 2026-10-21 / 2026-10-22 (emendado em 2026-10-21 após a rodada 1 da revisão de segurança; emendado de novo em 2026-10-21 após a rodada 2 da revisão de segurança; emendado uma terceira vez em 2026-10-21 após a rodada 3 da revisão de segurança; emendado uma quarta vez em 2026-10-21: o analisador é substituído por uma regra curta (decisão do dono); emendado uma quinta vez em 2026-10-21 após a rodada 4 da revisão de segurança; emendado uma sexta vez em 2026-10-22 após a rodada 5 da revisão de segurança, escolha "a" do dono: uma última rodada curta; emendado uma sétima vez em 2026-10-22 após a rodada 6 da revisão de segurança, escolha "a" do dono: uma rodada extra; emendado uma oitava vez em 2026-10-22 após a rodada 7 da revisão de segurança, escolha "a" do dono: a forma barra invertida seguida de nova linha é um contorno aceito) |
+| Criado / atualizado | 2026-10-21 / 2026-10-22 (emendado em 2026-10-21 após a rodada 1 da revisão de segurança; emendado de novo em 2026-10-21 após a rodada 2 da revisão de segurança; emendado uma terceira vez em 2026-10-21 após a rodada 3 da revisão de segurança; emendado uma quarta vez em 2026-10-21: o analisador é substituído por uma regra curta (decisão do dono); emendado uma quinta vez em 2026-10-21 após a rodada 4 da revisão de segurança; emendado uma sexta vez em 2026-10-22 após a rodada 5 da revisão de segurança, escolha "a" do dono: uma última rodada curta; emendado uma sétima vez em 2026-10-22 após a rodada 6 da revisão de segurança, escolha "a" do dono: uma rodada extra; emendado uma oitava vez em 2026-10-22 após a rodada 7 da revisão de segurança, escolha "a" do dono: a forma barra invertida seguida de nova linha é um contorno aceito; emendado uma nona vez em 2026-12-05 pelo cartão 371 A1, decisão do dono: a leitura do `gh` aceita aspas simples no valor de `--jq` e no endpoint, `cd <dir> &&`, `-X GET` e pipe para filtros de leitura, ver §2.3) |
 | Tickets | T-2701, T-2702, T-2703, T-2704 (planejados) |
 | Origem | Revisão de segurança do PRD-026 (S3 residual), conversa com o dono em 2026-10-21 (descoberta DISC-007); medição M2 da receita do opencode, 2026-10-21 |
 | Depende de | PRD-026 (entregue, 0.32.0) |
@@ -98,8 +98,8 @@ PowerShell: nenhum dos dois casos permitidos se aplica. Um comando de PowerShell
 
 Todo comando disparado fora dos dois casos permitidos é negado, mesmo quando é inofensivo. Falsos positivos aceitos:
 
-- Um comando composto que cita `gh` (`cd x && gh pr view 1`). Rode a leitura sozinha.
-- Uma leitura do gh com aspas ou outros caracteres especiais (`gh pr view 1 --jq '.x'`).
+- Um comando composto que cita `gh` (`gh pr view 1; ls`), fora das formas da emenda de 2026-12-05 abaixo. Rode a leitura sozinha.
+- Uma leitura do gh com aspas ou outros caracteres especiais fora dos lugares que a emenda de 2026-12-05 aceita (`gh pr view 1 'x'`, `gh pr view 1 --jq .x ; ls`).
 - Um comando git que cita uma palavra de escrita (`git log --grep=push`, ou uma mensagem de commit que cita push). Só o `release-manager` faz commits.
 - Uma busca que não é grep e cita `gh` ou uma palavra de escrita do git (`rg 'git push'`).
 - Um caminho com uma parte `gh` (`ls ~/.config/gh`).
@@ -109,6 +109,15 @@ Todo comando disparado fora dos dois casos permitidos é negado, mesmo quando é
 - Uma leitura do `gh` cujo nome de binário não está em minúsculas (`GH pr view 1`). A checagem de leitura usa o comando bruto, então é negada. Isso é falha fechada.
 
 A mensagem de negação diz ao agente para usar a ferramenta Grep em uma busca de texto. O dono pode rodar o comando na sessão principal.
+
+**Emenda de 2026-12-05 (cartão 368, 0.62.0, e cartão 371 A1, 0.63.0; decisão do dono no cartão 371: "Segue nas suas recomendações para essas 5 perguntas", sobre o estudo `dev-harness-guardrails/estudo.html` v1.0, pergunta 2).** O primeiro caso permitido do ponto 5, a leitura do gh, passa a aceitar também uma linha de leitura. A regra continua curta e sem analisador de shell; ela só reconhece estas formas:
+
+- `cd <dir> &&` no início, com `<dir>` só de letras, dígitos, espaço, `.`, `_`, `/`, `~` e `-`.
+- Aspas, separadas como o shell separa (cartão 368, 0.62.0): o valor de `--jq` ou `-q` pode vir entre aspas simples ou duplas (nas duplas, sem `$`, acento grave nem `\`), e o `gh api` aceita `-H`/`--header` entre aspas só com um `Accept: <tipo>`. Pelo cartão 371 A1, o endpoint do `gh api` também pode vir entre aspas, quando é o único argumento posicional e é um caminho (tem `/`, só `A-Z a-z 0-9 . _ / : = , @ % + ? & -`, não começa com `-`, sem `://`); `'graphql'` e um segundo argumento entre aspas continuam fora. Fora das aspas, `\`, acento grave, `$`, `;`, `&`, `<`, `>`, `(`, `)` e nova linha continuam fora.
+- `gh api` com `-X GET`, `-XGET`, `--method GET` ou `--method=GET`. Qualquer outro método, `-f`, `-F`, `--input`, outro `-H` que não seja `Accept`, `graphql` e URL completa continuam negados.
+- Um pipe (`|`) da leitura para filtros que só leem a entrada: `head`, `tail`, `jq`, `wc`, `grep`, `sort`, `uniq`, `cut`, sem opção longa (`--…`, com ou sem aspas). Isso fecha o `sort --compress-program`, que roda um programa sobre a saída do `gh`.
+
+Numa linha de leitura, um `git` ou uma palavra de escrita só aparece como texto (por exemplo, `gh pr view 1 | grep 'git push'`), então a linha passa mesmo que o texto de disparo tenha `git`. A escrita continua negada, inclusive depois de `|`, `&&`, `;` ou `||` (`gh pr list | sh`, `cd x && gh pr view 1 && gh pr merge 1`, `gh pr view 1 | head; git push`). Os falsos positivos de grep composto e de interpretador que só cita `git push` ou `gh pr` (`cd x; grep -rn 'git push' docs`, um `python3` com heredoc) continuam negados: afrouxá-los reabre o contorno do §2.4. O ask de clone (issue #54) não muda. Os 26 comandos do estudo viraram casos em `gh-guard.test.ts`.
 
 ### 2.4 Contornos conhecidos (aceitos, não corrigidos)
 
