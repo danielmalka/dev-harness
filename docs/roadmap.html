@@ -639,7 +639,7 @@ profiles/"] --> B["dh build"]
           <code>fs.write</code> um caminho com o segmento <code>C:</code> ("takes plain names (host check)") e o teste falhava. Passa a usar um caminho POSIX
           e continua provando que o USERPROFILE é o último fallback. A conversão <code>/C:/…</code> → <code>C:/…</code> da pasta de sessões ganha um teste puro
           (<code>sessionsDir</code>, extraída do <code>snapshotDir</code> sem mudar o comportamento do mod).</p>
-        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.63.1; <code>adapters/claude-code/plugin/hooks/snapshot.engine.test.ts</code>; PRD-014 R10.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 0.63.1; <code>adapters/claude-code/plugin/hooks/snapshot.engine.test.ts</code>; <code>adapters/claude-code/plugin/hooks/panel.ts</code> e <code>panel.test.ts</code>; PRD-014 R10.</p>
         <p><strong>Testado?</strong> <code>claude plugin test</code> nas CLIs 2.1.337 e 2.1.332, <code>go test ./...</code>, <code>go vet ./...</code>, <code>dh build</code> e <code>dh validate</code>; prova de clone limpo dos binários (a versão muda).</p>
       </div>
 

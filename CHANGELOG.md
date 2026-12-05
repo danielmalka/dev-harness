@@ -2,7 +2,7 @@
 
 ## 0.63.1 — 2026-12-05
 
-- **Teste R10 do USERPROFILE passa no WSL com a CLI 2.1.337 (cartão 373, F1 do cartão 374)**. Plano de etapas da v1.0.0 aprovado pelo dono em 2026-12-05; caminho crítico (`REVIEW.md`) com o ok do dono, só para os testes. Muda a versão (e por isso o binário).
+- **Teste R10 do USERPROFILE passa no WSL com a CLI 2.1.337 (cartão 373, F1 do cartão 374)**. Plano de etapas da v1.0.0 aprovado pelo dono em 2026-12-05; caminho crítico (`REVIEW.md`), tudo com o ok do dono: mudam os testes e entra uma extração sem efeito no mod (`sessionsDir` em `panel.ts`, que reaproveita o `native` de `lib/gate.ts`). Muda a versão (e por isso o binário).
   - `snapshot.engine.test.ts`, "R10 USERPROFILE is the last fallback": usava um caminho Windows, e no WSL a CLI 2.1.337 recusa no `fs.write` um caminho com o segmento `C:` ("takes plain names (host check)") antes de chegar ao mock; o teste recebia 0 arquivos. Passa a usar `/w/u` e confere o caminho exato `/w/u/.harness/sessions/<id>.json`. Continua provando que o USERPROFILE é o último fallback; a forma Windows segue coberta fora do motor: `homeFrom` em `runtime-guard.test.ts` e, em `panel.test.ts`, o `resolvePath` e um teste novo da conversão `/C:/…` → `C:/…` da pasta de sessões (achado Minor da revisão do 46bd6d0). Para testá-la, a conversão do `snapshotDir` (`panel.ts`) virou a função pura exportada `sessionsDir`, que usa o `native` de `lib/gate.ts` (a mesma regex); o comportamento do mod não muda.
   - O teste de tempo do `gh-guard.test.ts` já compara razões desde a 0.63.0 (`scalesLinearly`: só reprova quando 4n passa de 1,5 s e cresceu 9 vezes ou mais); não muda.
 - Sem comando, agente ou skill novo. Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
