@@ -198,7 +198,7 @@ Pergunta: a entrega de convites passa do caminho da requisição para um provedo
 
 ## Relacionado
 
-Papéis: `architect`, `coordinator`, `implementation-planner`, `builder`, `reviewer`. Usada dentro de `/dh:plan`. Skills: `repository-mapping` fornece a área afetada, `implementation-planning` consome a forma escolhida e seus contratos, `api-contracts` para a interface em si, `data-migrations` quando a escolha muda dados armazenados, `security-review` quando a decisão move uma fronteira de confiança.
+Papéis: `architect`, `coordinator`, `implementation-planner`, `builder`, `reviewer`. Usada dentro de `/dh-plan`. Skills: `repository-mapping` fornece a área afetada, `implementation-planning` consome a forma escolhida e seus contratos, `api-contracts` para a interface em si, `data-migrations` quando a escolha muda dados armazenados, `security-review` quando a decisão move uma fronteira de confiança.
 
 ## Caso de prova
 

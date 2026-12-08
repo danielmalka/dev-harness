@@ -157,18 +157,57 @@ func TestAntigravityPackage(t *testing.T) {
 		}
 	})
 
-	t.Run("every command becomes a skill (R7)", func(t *testing.T) {
+	t.Run("every command becomes a dh- prefixed skill (R7)", func(t *testing.T) {
 		commands, _ := filepath.Glob(filepath.Join(root, ".commands", "*.md"))
 		if len(commands) == 0 {
 			t.Fatal("no commands in sources")
 		}
 		for _, command := range commands {
 			name := strings.TrimSuffix(filepath.Base(command), ".md")
-			want, _ := os.ReadFile(command)
-			got, err := os.ReadFile(filepath.Join(agy, "skills", name, "SKILL.md"))
-			if err != nil || !bytes.Equal(got, want) {
-				t.Errorf("command %s is not a skill of the package: %v", name, err)
+			got, err := os.ReadFile(filepath.Join(agy, "skills", "dh-"+name, "SKILL.md"))
+			if err != nil || !strings.HasPrefix(string(got), "---\nname: dh-"+name+"\n") {
+				t.Errorf("command %s is not the skill dh-%s: %v", name, name, err)
 			}
+			if _, err := os.Stat(filepath.Join(agy, "skills", name)); err == nil {
+				t.Errorf("package keeps the raw skills/%s", name)
+			}
+		}
+	})
+
+	t.Run("/dh:<command> becomes /dh-<command> in the whole package", func(t *testing.T) {
+		commands, _ := filepath.Glob(filepath.Join(root, ".commands", "*.md"))
+		known := map[string]bool{}
+		for _, command := range commands {
+			known[strings.TrimSuffix(filepath.Base(command), ".md")] = true
+		}
+		sawDash := false
+		_ = filepath.WalkDir(agy, func(path string, entry os.DirEntry, err error) error {
+			if err != nil || entry.IsDir() {
+				return err
+			}
+			data, _ := os.ReadFile(path)
+			for _, m := range commandRef.FindAllSubmatch(data, -1) {
+				if known[string(m[1])] {
+					t.Errorf("%s keeps %s", path, m[0])
+				}
+			}
+			sawDash = sawDash || regexp.MustCompile(`/dh-[a-z]`).Match(data)
+			return nil
+		})
+		if !sawDash {
+			t.Error("no /dh-<command> reference in the package")
+		}
+		data, err := os.ReadFile(filepath.Join(agy, "skills", "dh-plan-loop", "SKILL.md"))
+		if err != nil || !bytes.Contains(data, []byte("/dh-plan-loop")) || bytes.Contains(data, []byte("/dh:plan")) {
+			t.Errorf("plan-loop must cite /dh-plan-loop and no /dh:plan: %v", err)
+		}
+	})
+
+	t.Run("the Claude Code package keeps /dh:", func(t *testing.T) {
+		_, claude, _ := buildRepoAntigravity(t)
+		data, err := os.ReadFile(filepath.Join(claude, "commands", "plan.md"))
+		if err != nil || !bytes.Contains(data, []byte("/dh:")) || bytes.Contains(data, []byte("/dh-")) {
+			t.Errorf("claude package command plan must keep /dh: only: %v", err)
 		}
 	})
 
@@ -303,5 +342,32 @@ func TestBuildKeepsPreexistingBackupNamedFile(t *testing.T) {
 	}
 	if data, err := os.ReadFile(keep); err != nil || string(data) != "mine" {
 		t.Fatalf("a preexisting %s was removed: %v", keep, err)
+	}
+}
+
+func TestRewriteCommandRefsLeavesUnknownForms(t *testing.T) {
+	known := map[string]bool{"plan": true, "plan-loop": true}
+	got := string(rewriteCommandRefs([]byte("/dh:plan /dh:plan-loop /dh: /dh:unknown /dh:plan."), known))
+	want := "/dh-plan /dh-plan-loop /dh: /dh:unknown /dh-plan."
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestAntigravityCommandCollidingWithDhSkillFails(t *testing.T) {
+	root := t.TempDir()
+	for path, content := range map[string]string{
+		"templates/t.md":        "t\n",
+		"profiles/p.yaml":       "p: 1\n",
+		".skills/dh-x/SKILL.md": "---\nname: dh-x\n---\n",
+		".commands/x.md":        "---\nname: x\n---\n",
+	} {
+		if err := writeFile(filepath.Join(root, path), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	err := buildAntigravity(root, filepath.Join(t.TempDir(), "pkg"), "0.0.0", Options{})
+	if err == nil || !strings.Contains(err.Error(), "colide") {
+		t.Fatalf("want collision error, got %v", err)
 	}
 }

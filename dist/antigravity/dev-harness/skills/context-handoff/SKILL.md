@@ -223,7 +223,7 @@ O fim do arquivo histórico mostra o lote 2026-04-02-1, delimitadores presentes,
 
 ## Relacionado
 
-Papéis: `coordinator`, `docs-guide`, `repo-scout`. Comandos: `/dh:handoff`, `/dh:resume`, `/dh:consolidate-memory`, `/dh:document`. Skills: `delivery-readiness`, `project-onboarding`, `repository-mapping`. Templates: a pasta `templates/` que acompanha o kit (`templates/MEMORY.md`, `templates/EPOCHAL.md`, `templates/RISKS.md`).
+Papéis: `coordinator`, `docs-guide`, `repo-scout`. Comandos: `/dh-handoff`, `/dh-resume`, `/dh-consolidate-memory`, `/dh-document`. Skills: `delivery-readiness`, `project-onboarding`, `repository-mapping`. Templates: a pasta `templates/` que acompanha o kit (`templates/MEMORY.md`, `templates/EPOCHAL.md`, `templates/RISKS.md`).
 
 ## Caso de prova
 

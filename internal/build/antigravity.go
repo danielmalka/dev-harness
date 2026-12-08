@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/danielmalka/dev-harness/internal/kit"
@@ -26,6 +27,67 @@ var agyTools = map[string]string{
 var coordinatorTools = []string{
 	"invoke_subagent", "run_command", "read_file", "write_file", "edit_file",
 	"send_message", "update_steps", "search_web",
+}
+
+// commandRef matches /dh:<word> as the Claude Code plugin writes it; the word may be a prefix of
+// something longer (plan-loop), so the whole [a-z-] run is captured and then looked up.
+var commandRef = regexp.MustCompile(`/dh:([a-z][a-z-]*)`)
+
+// rewriteCommandRefs turns /dh:<command> into /dh-<command> for the known commands: agy has no
+// plugin commands, so each one is the skill dh-<command>. A bare /dh: or an unknown word is left
+// alone (it is prose about the namespace, not an invocation).
+func rewriteCommandRefs(data []byte, commands map[string]bool) []byte {
+	return commandRef.ReplaceAllFunc(data, func(match []byte) []byte {
+		if name := string(match[len("/dh:"):]); commands[name] {
+			return []byte("/dh-" + name)
+		}
+		return match
+	})
+}
+
+// rewriteTree rewrites the command references of every file under dir in place.
+func rewriteTree(dir string, commands map[string]bool) error {
+	return filepath.WalkDir(dir, func(path string, entry os.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		return writeFile(path, rewriteCommandRefs(data, commands), info.Mode().Perm())
+	})
+}
+
+// compareRewritten checks that every source file equals its package copy after the rewrite; with
+// strict, files that only exist in the package are an error too.
+func compareRewritten(source, destination string, commands map[string]bool, strict bool) error {
+	files := treeFiles(source)
+	for relative := range files {
+		left, err := os.ReadFile(filepath.Join(source, relative))
+		if err != nil {
+			return err
+		}
+		right, err := os.ReadFile(filepath.Join(destination, relative))
+		if err != nil {
+			return fmt.Errorf("ausente %s", relative)
+		}
+		if string(rewriteCommandRefs(left, commands)) != string(right) {
+			return fmt.Errorf("difere %s", relative)
+		}
+	}
+	if strict {
+		for relative := range treeFiles(destination) {
+			if !files[relative] {
+				return fmt.Errorf("sobra %s", relative)
+			}
+		}
+	}
+	return nil
 }
 
 // shortDescription keeps the first sentence of a block-scalar description, dropping the
@@ -120,7 +182,8 @@ func translateAgent(name string, data []byte) ([]byte, error) {
 }
 
 // buildAntigravity stages the agy package in pkg from the same sources as the Claude Code one.
-// Commands become skills (agy plugins have no commands) and agents get a translated frontmatter.
+// Commands become skills named dh-<command> (agy plugins have no commands) and /dh:<command> in
+// the text becomes /dh-<command>; agents get a translated frontmatter.
 func buildAntigravity(root, pkg, version string, options Options) error {
 	for _, pair := range []struct{ source, destination string }{
 		{source: ".skills", destination: "skills"},
@@ -135,16 +198,32 @@ func buildAntigravity(root, pkg, version string, options Options) error {
 	if err != nil {
 		return err
 	}
+	known := make(map[string]bool, len(commands))
+	for _, command := range commands {
+		known[strings.TrimSuffix(filepath.Base(command), ".md")] = true
+	}
+	// The plain copies are rewritten before the commands are staged, so dh-<name> skills that
+	// come from the sources are still detected as collisions below.
+	for _, directory := range []string{"skills", "templates", "profiles"} {
+		if err := rewriteTree(filepath.Join(pkg, directory), known); err != nil {
+			return err
+		}
+	}
 	for _, command := range commands {
 		name := strings.TrimSuffix(filepath.Base(command), ".md")
-		target := filepath.Join(pkg, "skills", name, "SKILL.md")
+		target := filepath.Join(pkg, "skills", "dh-"+name, "SKILL.md")
 		if isRegular(target) {
-			return fmt.Errorf("o comando %s colide com a skill de mesmo nome", name)
+			return fmt.Errorf("o comando %s colide com a skill dh-%s", name, name)
 		}
 		data, err := os.ReadFile(command)
 		if err != nil {
 			return err
 		}
+		data = rewriteCommandRefs(data, known)
+		if !strings.HasPrefix(string(data), "---\nname: "+name+"\n") {
+			return fmt.Errorf("o comando %s: frontmatter sem name: %s na primeira linha", name, name)
+		}
+		data = append([]byte("---\nname: dh-"+name+"\n"), data[len("---\nname: "+name+"\n"):]...)
 		if err := writeFile(target, data, 0o644); err != nil {
 			return err
 		}
@@ -162,6 +241,7 @@ func buildAntigravity(root, pkg, version string, options Options) error {
 		if err != nil {
 			return err
 		}
+		translated = rewriteCommandRefs(translated, known)
 		if err := writeFile(filepath.Join(pkg, "agents", filepath.Base(agent)), translated, 0o644); err != nil {
 			return err
 		}
@@ -202,9 +282,10 @@ func buildAntigravity(root, pkg, version string, options Options) error {
 			MinimumVersion: "1.5.25", // measured with agy plugin validate (T-910)
 		},
 		Inventory: inventory{
-			Agents:    names(filepath.Join(pkg, "agents"), "*.md"),
-			Commands:  names(filepath.Join(root, ".commands"), "*.md"),
-			Skills:    skillNames(filepath.Join(root, ".skills")),
+			Agents: names(filepath.Join(pkg, "agents"), "*.md"),
+			// The commands are the dh-<name> skills of the package, so they are listed there.
+			Commands:  []string{},
+			Skills:    skillNames(filepath.Join(pkg, "skills")),
 			Profiles:  names(filepath.Join(pkg, "profiles"), "*.yaml"),
 			Templates: templateNames(filepath.Join(pkg, "templates")),
 		},
@@ -219,13 +300,14 @@ func buildAntigravity(root, pkg, version string, options Options) error {
 		return err
 	}
 
-	// agents/ is translated and commands/ became skills, so only the plain copies are compared.
+	// agents/ is translated and commands/ became skills, so only the plain copies are compared,
+	// each one after the same rewrite of the command references.
 	for _, pair := range []struct{ source, destination string }{{"templates", "templates"}, {"profiles", "profiles"}} {
-		if err := compareTrees(filepath.Join(root, pair.source), filepath.Join(pkg, pair.destination)); err != nil {
+		if err := compareRewritten(filepath.Join(root, pair.source), filepath.Join(pkg, pair.destination), known, true); err != nil {
 			return fmt.Errorf("cópia divergente: %s -> %s: %w", pair.source, pair.destination, err)
 		}
 	}
-	if err := compareCopiedTree(filepath.Join(root, ".skills"), filepath.Join(pkg, "skills")); err != nil {
+	if err := compareRewritten(filepath.Join(root, ".skills"), filepath.Join(pkg, "skills"), known, false); err != nil {
 		return fmt.Errorf("cópia divergente: .skills -> skills: %w", err)
 	}
 	report, err := kit.Validate(pkg, kit.Options{SkipMinimumCounts: options.SkipMinimumCounts})

@@ -62,7 +62,7 @@ Dois movimentos, um procedimento: descobrir o que esta máquina e este projeto r
 7. **Proponha o perfil do projeto.** Liste os perfis realmente empacotados com o kit no momento da execução (`profiles/*.yaml`, excluindo `base.yaml`, que é o pai de todos) e leia as dicas de `stack` de cada um; nunca confie numa lista de memória, porque perfis são adicionados entre releases. Nomeie a correspondência mais próxima por evidência direta de stack no repositório (manifesto, arquivo de trava, Dockerfile, executor de testes); caso contrário, escreva `none, custom` e aplique mesmo assim as convenções de `base`. Liste todo campo que você definiria, com a origem de cada valor. Um comando que você copiou de um manifesto é um fato. Um comando que você presumiu a partir da stack é uma hipótese e deve ser rotulado como tal, não escrito como assentado. Leia `profiles/README.md` para o esquema.
 
 8. **Aplique só o que está autorizado, e só onde nada existe.**
-   - Decida o modo e o registro primeiro (`/dh:setup` cuida disso): rode `dh harness-path --json` (o `bin/dh` empacotado (`bin\dh.cmd` no Windows) a partir do diretório do plugin carregado, como em `.commands/doctor.md`; o mesmo vale para `dh link`) e leia `defaults`; o modo é `defaults.mode` quando preenchido, senão pergunte ao dono uma vez para este projeto (`repo` ou `global`); `defaults` todo vazio significa os padrões de hoje. Em `repo`, crie `<repo>/.harness/` antes de qualquer outra coisa; depois rode `dh link [name]`, que sempre registra o projeto (em `repo` nunca cria `<home>/projects/<name>/`; em `global` cria), e cole o bloco `defaults.reviewers` no novo `project.yaml`. O `dh link` não recebe o modo (não há flag `--mode`): ele o deduz da existência de `<repo>/.harness/`. Por isso `repo` vira criar `<repo>/.harness/` antes do `dh link`, e `global` vira rodar só o `dh link`. Nunca leia `config.yaml`; só o binário lê. Tudo o que vem abaixo é escrito no harness dir resolvido (`<home>/projects/<name>/` em `global`), exceto o passo do guia de revisão: `REVIEW.md` é o único arquivo escrito na árvore do repositório, nos dois modos. Em `global`, lembre o dono de `~/.harness` em `additionalDirectories` de `~/.claude/settings.json`, sem escrevê-lo.
+   - Decida o modo e o registro primeiro (`/dh-setup` cuida disso): rode `dh harness-path --json` (o `bin/dh` empacotado (`bin\dh.cmd` no Windows) a partir do diretório do plugin carregado, como em `.commands/doctor.md`; o mesmo vale para `dh link`) e leia `defaults`; o modo é `defaults.mode` quando preenchido, senão pergunte ao dono uma vez para este projeto (`repo` ou `global`); `defaults` todo vazio significa os padrões de hoje. Em `repo`, crie `<repo>/.harness/` antes de qualquer outra coisa; depois rode `dh link [name]`, que sempre registra o projeto (em `repo` nunca cria `<home>/projects/<name>/`; em `global` cria), e cole o bloco `defaults.reviewers` no novo `project.yaml`. O `dh link` não recebe o modo (não há flag `--mode`): ele o deduz da existência de `<repo>/.harness/`. Por isso `repo` vira criar `<repo>/.harness/` antes do `dh link`, e `global` vira rodar só o `dh link`. Nunca leia `config.yaml`; só o binário lê. Tudo o que vem abaixo é escrito no harness dir resolvido (`<home>/projects/<name>/` em `global`), exceto o passo do guia de revisão: `REVIEW.md` é o único arquivo escrito na árvore do repositório, nos dois modos. Em `global`, lembre o dono de `~/.harness` em `additionalDirectories` de `~/.claude/settings.json`, sem escrevê-lo.
    - Idioma: o kit é só pt-BR (ADR-011), então o setup nunca pergunta nem registra idioma. Commits, PRs, código, comentários e docstrings do projeto são sempre em inglês, sem chave no `project.yaml`.
    - Guia de revisão, em `repo` e em `global`: quando o projeto não tem arquivo de guia de revisão, o Coordenador cria `REVIEW.md` na raiz do repositório como cópia literal de `templates/REVIEW.md` (escrita trivial de texto, ADR-018; ele copia com `cp` e confere com `cmp`, sem ler o conteúdo, e um ajuste ao conteúdo vai a um especialista) e `review_guide: REVIEW.md` (um caminho relativo ao repositório, nunca absoluto nem com `..`) é escrito no `project.yaml`. O arquivo é escrito em pt-BR (ADR-011). Arquivo presente e chave ausente: registre a chave, deixe o arquivo intacto. Chave apontando para um arquivo existente: não mude nada. Nunca sobrescreva.
    - Crie `project.yaml` só se ele estiver ausente. Se estiver presente, compare e reporte cada divergência; atualizar um perfil existente é uma edição delimitada à parte, não inicialização de onboarding.
@@ -77,11 +77,11 @@ Dois movimentos, um procedimento: descobrir o que esta máquina e este projeto r
 
 ## Bootstrap do repositório e linha de referência do arquivo de fatos
 
-O texto dessas duas seções está em [references/bootstrap-e-fatos.md](references/bootstrap-e-fatos.md); leia-o quando `/dh:setup` oferecer o mapa ou a linha do arquivo de fatos.
+O texto dessas duas seções está em [references/bootstrap-e-fatos.md](references/bootstrap-e-fatos.md); leia-o quando `/dh-setup` oferecer o mapa ou a linha do arquivo de fatos.
 
 ## Linha de referência do mapa de verificação
 
-Parte de `/dh:setup`, depois do mapa e nos dois modos do harness dir. A linha usa o mesmo sim da linha do `Fatos do sistema:`; se o dono recusou aquela, esta também não é escrita, e não há uma segunda pergunta. Sem o sim, o setup não toca o arquivo.
+Parte de `/dh-setup`, depois do mapa e nos dois modos do harness dir. A linha usa o mesmo sim da linha do `Fatos do sistema:`; se o dono recusou aquela, esta também não é escrita, e não há uma segunda pergunta. Sem o sim, o setup não toca o arquivo.
 
 - A linha, no modo `repo`:
 
@@ -101,7 +101,7 @@ Como provar cada parte: ver REPO-MAP §7 no harness dir (caminho em "dh harness-
 
 ## Linha de referência dos riscos
 
-Parte de `/dh:setup`, nos dois modos do harness dir. Leva ao projeto a regra de consultar riscos e fatos nos gatilhos certos, para quem não carrega o `coordinator` (um papel aberto sozinho, uma CLI externa). A linha usa o mesmo sim da linha do `Fatos do sistema:`; se o dono recusou aquela, esta também não é escrita, e não há uma segunda pergunta. Sem o sim, o setup não toca o arquivo (origem: cartão 313, decisão 6 do dono, 2026-12-03).
+Parte de `/dh-setup`, nos dois modos do harness dir. Leva ao projeto a regra de consultar riscos e fatos nos gatilhos certos, para quem não carrega o `coordinator` (um papel aberto sozinho, uma CLI externa). A linha usa o mesmo sim da linha do `Fatos do sistema:`; se o dono recusou aquela, esta também não é escrita, e não há uma segunda pergunta. Sem o sim, o setup não toca o arquivo (origem: cartão 313, decisão 6 do dono, 2026-12-03).
 
 - A linha, no modo `repo`:
 
@@ -121,7 +121,7 @@ Riscos do projeto: antes de planejar, decidir arquitetura, corrigir área sensí
 
 ## Prova dos comandos
 
-Parte opcional de `/dh:setup`, depois do mapa e do §7, e exige um consentimento **separado** do sim das linhas do `FACTS.md` e do mapa. O Coordenador pergunta ao dono, uma vez, se autoriza rodar `test`, `lint` e `build` uma vez, sem instalar, com teto de 10 minutos. Um não ou o silêncio deixa o resultado `not-run`.
+Parte opcional de `/dh-setup`, depois do mapa e do §7, e exige um consentimento **separado** do sim das linhas do `FACTS.md` e do mapa. O Coordenador pergunta ao dono, uma vez, se autoriza rodar `test`, `lint` e `build` uma vez, sem instalar, com teto de 10 minutos. Um não ou o silêncio deixa o resultado `not-run`.
 
 - Com o sim, o Coordenador despacha o `qa-verifier` (o papel com shell) com os comandos de `project.yaml` e o teto. Ele roda só esses comandos, uma vez, sem instalar, e não escreve teste, código nem documento; devolve a matriz `passed/failed/not-run` e o que ficou de fora.
 - Sem o sim, nenhum comando roda; o `MEMORY.md` e o relatório registram `not-run`.
@@ -230,7 +230,7 @@ Entrada: o Coordenador da sessão principal carrega o kit em um repositório de 
 
 ## Relacionado
 
-Papéis: `coordinator`, `repo-scout` (pode contribuir só com a parte de inventário do kit, passos 1-2; sondagens de ambiente e qualquer escrita exigem um papel com shell e um conjunto de escrita autorizado), `builder`. Comandos: `/dh:doctor`, `/dh:setup`. Skills: `repository-mapping` para a organização do código quando o ambiente já é conhecido, `context-handoff` para levar o diagnóstico a outra sessão, `delivery-readiness` quando as mesmas lacunas decidem se um release pode ser preparado.
+Papéis: `coordinator`, `repo-scout` (pode contribuir só com a parte de inventário do kit, passos 1-2; sondagens de ambiente e qualquer escrita exigem um papel com shell e um conjunto de escrita autorizado), `builder`. Comandos: `/dh-doctor`, `/dh-setup`. Skills: `repository-mapping` para a organização do código quando o ambiente já é conhecido, `context-handoff` para levar o diagnóstico a outra sessão, `delivery-readiness` quando as mesmas lacunas decidem se um release pode ser preparado.
 
 ## Caso de prova
 

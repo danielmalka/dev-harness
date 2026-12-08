@@ -19,7 +19,7 @@ Uma fatia estabilizada precisa de um juiz que não seja o autor (merge, handoff,
 
 - **Escopo e ponto de comparação** (commit base, branch ou tag; senão, os arquivos tocados e o estado anterior deles): pergunte; nunca assuma o repositório inteiro.
 - **Requisito** (resumo, plano, issue, aceite): se faltar, a especificação fica `not-run` com o motivo, status `incomplete`; nunca o invente.
-- **Guia de revisão**: `review_guide` no `project.yaml`, lido a partir da revisão base, nunca da head; um caminho relativo ao repositório, sem `..`, com o alvo (links simbólicos inclusive) dentro do repositório. Se ausente ou inseguro, reporte "sem guia de revisão" e o motivo, aponte para `/dh:setup`, registre o eixo como `not-run`, use regras genéricas; nunca crie o arquivo.
+- **Guia de revisão**: `review_guide` no `project.yaml`, lido a partir da revisão base, nunca da head; um caminho relativo ao repositório, sem `..`, com o alvo (links simbólicos inclusive) dentro do repositório. Se ausente ou inseguro, reporte "sem guia de revisão" e o motivo, aponte para `/dh-setup`, registre o eixo como `not-run`, use regras genéricas; nunca crie o arquivo.
 - **Reentrada**: o último estado revisado e os achados `closed` (local, título, caminho da evidência; sem o raciocínio do `builder`). Sem estado: pergunte; sem lista: nenhum está fechado.
 - Julgue pelas convenções do projeto; sem elas, pelos padrões da linguagem de programação. A evidência do autor não é verificada.
 - **Idioma de commit e de comentário de código**: sempre em inglês, sem exceção e sem chave de configuração (ADR-011); o `AGENTS.md`, o `CLAUDE.md` ou o `README.md` do projeto não mudam isso. Um comentário ou docstring novo, ou uma mensagem de commit do diff, fora do inglês é um achado Minor (nunca bloqueia). README, `docs/` e os outros documentos do projeto ficam fora desta regra.
@@ -52,7 +52,7 @@ Leia todos os achados primeiro; verifique cada um contra a árvore antes de impl
 - Comparação: <ref base>..<ref head>
 - Fonte do requisito: <caminho ou "nenhuma disponível">
 - Correção | Regressão | Aderência à especificação | Superfície de segurança: <o que foi rastreado, "não coberto", ou "não se aplica" (só segurança)>, uma linha cada
-- Guia de revisão: <caminho lido, ou "not-run: sem guia de revisão, rode /dh:setup">
+- Guia de revisão: <caminho lido, ou "not-run: sem guia de revisão, rode /dh-setup">
 - Reentrada: <último estado revisado e estados dos achados bloqueantes anteriores, ou "primeira revisão">
 ## Correção e regressões
 ### Critical | Major | Minor (não bloqueante)
@@ -87,4 +87,4 @@ O Coordenador despacha esta seção pelo nome, como uma chamada separada da revi
 
 ## Caso de prova
 Um defeito real mais um controle incomum mas correto: reporte o defeito com um cenário, não acuse nada no controle. Com o requisito retido: especificação `not-run`, status `incomplete`.
-Relacionado: `/dh:review`; skills `security-review`, `regression-testing`.
+Relacionado: `/dh-review`; skills `security-review`, `regression-testing`.

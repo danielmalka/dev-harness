@@ -184,7 +184,7 @@ A idempotência está presente porque o worker tenta de novo. A paginação é o
 
 ## Relacionado
 
-Papéis: `architect`, `builder`, `qa-verifier`. Comandos: usados dentro de `/dh:plan`. Skills: `architecture-decisions`, `implementation-planning`, `incremental-implementation`, `regression-testing`.
+Papéis: `architect`, `builder`, `qa-verifier`. Comandos: usados dentro de `/dh-plan`. Skills: `architecture-decisions`, `implementation-planning`, `incremental-implementation`, `regression-testing`.
 
 ## Caso de prova
 

@@ -30,9 +30,10 @@ Se esse modelo não estiver disponível na conta, use `--model gemini-4-neon-hig
 | Fonte | No pacote | Observação |
 | --- | --- | --- |
 | `.agents/<id>.md` | `agents/<id>.md` | `model` traduzido (`sonnet` e `opus` viram `inherit`, `haiku` vira `flash`); `tools` traduzido para os nomes do `agy`; `description` reduzida à primeira frase, sem o bloco de exemplos (o `agy` põe todas as descrições no prompt da sessão). |
-| `.skills/<id>/` | `skills/<id>/` | Cópia literal. Cada `SKILL.md` fica com até 24000 bytes, o limite do `agy`. |
-| `.commands/<id>.md` | `skills/<id>/SKILL.md` | O `agy` não tem comandos de plugin; cada comando vira uma skill de mesmo nome. |
-| `templates/`, `profiles/` | iguais | Cópia literal. |
+| `.skills/<id>/` | `skills/<id>/` | Mesmo nome e mesmo texto, salvo `/dh:<comando>` que vira `/dh-<comando>` (ver a linha dos comandos). Cada `SKILL.md` fica com até 24000 bytes, o limite do `agy`. |
+| `.commands/<id>.md` | `skills/dh-<id>/SKILL.md` | O `agy` não tem comandos de plugin; cada um dos 20 comandos vira a skill `dh-<id>` (o `name:` também é `dh-<id>`), que você chama por `/dh-<id>`. Um `dh-<id>` que já exista como skill das fontes derruba o build. As 24 skills do kit mantêm o nome. |
+| `templates/`, `profiles/` | iguais | Cópia, salvo a mesma troca de `/dh:<comando>` por `/dh-<comando>`. |
+| texto de todo o pacote | idem | Só quando `<comando>` é um dos 20 comandos; a forma `/dh:` sem comando conhecido fica como está. |
 | gerado | `plugin.json`, `harness-manifest.json`, `GENERATED.txt` | `runtime.primary` do manifesto é `antigravity`. |
 
 Não há `hooks.json`, mod, `.claude-plugin/` nem `bin/` no pacote.
@@ -56,7 +57,7 @@ Travas de memória e de commit, se vierem, serão hooks de comando que chamam o 
 
 ## O `dh` fora do pacote
 
-O pacote não leva o binário `dh` (cerca de 19 MB por cópia no git). Use o `dh` do PATH, ou o do pacote do Claude Code: `dist/claude-code/dev-harness/bin/dh` num clone do kit (gere com `go run ./cmd/dh build`). Os comandos que rodam o `dh` (`doctor`, `harness-path`, `config`, `memory`, `facts`) precisam de um dos dois.
+O pacote não leva o binário `dh` (cerca de 19 MB por cópia no git). Use o `dh` do PATH, ou o do pacote do Claude Code: `dist/claude-code/dev-harness/bin/dh` num clone do kit (gere com `go run ./cmd/dh build`). Os comandos que rodam o `dh` (`/dh-doctor`, `harness-path`, `config`, `memory`, `facts`) precisam de um dos dois.
 
 ## Prova
 

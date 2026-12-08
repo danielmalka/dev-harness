@@ -173,7 +173,7 @@ Um gatilho estreitado num papel de mapeamento, com três rodadas por caso e a ta
 
 ## Relacionado
 
-Papéis: `harness-maintainer`, `qa-verifier`, `coordinator`. Comando: `/dh:improve`. Skills: `harness-authoring`, `regression-testing`, `code-review`. Diretórios: `evals/cases/<id>/graders/`, `evals/not-run/`, `evals/fixtures/` (só fixtures compartilhadas, `slice-01`), `evals/baselines/`, `evals/results/` (no gitignore). CI: `.github/workflows/evals.yml`.
+Papéis: `harness-maintainer`, `qa-verifier`, `coordinator`. Comando: `/dh-improve`. Skills: `harness-authoring`, `regression-testing`, `code-review`. Diretórios: `evals/cases/<id>/graders/`, `evals/not-run/`, `evals/fixtures/` (só fixtures compartilhadas, `slice-01`), `evals/baselines/`, `evals/results/` (no gitignore). CI: `.github/workflows/evals.yml`.
 
 ## Caso de prova
 

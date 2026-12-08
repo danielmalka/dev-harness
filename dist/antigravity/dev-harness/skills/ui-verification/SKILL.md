@@ -177,7 +177,7 @@ Entrada: um formulário de convite com os critérios "um endereço inválido mos
 
 ## Relacionado
 
-Papéis: `builder`, `qa-verifier`, `coordinator`, `docs-guide`. Comando: `/dh:verify`, e o passo de verificação dentro de `/dh:build`. Skills: `regression-testing` para transformar uma linha `failed` numa checagem automatizada, `code-review` para o diff por trás da superfície, `api-contracts` quando a falha está nos dados que a superfície recebe, `delivery-readiness` para o que um release precisa antes da decisão.
+Papéis: `builder`, `qa-verifier`, `coordinator`, `docs-guide`. Comando: `/dh-verify`, e o passo de verificação dentro de `/dh-build`. Skills: `regression-testing` para transformar uma linha `failed` numa checagem automatizada, `code-review` para o diff por trás da superfície, `api-contracts` quando a falha está nos dados que a superfície recebe, `delivery-readiness` para o que um release precisa antes da decisão.
 
 ## Caso de prova
 

@@ -186,7 +186,7 @@ Entrada: "as pessoas esquecem de dar retorno depois das demos".
 
 ## Relacionado
 
-Papéis: `product-discovery`, `coordinator`, `implementation-planner`, `qa-verifier`. Comando: `/dh:discover`. Skills: `implementation-planning` consome este resumo, `architecture-decisions` quando uma restrição daqui força uma escolha durável, `regression-testing` transforma os itens de aceite em checagens, `repository-mapping` quando uma afirmação sobre o comportamento atual precisa de evidência.
+Papéis: `product-discovery`, `coordinator`, `implementation-planner`, `qa-verifier`. Comando: `/dh-discover`. Skills: `implementation-planning` consome este resumo, `architecture-decisions` quando uma restrição daqui força uma escolha durável, `regression-testing` transforma os itens de aceite em checagens, `repository-mapping` quando uma afirmação sobre o comportamento atual precisa de evidência.
 
 ## Caso de prova
 

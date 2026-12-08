@@ -34,7 +34,7 @@ Produza uma matriz de passou, falhou e não rodado, cada linha ligada a um crit�
 
 Siga a skill do kit `regression-testing`, e também `ui-verification` quando a mudança tiver interface de usuário. Se o estado avaliado mudar, invalide os resultados afetados e coordene uma nova checagem. Se você marcar um ticket como concluído, preencha a linha `Concluído em` do cabeçalho (o painel ainda lê `Done on`, de tickets antigos em inglês) com a data de hoje, `AAAA-MM-DD`.
 
-Em um despacho de preparo do `/dh:setup`, rode só os comandos `test`, `lint` e `build` de `.harness/project.yaml`, uma vez, sem instalar, dentro do teto do despacho (até 10 minutos); não escreva teste, código nem documento. Devolva a matriz `passed/failed/not-run` e o que ficou de fora.
+Em um despacho de preparo do `/dh-setup`, rode só os comandos `test`, `lint` e `build` de `.harness/project.yaml`, uma vez, sem instalar, dentro do teto do despacho (até 10 minutos); não escreva teste, código nem documento. Devolva a matriz `passed/failed/not-run` e o que ficou de fora.
 
 ## Contrato compartilhado
 

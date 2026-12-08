@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 — 2026-12-08
+
+- **Pacote do Antigravity: os comandos viram skills `dh-<comando>` e a referência vira `/dh-<comando>` (decisão do dono, 2026-12-08)**. No `agy`, uma skill de comando de mesmo nome que a do kit (ou de outro plugin) era chamada só por `/doctor` ou pelo nome, sem o prefixo do kit. Agora cada um dos 20 comandos vai para `skills/dh-<comando>/SKILL.md`, com `name: dh-<comando>`, e todo `/dh:<comando>` do texto do pacote (skills, comandos, agentes, templates, profiles) vira `/dh-<comando>`.
+  - As 24 skills do kit mantêm o nome. A forma `/dh:` sem um dos 20 comandos fica como está. As fontes canônicas e o pacote do Claude Code não mudam (`/dh:` intacto).
+  - Um `dh-<comando>` que já exista como skill das fontes continua erro de build. A comparação das cópias (`.skills`, `templates`, `profiles`) passa a aplicar a mesma troca; o manifesto do pacote lista os comandos entre as skills (`dh-*`) e deixa `commands` vazio.
+  - Testes novos em `antigravity_test.go`: skill `dh-<comando>` sem `skills/<comando>` cru, nenhum `/dh:<comando>` restante, colisão e pacote do Claude Code intacto.
+- Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 1.2.0 — 2026-12-08
 
 - **O limite de especialistas em paralelo sobe de dois para seis (decisão do dono, 2026-12-08)**. O padrão é até seis especialistas por vez, só trabalho independente, um escritor por conjunto de arquivos; uma CLI externa conta como um. Acima de seis só quando o dono pedir para a tarefa, até o teto de dez; o Coordenador registra o pedido no `MEMORY.md` e ele vale só para essa tarefa.

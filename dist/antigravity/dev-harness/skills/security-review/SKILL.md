@@ -178,7 +178,7 @@ Entrada: um diff que acrescenta um endpoint que devolve uma fatura por identific
 
 ## Relacionado
 
-Papéis: `reviewer`, `coordinator`, `builder`. Comando: `/dh:secure`, e uso proporcional dentro de `/dh:build`. Skills: `code-review` para correção e regressões, `api-contracts` quando a correção altera um contrato exposto, `regression-testing` para transformar uma mitigação em checagem, `data-migrations` quando a exposição está no schema.
+Papéis: `reviewer`, `coordinator`, `builder`. Comando: `/dh-secure`, e uso proporcional dentro de `/dh-build`. Skills: `code-review` para correção e regressões, `api-contracts` quando a correção altera um contrato exposto, `regression-testing` para transformar uma mitigação em checagem, `data-migrations` quando a exposição está no schema.
 
 ## Caso de prova
 

@@ -192,7 +192,7 @@ Pergunta: onde um convite expirado é rejeitado?
 
 ## Relacionado
 
-Papéis: `repo-scout`, `coordinator`, `implementation-planner`, `debugger`. Comando: `/dh:understand`. Skills: `project-onboarding` quando o próprio ambiente é desconhecido, `implementation-planning` consome este mapa, `systematic-debugging` estreita a mesma fatia em torno de uma falha, `architecture-decisions` quando o mapa mostra que a fronteira é o problema real.
+Papéis: `repo-scout`, `coordinator`, `implementation-planner`, `debugger`. Comando: `/dh-understand`. Skills: `project-onboarding` quando o próprio ambiente é desconhecido, `implementation-planning` consome este mapa, `systematic-debugging` estreita a mesma fatia em torno de uma falha, `architecture-decisions` quando o mapa mostra que a fronteira é o problema real.
 
 ## Caso de prova
 
