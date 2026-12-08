@@ -2,9 +2,9 @@
 
 | Campo | Valor |
 |---|---|
-| Status | rascunho |
+| Status | entregue em 2026-12-08 |
 | Responsável | Daniel Malka |
-| Criado / atualizado | 2026-12-07 / 2026-12-07 |
+| Criado / atualizado | 2026-12-07 / 2026-12-08 |
 | Tickets | T-910 (descoberta); os demais a definir pelo planejador |
 | Origem | Estudo T-910 (`tasks/T-910/estudo-agy.md` no harness dir, `agy` 1.5.25, 2026-12-07) e decisões do dono na mesma data |
 | Depende de | ADR-017 (contrato 1.0, experimental), ADR-005 (travas por mod), ADR-011 (kit só pt-BR) |
@@ -129,7 +129,7 @@ Escrito em 2026-12-07 sobre o commit candidato da branch `feat/agy-adapter`, ant
 - R10 Honrada. Teste exige ausência de `hooks`, `hooks.json`, `.claude-plugin` e `settings.json`.
 - R11 Honrada. README do adapter traz o comando e a reserva `gemini-4-neon-high`; o comando foi o usado nas sessões do teste (`t912-2.md`).
 - R12 Honrada. Itens 1, 2, 3 e 5 passaram e o item 4 só pôde ser anotado (veja a evidência abaixo). O item 5 passou na rodada 3 (`t912-3.md`): a skill `doctor` executou até o fim. Limite conhecido: 95 skills globais do dono seguem excluídas por orçamento, e a skill depende do `dh` no PATH, como o README do adapter diz.
-- R13 Não honrada à letra. Além da sessão do teste, a investigação de causa (`debug-1.md`, sete sessões) e a reentrada (`t912-2.md`) também rodaram o `agy` com a conta do dono. Foram desdobramentos do mesmo R12; decisão pendente do dono: aceitar como parte do teste. O app desktop não foi verificado (pendente por desenho).
+- R13 Não honrada à letra. Além da sessão do teste, a investigação de causa (`debug-1.md`, sete sessões) e a reentrada (`t912-2.md`) também rodaram o `agy` com a conta do dono. Foram desdobramentos do mesmo R12; decisão do dono (2026-12-08): aceitas como parte do teste. O app desktop não foi verificado (pendente por desenho).
 - R14 Honrada. `docs/contrato.md` §5 lista os adapters `generic` e `antigravity` e o layout `dist/antigravity/` como experimentais (ADR-019); `contrato_test.go` passa no `go test` do QA rodada 3.
 - R15 Honrada. README do adapter, CHANGELOG 1.1.0 e `docs/contrato.md` descrevem a mesma coisa (`README.md:103,105` também). O `docs/tutorial.html` não foi relido por este resumo; o PLAN registra que ele não lista adapters.
 - R16 Honrada. QA rodada 3 APROVADA: `go test -count=1`, `go vet`, `gofmt`, `dh validate`, `dh build` duas vezes sem diferença em `dist/` e `agy plugin validate --strict`. Prova de clone limpo (clone raso local, por falta de espaço em `/tmp`): `dist/antigravity` com sha `a96eefde4866d21b…` e os 7 binários idênticos aos da árvore.
