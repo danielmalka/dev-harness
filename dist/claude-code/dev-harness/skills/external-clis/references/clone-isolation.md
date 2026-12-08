@@ -247,8 +247,9 @@ CLI de um grupo anterior ainda está rodando. Elas compartilham um
 diretório de congelamento (com o nome da primeira chamada), cada uma com o próprio clone e
 arquivo de prompt. A comparação da árvore viva e a reversão rodam só depois que a última terminou; qualquer diferença na árvore viva marca toda chamada sobreposta como `not-run`,
 `tree_changed`, e a comparação do clone continua por clone (`references/live-tree-freeze.md`,
-Ordem). O limite de dois especialistas simultâneos e a serialização de
-`opencode` não mudam.
+Ordem). O limite de especialistas simultâneos (`coordinator`, item 5) e a serialização de
+`opencode` não mudam; no máximo dois clones descartáveis existem ao mesmo tempo
+(o `/tmp` do dono tem 1 GB), e um lote maior espera o anterior terminar.
 
 ## 7. O que fica fora do clone (residual, dito por inteiro)
 
