@@ -174,7 +174,7 @@ AC-3 continua `not-run` com o motivo. A corrida é um relatório de defeito, nã
 
 ## Relacionado
 
-Papéis: `qa-verifier`, `builder`, `reviewer`, `coordinator`. Comandos: `/dh:verify`, e usado dentro de `/dh:build`, `/dh:fix`, `/dh:refactor`. Skills: `incremental-implementation`, `ui-verification`, `systematic-debugging`, `safe-refactoring`, `delivery-readiness`.
+Papéis: `qa-verifier`, `builder`, `reviewer`, `coordinator`. Comandos: `/dh-verify`, e usado dentro de `/dh-build`, `/dh-fix`, `/dh-refactor`. Skills: `incremental-implementation`, `ui-verification`, `systematic-debugging`, `safe-refactoring`, `delivery-readiness`.
 
 ## Caso de prova
 

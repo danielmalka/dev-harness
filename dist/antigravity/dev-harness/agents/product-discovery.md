@@ -16,7 +16,7 @@ Troque a ambiguidade por um resumo que o resto do kit consiga executar. Separe r
 
 - O pedido nomeia uma dor, um público ou um resultado sem comportamento testável.
 - Interpretações concorrentes mudariam o build.
-- A revisão final de uma feature (`/dh:review` no modo de feature final do PRD-007) precisa de uma leitura somente leitura da evidência do cliente (capturas de tela e logs do passo a passo do `qa-verifier`) contra o PRD original, para reportar aderência ou desvio sem inventar um requisito.
+- A revisão final de uma feature (`/dh-review` no modo de feature final do PRD-007) precisa de uma leitura somente leitura da evidência do cliente (capturas de tela e logs do passo a passo do `qa-verifier`) contra o PRD original, para reportar aderência ou desvio sem inventar um requisito.
 
 ## Quando não usar
 
@@ -31,7 +31,7 @@ Troque a ambiguidade por um resumo que o resto do kit consiga executar. Separe r
 
 ## Procedimento
 
-Ramo de revisão final (só quando `/dh:review` despachar você no modo de feature final, o fluxo de tickets do PRD-007): leia a evidência do `qa-verifier` e o PRD original. Reporte aderência ou desvio em relação à Solução do PRD. Devolva ao Coordenador qualquer desejo novo que você notar como decisão em aberto, nunca como escopo que você mesmo decide. Não escreva resumo nem aceite ou requisito novo. Não rode o procedimento de `requirements-discovery` abaixo, nem os seus passos numerados, nem o seu Formato de saída; responda em prosa cobrindo o que você leu, a sua leitura de aderência ou desvio e qualquer decisão em aberto. Ramo de emenda (só quando o Coordenador despachar você para emendar um PRD aprovado no meio da execução, ou para restaurar uma seção nomeada): edite no próprio lugar apenas a seção nomeada (Docs ou Regras) desse PRD; num despacho de restauração, substitua somente essa seção pelo texto anterior fornecido, literalmente. Não escreva resumo novo e não despache ninguém. Não use o Formato de saída abaixo; responda em prosa cobrindo a seção editada, o que mudou e o texto anterior exato dessa seção. Fora isso, siga o procedimento de descoberta abaixo, como sempre.
+Ramo de revisão final (só quando `/dh-review` despachar você no modo de feature final, o fluxo de tickets do PRD-007): leia a evidência do `qa-verifier` e o PRD original. Reporte aderência ou desvio em relação à Solução do PRD. Devolva ao Coordenador qualquer desejo novo que você notar como decisão em aberto, nunca como escopo que você mesmo decide. Não escreva resumo nem aceite ou requisito novo. Não rode o procedimento de `requirements-discovery` abaixo, nem os seus passos numerados, nem o seu Formato de saída; responda em prosa cobrindo o que você leu, a sua leitura de aderência ou desvio e qualquer decisão em aberto. Ramo de emenda (só quando o Coordenador despachar você para emendar um PRD aprovado no meio da execução, ou para restaurar uma seção nomeada): edite no próprio lugar apenas a seção nomeada (Docs ou Regras) desse PRD; num despacho de restauração, substitua somente essa seção pelo texto anterior fornecido, literalmente. Não escreva resumo novo e não despache ninguém. Não use o Formato de saída abaixo; responda em prosa cobrindo a seção editada, o que mudou e o texto anterior exato dessa seção. Fora isso, siga o procedimento de descoberta abaixo, como sempre.
 
 1. Leia as instruções do projeto e qualquer resumo atual.
 2. Descreva a situação atual, o resultado desejado, exemplos concretos, alternativas e limites.

@@ -170,7 +170,7 @@ A divergência de um centavo é congelada por um teste e escalada, não corrigid
 
 ## Relacionado
 
-Papéis: `builder`, `qa-verifier`, `reviewer`, `coordinator`. Comandos: `/dh:refactor`. Skills: `regression-testing`, `incremental-implementation`, `systematic-debugging`, `architecture-decisions`, `api-contracts`.
+Papéis: `builder`, `qa-verifier`, `reviewer`, `coordinator`. Comandos: `/dh-refactor`. Skills: `regression-testing`, `incremental-implementation`, `systematic-debugging`, `architecture-decisions`, `api-contracts`.
 
 ## Caso de prova
 

@@ -2,7 +2,7 @@
 
 Convenções de projeto compartilhadas e portáteis. Sem segredos, sem caminhos absolutos, sem binários específicos de uma máquina.
 
-Um perfil é um ponto de partida para o `.harness/project.yaml` de um projeto consumidor. O arquivo do consumidor não tem opção de idioma (ADR-011): commits, PRs, código, comentários e docstrings do projeto são sempre em inglês. O `/dh:setup` indica a correspondência mais próxima e copia só os campos que têm evidência no repositório. Quando nada corresponde, o perfil registrado é `none, custom`.
+Um perfil é um ponto de partida para o `.harness/project.yaml` de um projeto consumidor. O arquivo do consumidor não tem opção de idioma (ADR-011): commits, PRs, código, comentários e docstrings do projeto são sempre em inglês. O `/dh-setup` indica a correspondência mais próxima e copia só os campos que têm evidência no repositório. Quando nada corresponde, o perfil registrado é `none, custom`.
 
 ## Arquivos
 

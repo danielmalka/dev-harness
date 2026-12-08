@@ -46,7 +46,7 @@ não tiver, a árvore viva os guarda como arquivos rastreados ou não rastreados
 os levaria, as checagens de ausência do passo 2 falhariam e toda chamada terminaria como
 `isolation_unavailable`. Isso nunca é consertado apagando-os do clone.
 Os worktrees de desenvolvimento do kit ficam em `<project>/.worktrees/`, que deve
-estar ignorado pelo git também (`/dh:setup` acrescenta a linha): senão os arquivos deles
+estar ignorado pelo git também (`/dh-setup` acrescenta a linha): senão os arquivos deles
 ficam não rastreados, o clone os copiaria e a comparação os julgaria.
 
 ## 1. Criar o clone

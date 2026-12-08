@@ -1,6 +1,6 @@
 ---
 name: doc-template-html
-description: Use quando o usuário pede um plano, feature, bug, melhoria, catálogo, relatório ou visão geral do projeto como um arquivo HTML interno autônomo, ou roda `/dh:document`, ou quer uma entrega em HTML aberta no navegador. Não use para respostas só em Markdown no chat.
+description: Use quando o usuário pede um plano, feature, bug, melhoria, catálogo, relatório ou visão geral do projeto como um arquivo HTML interno autônomo, ou roda `/dh-document`, ou quer uma entrega em HTML aberta no navegador. Não use para respostas só em Markdown no chat.
 author: malka
 metadata:
   provenance: adapted
@@ -134,7 +134,7 @@ Um `.html` autônomo no caminho combinado. No chat: esse caminho relativo à rai
 
 ## Relacionado
 
-Papéis: `docs-guide` (autor), `coordinator` ou `builder` na lane `infra` (roda o script do carimbo quando é preciso um shell). Comando: `/dh:document`. Skills: `context-handoff`, `delivery-readiness`.
+Papéis: `docs-guide` (autor), `coordinator` ou `builder` na lane `infra` (roda o script do carimbo quando é preciso um shell). Comando: `/dh-document`. Skills: `context-handoff`, `delivery-readiness`.
 
 ## Caso de prova
 

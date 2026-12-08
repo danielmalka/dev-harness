@@ -6,7 +6,7 @@ O carimbo é portátil: ele embute o CSS/JS da própria pasta da skill, onde que
 
 ## Peça ao agente
 
-No chat: `/dh:document` ou “gera o plano/feature/bug/melhoria/catálogo/report em HTML interno”.
+No chat: `/dh-document` ou “gera o plano/feature/bug/melhoria/catálogo/report em HTML interno”.
 
 O agente lê `SKILL.md`, escolhe o tipo em `references/types.md`, roda o carimbo e preenche.
 

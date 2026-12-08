@@ -219,7 +219,7 @@ Entrada: `PRD-gap.md` escrito a partir de `discovery-notes.md`, que levantou cin
 
 ## Relacionado
 
-Papéis: `document-validator`, `product-discovery`, `coordinator`, `implementation-planner`, `architect`. Comandos: `/dh:discover`, que roda este ciclo depois que o PRD é escrito; `/dh:plan` e `/dh:document` para os documentos que vêm depois. Skills: `requirements-discovery` para escrever o documento que este procedimento julga, `code-review` para a mesma disciplina somente leitura aplicada a um diff, `harness-evaluation` para medir se uma mudança neste procedimento ajudou.
+Papéis: `document-validator`, `product-discovery`, `coordinator`, `implementation-planner`, `architect`. Comandos: `/dh-discover`, que roda este ciclo depois que o PRD é escrito; `/dh-plan` e `/dh-document` para os documentos que vêm depois. Skills: `requirements-discovery` para escrever o documento que este procedimento julga, `code-review` para a mesma disciplina somente leitura aplicada a um diff, `harness-evaluation` para medir se uma mudança neste procedimento ajudou.
 
 ## Caso de prova
 

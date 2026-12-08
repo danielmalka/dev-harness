@@ -114,7 +114,7 @@ Uso: página de aprovação de um plano, carimbada em `pdocs`: `docs-guide` comp
 
 Ids: `etapas`, `trechos`, `decisoes`, `copiar`.
 
-Contrato de inserção (fonte única para `/dh:plan` e o teste da página). Nunca escreva o plano no HTML à mão. Escreva um arquivo JSON e passe-o:
+Contrato de inserção (fonte única para `/dh-plan` e o teste da página). Nunca escreva o plano no HTML à mão. Escreva um arquivo JSON e passe-o:
 
 ```bash
 bash <skill-folder>/scripts/stamp.sh --type aprovacao --title "…" --data plan.json --out <pdocs>/aprovacao-<slug>.html

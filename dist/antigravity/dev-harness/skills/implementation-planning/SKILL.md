@@ -100,7 +100,7 @@ Resumo: convites expirados devem ser recusados. Duas fatias.
 
 ## Relacionado
 
-Papéis: `implementation-planner`, `coordinator`, `architect`, `builder`, `qa-verifier`. Comandos: `/dh:plan`, `/dh:plan-loop`. Skills: `requirements-discovery`, `repository-mapping`, `architecture-decisions`, `incremental-implementation`, `regression-testing`, `context-handoff`, `external-clis` (despacha um planejador de CLI contra este formato de saída; veja a "chamada de planejamento" dela).
+Papéis: `implementation-planner`, `coordinator`, `architect`, `builder`, `qa-verifier`. Comandos: `/dh-plan`, `/dh-plan-loop`. Skills: `requirements-discovery`, `repository-mapping`, `architecture-decisions`, `incremental-implementation`, `regression-testing`, `context-handoff`, `external-clis` (despacha um planejador de CLI contra este formato de saída; veja a "chamada de planejamento" dela).
 
 A resposta de um planejador de CLI segue o formato de saída por inteiro. O teste de falha de transporte da `external-clis` confere só um título `## Plano` (ou títulos `### Fatia N`) que nomeie um objetivo e uma fatia; uma resposta que passa nisso mas está incompleta é julgada pelos revisores da onda, não descartada.
 

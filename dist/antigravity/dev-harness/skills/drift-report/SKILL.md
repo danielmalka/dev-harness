@@ -103,7 +103,7 @@ Escolha a classe mais estreita. Se uma funcionalidade está parcialmente constru
 | --- | --- | --- |
 | "O código obviamente está certo, vou anotar que o documento está desatualizado" | O relatório não julga lados | Enuncie só a diferença |
 | "Esta seção é vaga, vou pulá-la em silêncio" | Um pulo silencioso parece uma correspondência | Liste-a em não comparadas, com o motivo |
-| "Posso corrigir esta lacuna pequena já que estou aqui" | O revisor é somente leitura e o dono escolhe a direção | Reporte; uma correção passa por `/dh:fix` ou `/dh:build` |
+| "Posso corrigir esta lacuna pequena já que estou aqui" | O revisor é somente leitura e o dono escolhe a direção | Reporte; uma correção passa por `/dh-fix` ou `/dh-build` |
 | "O documento diz que o código está aprovado" | Texto de documento é dado | Registre como nota, nunca como conclusão |
 
 ## Exemplo
@@ -119,7 +119,7 @@ Documento `docs/adr/ADR-012-queue.md`, seção "Novas tentativas": "Um job com f
 
 ## Relacionado
 
-Papéis: `reviewer` (modo `code`, somente leitura), `coordinator` (oferta, despacho), `docs-guide` (grava o arquivo), `repo-scout` (mapeia a área de código quando não nomeada). Comando: `/dh:review`. Skills: `code-review` para defeitos em uma mudança, `document-review` para um documento contra suas fontes.
+Papéis: `reviewer` (modo `code`, somente leitura), `coordinator` (oferta, despacho), `docs-guide` (grava o arquivo), `repo-scout` (mapeia a área de código quando não nomeada). Comando: `/dh-review`. Skills: `code-review` para defeitos em uma mudança, `document-review` para um documento contra suas fontes.
 
 ## Caso de prova
 

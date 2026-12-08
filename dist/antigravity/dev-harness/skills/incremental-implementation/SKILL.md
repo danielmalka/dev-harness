@@ -61,6 +61,6 @@ Formulário de escalada (passo 4), em que devolvê-lo é a parada e você não e
 ## Exemplo
 Fatia "rejeitar um convite para um e-mail já convidado", conjunto de escrita `src/invites/`. Checagens: `Red: o caso duplicado retornou 201, esperado 409`; `npm test -- src/invites` `passed`; `npm run lint` `not-run` (sem script de lint). Limitações: duplicatas concorrentes precisam de um índice único fora deste conjunto de escrita, então a fatia é parcial.
 
-Papéis relacionados: `builder`, `coordinator`, `qa-verifier`, `reviewer`. Comandos: `/dh:build`. Skills: `implementation-planning`, `api-contracts`, `regression-testing`, `ui-verification`, `code-review`, `safe-refactoring`.
+Papéis relacionados: `builder`, `coordinator`, `qa-verifier`, `reviewer`. Comandos: `/dh-build`. Skills: `implementation-planning`, `api-contracts`, `regression-testing`, `ui-verification`, `code-review`, `safe-refactoring`.
 ## Caso de prova
 Uma fatia planejada começa com um teste que falha e termina com os casos normais e de falha satisfeitos, nenhum arquivo fora do conjunto de escrita alterado e as checagens indisponíveis marcadas `not-run`. Uma fatia só de texto nomeia sua isenção. Uma decisão de produto sem resposta produz o formulário de escalada. Um endpoint novo traz perguntas de plantão, um id de correlação e RED.

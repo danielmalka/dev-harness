@@ -1,6 +1,6 @@
 # claude (Claude Code)
 
-Binário: `claude`. Utilizável como revisor de CLI, distinto de um Coordenador que despacha um agente Claude no mesmo processo: este caminho chama um processo `claude` separado. Não é planejador: `cli:claude/<slug>` fica excluído de `/dh:plan-loop` enquanto o kit roda sobre o Claude.
+Binário: `claude`. Utilizável como revisor de CLI, distinto de um Coordenador que despacha um agente Claude no mesmo processo: este caminho chama um processo `claude` separado. Não é planejador: `cli:claude/<slug>` fica excluído de `/dh-plan-loop` enquanto o kit roda sobre o Claude.
 
 ## Invocação
 

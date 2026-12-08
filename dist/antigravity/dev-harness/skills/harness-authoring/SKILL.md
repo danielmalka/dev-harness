@@ -178,7 +178,7 @@ Compatibilidade: nenhum identificador mudou, gatilho estreitado. Proposta: vers�
 
 ## Relacionado
 
-Papéis: `harness-maintainer`, `coordinator`, `qa-verifier`. Comando: `/dh:improve`. Skills: `harness-evaluation`, `context-handoff`, `delivery-readiness`. Templates: a pasta `templates/` que acompanha o kit (`templates/MEMORY.md`).
+Papéis: `harness-maintainer`, `coordinator`, `qa-verifier`. Comando: `/dh-improve`. Skills: `harness-evaluation`, `context-handoff`, `delivery-readiness`. Templates: a pasta `templates/` que acompanha o kit (`templates/MEMORY.md`).
 
 ## Caso de prova
 

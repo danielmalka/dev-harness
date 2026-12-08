@@ -1,4 +1,4 @@
-# Exemplo de um .harness/project.yaml de consumidor produzido pelo /dh:setup.
+# Exemplo de um .harness/project.yaml de consumidor produzido pelo /dh-setup.
 # A cópia não é automática: o setup escreve este arquivo só quando ele não existe e a escrita está autorizada.
 # Este exemplo é documentação. Não é um perfil de stack.
 
@@ -34,7 +34,7 @@ notes:
 # review_guide: o guia de revisão do projeto, um caminho relativo ao repositório, sem `..`.
 # O setup cria REVIEW.md na raiz quando falta e grava esta chave.
 review_guide: REVIEW.md
-# plan_loop: opcional, lido só pelo /dh:plan-loop (experimental). Ausente, valem 6 ondas e 48 despachos.
+# plan_loop: opcional, lido só pelo /dh-plan-loop (experimental). Ausente, valem 6 ondas e 48 despachos.
 # plan_loop:
 #   wave_cap: 6
 #   dispatch_cap: 48

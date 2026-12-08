@@ -183,7 +183,7 @@ Fase 6 (release C): parar de escrever full_name e depois removê-la.
 
 ## Relacionado
 
-Papéis: `builder`, `coordinator`, `qa-verifier`, `release-manager`. Comandos: usados dentro de `/dh:plan` e `/dh:build`. Skills: `architecture-decisions` quando a forma é uma decisão durável, `api-contracts` quando a mudança de esquema alcança um contrato exposto, `regression-testing` para as checagens que protegem a invariante, `security-review` quando os dados são sensíveis, `delivery-readiness` para a decisão de implantação.
+Papéis: `builder`, `coordinator`, `qa-verifier`, `release-manager`. Comandos: usados dentro de `/dh-plan` e `/dh-build`. Skills: `architecture-decisions` quando a forma é uma decisão durável, `api-contracts` quando a mudança de esquema alcança um contrato exposto, `regression-testing` para as checagens que protegem a invariante, `security-review` quando os dados são sensíveis, `delivery-readiness` para a decisão de implantação.
 
 ## Caso de prova
 

@@ -167,7 +167,7 @@ A correção fica na origem, então o caminho em lote é coberto sem uma segunda
 
 ## Relacionado
 
-Papéis: `debugger`, `qa-verifier`, `coordinator`, `builder`, `reviewer`. Comandos: `/dh:fix`. Skills: `regression-testing`, `incremental-implementation`, `repository-mapping`, `safe-refactoring`.
+Papéis: `debugger`, `qa-verifier`, `coordinator`, `builder`, `reviewer`. Comandos: `/dh-fix`. Skills: `regression-testing`, `incremental-implementation`, `repository-mapping`, `safe-refactoring`.
 
 ## Caso de prova
 
