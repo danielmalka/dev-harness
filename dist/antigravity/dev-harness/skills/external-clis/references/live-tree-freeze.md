@@ -91,7 +91,7 @@ comparação depois atribui à CLI (o caso medido está em
 reversão rodam só depois que a última terminou, porque a reversão de uma irmã
 esconderia o escritor de outro modo. Qualquer diferença na árvore viva marca toda chamada sobreposta como
 `not-run`, `tree_changed`, como `coordinator.md` já faz para chamadas sem
-clone. O limite de dois especialistas simultâneos não muda. A reversão na
+clone. O limite de especialistas simultâneos (`coordinator`, item 5) não muda. A reversão na
 seção 4 só é segura quando nenhum processo iniciado pela chamada ainda está rodando; um
 processo que sobrevive à chamada pode escrever de novo depois da reversão, e isso
 fica não detectado (clone-isolation.md seção 7, item (b)). Espere, ou rode

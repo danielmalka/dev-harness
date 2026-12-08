@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 — 2026-12-08
+
+- **O limite de especialistas em paralelo sobe de dois para seis (decisão do dono, 2026-12-08)**. O padrão é até seis especialistas por vez, só trabalho independente, um escritor por conjunto de arquivos; uma CLI externa conta como um. Acima de seis só quando o dono pedir para a tarefa, até o teto de dez; o Coordenador registra o pedido no `MEMORY.md` e ele vale só para essa tarefa.
+  - Novo: no máximo dois clones descartáveis simultâneos (o `/tmp` do dono tem 1 GB). Mantidos: a serialização das CLIs que não aceitam chamadas simultâneas (`opencode`; duas chamadas da mesma conta) e nenhum QA nem revisão enquanto o estado avaliado muda.
+  - Texto único em `.agents/coordinator.md` (item 5 do Procedimento); os comandos `build`, `plan`, `plan-loop`, `fix`, `refactor`, `review`, `secure` e `discover`, a skill `implementation-planning`, as referências `coordenador`, `clone-isolation` e `live-tree-freeze` da `external-clis` e o exemplo da `doc-template-html` apontam para ele. Sem trava nova no mod: é só texto, e a versão sobe, por isso o binário muda.
+- Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 1.1.1 — 2026-12-08
 
 - **Docs: instalação e uso no Antigravity CLI (`agy`) no README e no tutorial**. A 1.1.0 só documentava o adapter em `adapters/antigravity/README.md`. Agora o `README.md` (abertura e subseção "Antigravity (experimental)" em "Instalar") e a seção 01 do `docs/tutorial.html` trazem a cópia do pacote para `<projeto>/.agents/plugins/dev-harness`, o comando da sessão (`agy --agent coordinator --model gemini-pro-orchestrator-neon`, reserva `gemini-4-neon-high`), o `dh` no PATH e os limites (sem travas, leitores sem busca, comandos como skills, app desktop não testado). Sem mudança de código nem de contrato; a versão sobe, e por isso o binário muda.
