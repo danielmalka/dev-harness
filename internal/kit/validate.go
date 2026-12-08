@@ -39,6 +39,9 @@ var allowedModels = map[string]bool{
 	"opus":   true,
 }
 
+// agyModels are the tiers the agy agent loader accepts; the build translates the Claude Code ones.
+var agyModels = map[string]bool{"inherit": true, "flash": true, "pro": true}
+
 // Options controls checks that are useful to callers embedding the validator.
 // The command line always enforces the production minimum counts.
 type Options struct {
@@ -78,12 +81,13 @@ func Validate(target string, options Options) (Report, error) {
 	dirs := layoutDirs(resolved, layout)
 	report := Report{Target: resolved, Layout: layout}
 
-	checkAgents(dirs, &report.Errors)
-	checkSkills(dirs, &report.Errors)
+	checkAgents(dirs, layout, &report.Errors)
+	checkSkills(dirs, layout, &report.Errors)
 	checkCommands(dirs, &report.Errors)
 	checkProfiles(dirs, &report.Errors)
 	report.Inventory = inventory(dirs)
-	if !options.SkipMinimumCounts {
+	// The agy package has no commands/ (commands are skills) and no minimum counts of its own.
+	if !options.SkipMinimumCounts && layout != "agy" {
 		checkCounts(report.Inventory, &report.Errors)
 	}
 	checkLinks(dirs["root"], &report.Errors)
@@ -100,7 +104,9 @@ func Validate(target string, options Options) (Report, error) {
 		checkEvalReferences(dirs, &report.Errors)
 	}
 
-	if layout == "package" {
+	if layout == "agy" {
+		checkAgyPackage(resolved, &report.Errors)
+	} else if layout == "package" {
 		checkPlugin(resolved, &report.Errors)
 		checkRequiredPackageFiles(resolved, &report.Errors)
 	} else if layout == "kit" {
@@ -178,6 +184,9 @@ func resolveTarget(target string) (string, error) {
 var ErrUnrecognizedLayout = errors.New("layout não reconhecido")
 
 func detectLayout(target string, sourceOnly bool) (string, error) {
+	if isDir(filepath.Join(target, "agents")) && isFile(filepath.Join(target, "plugin.json")) && !isDir(filepath.Join(target, ".claude-plugin")) {
+		return "agy", nil
+	}
 	if isDir(filepath.Join(target, "agents")) && isDir(filepath.Join(target, ".claude-plugin")) {
 		return "package", nil
 	}
@@ -188,17 +197,17 @@ func detectLayout(target string, sourceOnly bool) (string, error) {
 		}
 		return "source", nil
 	}
-	return "", fmt.Errorf("%w: %s (esperado .agents/ e .commands/ para o layout de fontes, ou agents/ e .claude-plugin/ para o pacote)", ErrUnrecognizedLayout, target)
+	return "", fmt.Errorf("%w: %s (esperado .agents/ e .commands/ para o layout de fontes, ou agents/ e .claude-plugin/ para o pacote, ou agents/ e plugin.json para o pacote do agy)", ErrUnrecognizedLayout, target)
 }
 
 func layoutDirs(target, layout string) map[string]string {
-	if layout == "source" || layout == "package" {
+	if layout == "source" || layout == "package" || layout == "agy" {
 		names := map[string]string{
 			"agents":   ".agents",
 			"commands": ".commands",
 			"skills":   ".skills",
 		}
-		if layout == "package" {
+		if layout == "package" || layout == "agy" {
 			names["agents"] = "agents"
 			names["commands"] = "commands"
 			names["skills"] = "skills"
@@ -346,7 +355,11 @@ func checkCounts(inv Inventory, errors *[]string) {
 	}
 }
 
-func checkAgents(dirs map[string]string, errors *[]string) {
+func checkAgents(dirs map[string]string, layout string, errors *[]string) {
+	models := allowedModels
+	if layout == "agy" {
+		models = agyModels
+	}
 	for _, path := range listMarkdown(dirs["agents"]) {
 		text, err := readText(path)
 		if err != nil {
@@ -369,14 +382,14 @@ func checkAgents(dirs map[string]string, errors *[]string) {
 		model := modelPattern().FindStringSubmatch(fm)
 		if len(model) == 0 {
 			*errors = append(*errors, path+": model ausente")
-		} else if !allowedModels[model[1]] {
-			*errors = append(*errors, fmt.Sprintf("%s: model %q fora de [haiku opus sonnet]", path, model[1]))
+		} else if !models[model[1]] {
+			*errors = append(*errors, fmt.Sprintf("%s: model %q fora dos modelos aceitos no layout %s", path, model[1], layout))
 		}
 		checkAuthorAndTools(path, fm, errors)
 	}
 }
 
-func checkSkills(dirs map[string]string, errors *[]string) {
+func checkSkills(dirs map[string]string, layout string, errors *[]string) {
 	for _, path := range listSkills(dirs["skills"]) {
 		text, err := readText(path)
 		if err != nil {
@@ -390,7 +403,8 @@ func checkSkills(dirs map[string]string, errors *[]string) {
 		}
 		checkAuthor(path, fm, errors)
 		// Since 0.45.0 only the pt-BR form passes: the old English "Use when" is rejected (ADR-011).
-		if d := description(fm); !strings.HasPrefix(d, "Use quando") {
+		// In the agy package the commands are skills too and keep their own description.
+		if d := description(fm); layout != "agy" && !strings.HasPrefix(d, "Use quando") {
 			*errors = append(*errors, path+`: description deve começar com "Use quando"`)
 		}
 	}
@@ -578,6 +592,35 @@ func checkPlugin(packageRoot string, errors *[]string) map[string]any {
 		*errors = append(*errors, "plugin.json: version ausente")
 	}
 	return data
+}
+
+// checkAgyPackage checks the plugin.json and the generated files of the agy package; it has no
+// hooks, mod or binary, and the build rejects them (R9, R10).
+func checkAgyPackage(packageRoot string, errors *[]string) {
+	var data map[string]any
+	text, err := readText(filepath.Join(packageRoot, "plugin.json"))
+	if err == nil {
+		err = json.Unmarshal([]byte(text), &data)
+	}
+	if err != nil {
+		*errors = append(*errors, fmt.Sprintf("plugin.json: %v", err))
+	} else {
+		for _, key := range []string{"name", "version"} {
+			if value, ok := data[key].(string); !ok || value == "" {
+				*errors = append(*errors, "plugin.json: "+key+" ausente")
+			}
+		}
+	}
+	for _, required := range []string{"harness-manifest.json", "GENERATED.txt"} {
+		if !isFile(filepath.Join(packageRoot, required)) {
+			*errors = append(*errors, "pacote sem "+required)
+		}
+	}
+	for _, forbidden := range []string{"hooks", "hooks.json", "bin"} {
+		if _, err := os.Stat(filepath.Join(packageRoot, forbidden)); err == nil {
+			*errors = append(*errors, "o pacote do agy não leva "+forbidden)
+		}
+	}
 }
 
 func checkRequiredPackageFiles(packageRoot string, errors *[]string) {

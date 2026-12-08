@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0 — 2026-12-07
+
+- **Adapter `antigravity` experimental (PRD-036, ADR-019)**: o `dh build` passa a gerar também `dist/antigravity/dev-harness`, um plugin para o Antigravity CLI (`agy`), a partir das mesmas fontes. Fica fora do contrato (`docs/contrato.md` §5, ADR-017); só o `claude-code` segue estável.
+  - Pacote: `plugin.json` na raiz, 13 agentes, as 24 skills mais os 20 comandos como skills (o `agy` não tem comandos de plugin), `templates/` e `profiles/`. Sem `hooks.json`, mod, `.claude-plugin/` nem binário do `dh`.
+  - Agentes traduzidos no build: `model` `sonnet` e `opus` viram `inherit`, `haiku` vira `flash`; `tools` ganha os nomes do `agy`, e só o `coordinator` lista `invoke_subagent` (a trava de despacho vem da configuração do `agy`). `description` sai com uma frase, sem exemplos, porque o `agy` põe todas no prompt da sessão. `tools` só leva nomes confirmados no `agy` 1.5.25: `read_file` e `send_message` para os leitores (sem busca nesta versão), e o `coordinator` com `invoke_subagent`, `run_command`, `read_file`, `write_file`, `edit_file`, `send_message`, `update_steps` e `search_web`.
+  - Sem travas de memória, de commit nem de escrita remota nesta versão. O `adapters/antigravity/README.md` diz isso, traz o comando da sessão principal (`agy --agent coordinator --model gemini-pro-orchestrator-neon`, senão `--model gemini-4-neon-high`) e manda copiar o pacote para `<projeto>/.agents/plugins/dev-harness` (escopo de workspace, em vez de `agy plugin install`) e explica como usar o `dh` do PATH ou de `dist/claude-code/dev-harness/bin/`.
+  - `kit.Validate` reconhece o layout do pacote do `agy` (`plugin.json` na raiz, `agents/`, sem `.claude-plugin/`) e aceita `inherit` e `flash` só nele.
+- **Skills `external-clis` e `project-onboarding` divididas**: o `agy` carrega só os primeiros 24000 bytes de um `SKILL.md`, e as duas passavam disso (26621 e 27931 bytes). Um trecho de cada uma foi para `references/` da própria skill, sem perder texto (`references/referencia-erros-exemplo.md` e `references/bootstrap-e-fatos.md`), com uma linha de ponteiro no lugar. Vale também para o pacote do Claude Code, que muda de conteúdo (e, pela versão, de binário).
+- Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 1.0.1 — 2026-12-05
 
 - **Correção: a trava de commit reconhece o gate próprio do projeto numa sessão aberta fora do repositório (cartão 380)**. A mensagem de bloqueio já lia os comandos de gate do `project.yaml` do repositório do commit, mas a liberação lia os da pasta da sessão. Numa sessão fora do repositório (todo bot do OpenBot abre no próprio workspace), a lista ficava vazia e o comando que a mensagem pedia nunca liberava; só um gate genérico (`npm run lint`, `go test` e afins) liberava.

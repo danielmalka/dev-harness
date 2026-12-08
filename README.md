@@ -100,9 +100,9 @@ go run ./cmd/dh validate .
 | Caminho | Papel |
 | --- | --- |
 | `.agents/` `.commands/` `.skills/` `templates/` `profiles/` | Fontes canônicas |
-| `cmd/dh`, `internal/` | Binário Go `dh`. `go run ./cmd/dh build` gera `dist/claude-code/dev-harness` |
+| `cmd/dh`, `internal/` | Binário Go `dh`. `go run ./cmd/dh build` gera `dist/claude-code/dev-harness` e `dist/antigravity/dev-harness` |
 | `dist/` | Pacote gerado. Não editar. |
-| `adapters/` | Mapeamento para o Claude Code (`claude-code/`) e uso manual em outra IA, experimental e sem paridade (`generic/`, ver [`adapters/generic/README.md`](adapters/generic/README.md)) |
+| `adapters/` | Mapeamento para o Claude Code (`claude-code/`), o pacote do Antigravity CLI, experimental (`antigravity/`, ver [`adapters/antigravity/README.md`](adapters/antigravity/README.md)), e uso manual em outra IA, experimental e sem paridade (`generic/`, ver [`adapters/generic/README.md`](adapters/generic/README.md)) |
 
 Carregar a partir do clone, no projeto em que você vai trabalhar:
 

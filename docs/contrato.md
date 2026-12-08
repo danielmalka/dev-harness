@@ -142,7 +142,7 @@ Na árvore do projeto: `REVIEW.md` na raiz (o guia de revisão, quando o `review
 - Agentes, skills, templates e o texto dos comandos.
 - Os comandos experimentais (`/dh:plan-loop`, `/dh:dream`, `/dh:improve`) e os subcomandos internos (`dh validate`, `dh build`, `dh snapshot subagents`).
 - Os ids e o conteúdo de `tasks/` e de `sessions/`.
-- O adapter `generic`, que é experimental. Só o adapter `claude-code` é estável.
+- Os adapters `generic` e `antigravity` (e o layout `dist/antigravity/`), que são experimentais (ADR-019). Só o adapter `claude-code` é estável.
 - As mensagens de erro e o corpo do relatório do `dh doctor`, menos a linha `status:`.
 
 ## 6. Dívida registrada, fora do contrato

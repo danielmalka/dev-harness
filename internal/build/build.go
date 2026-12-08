@@ -19,7 +19,7 @@ import (
 	"github.com/danielmalka/dev-harness/internal/kit"
 )
 
-const defaultVersion = "1.0.1"
+const defaultVersion = "1.1.0"
 
 type Target struct {
 	OS   string
@@ -36,6 +36,7 @@ var DefaultTargets = []Target{
 
 type Options struct {
 	Output             string
+	AntigravityOutput  string // default: see antigravityOutput
 	Targets            []Target
 	NoBinaries         bool
 	SkipMinimumCounts  bool
@@ -77,7 +78,7 @@ type inventory struct {
 	Templates []string `json:"templates"`
 }
 
-// Build stages and validates a Claude Code package before replacing its output.
+// Build stages and validates the Claude Code and agy packages before replacing their outputs.
 func Build(root string, options Options, out io.Writer) error {
 	root, err := filepath.Abs(root)
 	if err != nil {
@@ -98,6 +99,15 @@ func Build(root string, options Options, out io.Writer) error {
 	}
 	if err := validateTargets(targets); err != nil {
 		return err
+	}
+
+	if options.AntigravityOutput != "" && !filepath.IsAbs(options.AntigravityOutput) {
+		if options.AntigravityOutput, err = filepath.Abs(options.AntigravityOutput); err != nil {
+			return err
+		}
+	}
+	if overlaps(options.Output, antigravityOutput(root, options)) {
+		return errors.New("a saída do pacote antigravity não pode ser igual à do pacote Claude Code nem ficar dentro dela (ou ela dentro da outra)")
 	}
 
 	sourceReport, err := kit.Validate(root, kit.Options{
@@ -241,15 +251,18 @@ func Build(root string, options Options, out io.Writer) error {
 		return fmt.Errorf("a validação do pacote falhou: %s", strings.Join(packageReport.Errors, "; "))
 	}
 
+	agyPkg := filepath.Join(stage, "antigravity", "dev-harness")
+	if err := buildAntigravity(root, agyPkg, version, options); err != nil {
+		return err
+	}
+
 	if options.UpdateRootManifest {
 		if err := writeFile(filepath.Join(root, "harness-manifest.json"), manifestBytes, 0o644); err != nil {
 			return err
 		}
 	}
-	if err := os.RemoveAll(options.Output); err != nil {
-		return err
-	}
-	if err := os.Rename(pkg, options.Output); err != nil {
+	agyOutput := antigravityOutput(root, options)
+	if err := replaceOutputs([][2]string{{pkg, options.Output}, {agyPkg, agyOutput}}); err != nil {
 		return err
 	}
 
@@ -261,7 +274,70 @@ func Build(root string, options Options, out io.Writer) error {
 	fmt.Fprintf(out, "templates     %d arquivos\n", len(manifestData.Inventory.Templates))
 	fmt.Fprintf(out, "binários      %d\n", len(manifestData.Binaries))
 	fmt.Fprintf(out, "gravado       %s\n", options.Output)
+	fmt.Fprintf(out, "gravado       %s\n", agyOutput)
 	return nil
+}
+
+// replaceOutputs swaps each staged package (pair[0]) into its output (pair[1]). The old outputs are
+// moved aside first and put back if any step fails, so a failure never leaves the packages in
+// different versions.
+func replaceOutputs(pairs [][2]string) error {
+	for _, pair := range pairs {
+		if err := os.MkdirAll(filepath.Dir(pair[1]), 0o755); err != nil {
+			return err
+		}
+	}
+	type moved struct{ output, backup string }
+	var backups []moved
+	var installed, holders []string
+	rollback := func() {
+		for _, output := range installed {
+			os.RemoveAll(output)
+		}
+		for _, m := range backups {
+			os.Rename(m.backup, m.output)
+		}
+		for _, holder := range holders {
+			os.Remove(holder)
+		}
+	}
+	for _, pair := range pairs {
+		output := pair[1]
+		if _, err := os.Lstat(output); err == nil {
+			// A unique directory made by this run: nothing that already exists is deleted.
+			holder, err := os.MkdirTemp(filepath.Dir(output), filepath.Base(output)+".dh-old-")
+			if err != nil {
+				rollback()
+				return err
+			}
+			holders = append(holders, holder)
+			backup := filepath.Join(holder, "previous")
+			if err := os.Rename(output, backup); err != nil {
+				rollback()
+				return err
+			}
+			backups = append(backups, moved{output, backup})
+		}
+		if err := os.Rename(pair[0], output); err != nil {
+			rollback()
+			return err
+		}
+		installed = append(installed, output)
+	}
+	for _, holder := range holders {
+		os.RemoveAll(holder)
+	}
+	return nil
+}
+
+// overlaps reports whether two output paths are equal or one is inside the other, which would
+// let replacing one package delete the other.
+func overlaps(a, b string) bool {
+	inside := func(parent, child string) bool {
+		rel, err := filepath.Rel(parent, child)
+		return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	}
+	return inside(a, b) || inside(b, a)
 }
 
 func validateTargets(targets []Target) error {

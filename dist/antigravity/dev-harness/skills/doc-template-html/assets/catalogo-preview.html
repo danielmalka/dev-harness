@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harness · Mapa do kit Dev Harness (não publicar)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+/* Harness Doc Shell — direção 2a
+   Editorial serifado sobre papel; o âmbar é o único sinal.
+   Um arquivo HTML autônomo, CSS embutido. Não é página de site. */
+
+:root {
+  --bg: #141311;
+  --bg2: #1B1A17;
+  --bg3: #23221E;
+  --ink: #EDE8DE;
+  --muted: #A29A8B;
+  --accent: #E3AA52;
+  --accent-hover: #F0C47A;
+  --accent-soft: rgba(227, 170, 82, 0.12);
+  --okc: #7FCBA4;
+  --ok-bg: rgba(127, 203, 164, 0.10);
+  --danger: #E08A8A;
+  --danger-bg: rgba(224, 138, 138, 0.10);
+  --border: rgba(237, 232, 222, 0.14);
+  --font: "Newsreader", Georgia, "Times New Roman", serif;
+  --ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", monospace;
+  --radius: 6px;
+  --radius-sm: 4px;
+  --radius-lg: 8px;
+  /* Apelidos legados: os esqueletos e os exemplos usam estes nomes. */
+  --void: var(--bg);
+  --void-deep: var(--bg);
+  --void-elevated: var(--bg2);
+  --void-soft: var(--bg3);
+  --text: var(--ink);
+  --primary: var(--accent);
+  --primary-hover: var(--accent-hover);
+  --primary-soft: var(--accent-soft);
+  --gold: var(--accent);
+  --ok: var(--okc);
+  --no: var(--danger);
+  --no-bg: var(--danger-bg);
+  --warn: var(--accent);
+  --font-display: var(--font);
+  --font-mono: var(--mono);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition: 180ms var(--ease);
+}
+
+:root[data-theme="light"] {
+  --bg: #FAF7F0;
+  --bg2: #F1ECDF;
+  --bg3: #E6DFCD;
+  --ink: #201C15;
+  --muted: #635C4E;
+  --accent: #8A5A12;
+  --accent-hover: #6B430A;
+  --accent-soft: rgba(138, 90, 18, 0.10);
+  --okc: #2B6B4C;
+  --ok-bg: rgba(43, 107, 76, 0.10);
+  --danger: #9B2C1C;
+  --danger-bg: rgba(155, 44, 28, 0.10);
+  --border: rgba(32, 28, 21, 0.18);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 19px/1.62 var(--font);
+  font-variant-numeric: oldstyle-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 50;
+  background: var(--accent);
+  color: var(--bg);
+  padding: 0.6rem 1rem;
+  font-family: var(--ui);
+  font-weight: 700;
+}
+
+.skip-link:focus { left: 1rem; top: 1rem; }
+
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  height: 2px;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+/* Largura total: só o recuo lateral. Tabelas, código e Mermaid acompanham.
+   A 1920 px a linha do texto corrido fica longa; é o custo do full-width pedido. */
+.sheet {
+  width: 100%;
+  margin: 0;
+  padding: 0 32px 110px;
+}
+
+.sumario {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 6px 20px;
+  background: var(--bg2);
+  padding: 14px 24px;
+  margin: 0 0 32px;
+  box-shadow: 0 1px 0 var(--bg3);
+}
+
+.sum-titulo {
+  margin: 0;
+  flex: none;
+  font-family: var(--ui);
+  font-size: 12px;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.sum-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sumario a {
+  font-family: var(--ui);
+  font-size: 14px;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sumario a b {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--accent);
+  margin-right: 6px;
+}
+
+.sumario a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+.sumario a.ativo {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.tema-wrap { margin: 0 0 0 auto; flex: none; }
+
+#tema {
+  font: 500 12px var(--ui);
+  color: var(--ink);
+  background: var(--bg3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  padding: 7px 12px;
+}
+
+#tema:hover { color: var(--accent-hover); }
+
+.wrap { min-width: 0; overflow-wrap: anywhere; }
+
+.hero { margin: 0 0 72px; }
+
+.eyebrow {
+  margin: 0 0 10px;
+  font-family: var(--ui);
+  font-size: 12px;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+h1, h2, h3 {
+  font-family: var(--font);
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(44px, 7.5vw, 74px);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  margin: 0 0 24px;
+}
+
+h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  font-size: clamp(28px, 4.2vw, 38px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  margin: 64px 0 22px;
+  scroll-margin-top: 84px;
+}
+
+h2 .n {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+h3 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 26px 0 10px;
+}
+
+p { margin: 0 0 20px; }
+
+p.lead, .lead {
+  max-width: none;
+  margin: 0 0 22px;
+  font-size: 22px;
+  line-height: 1.5;
+  font-style: italic;
+  color: var(--muted);
+}
+
+h2 + p::first-letter {
+  font-size: 2.6em;
+  line-height: 0.8;
+  float: left;
+  padding: 0.06em 0.09em 0 0;
+  font-weight: 500;
+}
+
+a { color: var(--accent); text-underline-offset: 4px; }
+a:hover { color: var(--accent-hover); }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.chip {
+  font-family: var(--ui);
+  font-size: 12.5px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
+.chip b { color: var(--ink); font-weight: 600; }
+
+.banner {
+  margin: 0 0 40px;
+  padding: 18px 22px;
+  background: var(--bg2);
+  border-left: 3px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--ui);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.banner.warn {
+  background: var(--danger-bg);
+  border-left-color: var(--danger);
+  color: var(--danger);
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 12px;
+  margin: 0 0 32px;
+}
+
+.strip a {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--bg2);
+  border-top: 2px solid var(--accent);
+  color: var(--muted);
+  font-family: var(--ui);
+  font-size: 13.5px;
+  text-decoration: none;
+}
+
+.strip a strong {
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.strip a span {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.strip a:hover { color: var(--ink); }
+
+.card {
+  margin: 18px 0;
+  padding: 18px 20px;
+  background: var(--bg2);
+  border: 0;
+  border-left: 2px solid var(--bg3);
+  border-radius: 0;
+}
+
+.card h3 { margin-top: 0; }
+.card h3::before { content: none; }
+.card.in { background: var(--ok-bg); border-left-color: var(--okc); }
+.card.in h3 { color: var(--okc); }
+.card.out { background: var(--danger-bg); border-left-color: var(--danger); }
+.card.out h3 { color: var(--danger); }
+
+.tag {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 2px 8px;
+  background: var(--bg2);
+  border: 0;
+  border-radius: 0;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.price {
+  padding: 1px 6px;
+  background: var(--accent-soft);
+  border: 0;
+  border-radius: 0;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-asym { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+
+.table-wrap {
+  max-width: 100%;
+  margin: 26px 0;
+  overflow-x: auto;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  background: none;
+  border: 0;
+  font-size: 16.5px;
+}
+
+th, td {
+  padding: 11px 18px 11px 0;
+  border: 0;
+  border-bottom: 1px solid var(--bg2);
+  color: var(--muted);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: none;
+  border-bottom: 2px solid var(--bg3);
+  color: var(--muted);
+  font-family: var(--ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+tbody tr:nth-child(even) { background: color-mix(in srgb, var(--bg2) 45%, transparent); }
+tbody tr:hover { background: var(--bg2); }
+tbody tr:hover td { color: var(--ink); }
+
+ul, ol { margin: 0 0 20px; padding-left: 26px; }
+li { margin: 0 0 10px; }
+
+.steps {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  counter-reset: step;
+}
+
+.steps > li {
+  position: relative;
+  margin: 0 0 0 16px;
+  padding: 0 0 20px 52px;
+  border-left: 1px solid var(--bg3);
+}
+
+.steps > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+
+.steps > li::before {
+  counter-increment: step;
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  left: -16px;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  background: var(--bg2);
+  border: 1px solid var(--bg3);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.callout {
+  margin: 22px 0;
+  padding: 18px 22px;
+  background: var(--bg2);
+  border: 0;
+  border-left: 3px solid var(--accent);
+  border-radius: 0;
+}
+
+.callout.gold { background: var(--accent-soft); border-left-color: var(--accent); }
+.callout.stop { background: var(--danger-bg); border-left-color: var(--danger); }
+
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink); }
+
+code {
+  padding: 0.12em 0.4em;
+  background: var(--bg2);
+  border: 0;
+  border-radius: 0;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.78em;
+}
+
+pre {
+  max-width: 100%;
+  margin: 0 0 20px;
+  padding: 18px 22px;
+  overflow-x: auto;
+  background: var(--bg2);
+}
+
+pre code {
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.table-wrap pre { margin: 0; }
+
+::selection { background: var(--accent); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.doc-foot {
+  display: grid;
+  gap: 6px;
+  margin-top: 100px;
+  padding-top: 24px;
+  border-top: 1px solid var(--bg3);
+  color: var(--muted);
+  font-family: var(--ui);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+@media (max-width: 860px) {
+  .sheet { padding: 0 16px 90px; }
+  .sumario { flex-wrap: wrap; align-items: flex-start; padding: 10px 16px; gap: 4px 16px; margin-bottom: 24px; }
+  .sum-titulo { font-size: 12px; }
+  .sum-links { order: 2; flex: 1 1 100%; gap: 4px 14px; }
+  .sumario a { font-size: 13.5px; }
+  .sumario a b { display: none; }
+  .tema-wrap { order: 3; width: 100%; margin: 6px 0 0; }
+  .hero { margin-bottom: 48px; }
+  h2 { margin-top: 48px; }
+  .strip, .grid-2, .grid-asym { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+@media print {
+  .sumario, .progress, .skip-link, #tema { display: none !important; }
+  .sheet { padding: 0; }
+  a { color: inherit; }
+  .card, .table-wrap, .banner { break-inside: avoid; }
+}
+
+/* Mermaid: a fonte continua visível e legível até (e a menos que) o CDN renderize. */
+pre.mermaid {
+  margin: 26px 0;
+  padding: 16px 18px;
+  max-width: 100%;
+  overflow-x: auto;
+  background: var(--bg2);
+  border: 0;
+  border-left: 2px solid var(--accent);
+  border-radius: 0;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+pre.mermaid[data-processed] {
+  padding: 26px 20px;
+  border-left: 0;
+  text-align: center;
+  white-space: normal;
+}
+
+pre.mermaid svg { max-width: 100%; height: auto; }
+.mermaid svg { max-width: 100%; height: auto; }
+</style>
+</head>
+<body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+  <a class="skip-link" href="#conteudo">Ir ao conteúdo</a>
+  <div class="sheet">
+    <nav class="sumario" aria-label="Sumário do documento">
+      <p class="sum-titulo">Sumário</p>
+      <div class="sum-links">
+          <a href="#posicionamento"><b>01</b>Posicionamento</a>
+          <a href="#linha-a"><b>02</b>Agents</a>
+          <a href="#linha-b"><b>03</b>Commands</a>
+          <a href="#jornada"><b>04</b>Jornada</a>
+          <a href="#tabela"><b>05</b>Tabela consolidada</a>
+          <a href="#pacotes"><b>06</b>Pacotes compostos</a>
+          <a href="#aberto"><b>07</b>Mapeado vs. em aberto</a>
+      </div>
+      <p class="tema-wrap"><button id="tema" type="button" aria-pressed="false">Tema: escuro</button></p>
+    </nav>
+    <main class="wrap" id="conteudo">
+      <div class="banner">Modelo da skill doc-template-html. Catálogo ilustrativo do próprio kit.</div>
+      <header class="hero">
+        <div class="eyebrow">Catálogo · modelo</div>
+        <h1>Mapa do kit Dev Harness</h1>
+        <p class="lead">O kit leva agentes, comandos e skills para outra máquina. Não inclui o runtime de IA, credenciais nem compiladores de cada projeto.</p>
+        <div class="chips">
+          <span class="chip">data <b>2026-09-20</b></span>
+          <span class="chip">status <b>modelo</b></span>
+          <span class="chip">dono <b>harness-maintainer</b></span>
+          <span class="chip">path <b>assets/catalogo-preview.html</b></span>
+        </div>
+      </header>
+
+      <div class="strip">
+        <a href="#linha-a"><span>Âncora</span><strong>Agents</strong>18 papéis</a>
+        <a href="#linha-b"><span>Operação</span><strong>Commands</strong>16 entradas</a>
+      </div>
+
+      <h2 id="posicionamento"><span class="n">01</span>Posicionamento</h2>
+      <div class="card">
+        <h3>O que isto é</h3>
+        <p>Kit portátil de desenvolvimento assistido. O clone carrega fontes em <code>.agents/</code>, <code>.commands/</code> e <code>.skills/</code>, mais um pacote nativo para o primeiro runtime. Autenticação, modelo e toolchain do projeto ficam fora do pacote e entram no diagnóstico.</p>
+      </div>
+
+      <h2 id="linha-a"><span class="n">02</span>Agents</h2>
+      <span class="tag">Kit · papéis</span>
+      <p>Dezoito papéis do ciclo: coordenador na sessão principal e dezessete especialistas. Cada arquivo traz missão, gatilho, limites e formato de saída.</p>
+      <p>Inclusão: <span class="price">no clone</span></p>
+      <div class="grid-2">
+        <div class="card in">
+          <h3>Entra</h3>
+          <ul>
+            <li>Definições em inglês, author <code>malka</code>.</li>
+            <li>Ferramentas restritas por papel (leitura vs. escrita).</li>
+          </ul>
+        </div>
+        <div class="card out">
+          <h3>Fica de fora</h3>
+          <ul>
+            <li>Modelo ou runtime copiado de outra máquina.</li>
+            <li>MCP pessoal e credenciais.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2 id="linha-b"><span class="n">03</span>Commands</h2>
+      <span class="tag">Kit · operação</span>
+      <p>Dezesseis entradas de trabalho com prefixo proposto <code>/dh:</code>. O comando roteia; o método fica na skill.</p>
+      <p>Inclusão: <span class="price">no clone</span></p>
+      <div class="grid-2">
+        <div class="card in">
+          <h3>Entra</h3>
+          <ul>
+            <li>doctor, setup, plan, build, review, verify e o restante do ciclo.</li>
+            <li>Contrato de saída por comando.</li>
+          </ul>
+        </div>
+        <div class="card out">
+          <h3>Fica de fora</h3>
+          <ul>
+            <li>Instalação automática de ferramentas faltantes.</li>
+            <li>Publish ou deploy sem autorização.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2 id="jornada"><span class="n">04</span>Jornada</h2>
+      <ol class="steps">
+        <li><strong>Obter o kit</strong> por clone ou arquivo.</li>
+        <li><strong>Diagnosticar</strong> runtime, pacote e toolchain. Não instalar sozinho.</li>
+        <li><strong>Percorrer uma fatia</strong> com plano, implementação, teste, revisão e handoff.</li>
+      </ol>
+
+      <h2 id="tabela"><span class="n">05</span>Tabela consolidada</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Linha</th><th>Promessa</th><th>Inclusão</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Agents</td>
+              <td>Papéis do ciclo com limites explícitos</td>
+              <td><span class="price">no clone</span></td>
+            </tr>
+            <tr>
+              <td>Commands</td>
+              <td>Entradas de trabalho roteadas</td>
+              <td><span class="price">no clone</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="pacotes"><span class="n">06</span>Pacotes compostos</h2>
+      <p>O pacote Claude Code em <code>dist/</code> é gerado das fontes. Edição manual em <code>dist/</code> não é o fluxo de manutenção.</p>
+
+      <h2 id="aberto"><span class="n">07</span>Mapeado vs. em aberto</h2>
+      <div class="grid-2">
+        <div class="card in">
+          <h3>Mapeado</h3>
+          <ul>
+            <li>18 agentes em <code>.agents/</code>.</li>
+            <li>Esta skill de HTML interno.</li>
+          </ul>
+        </div>
+        <div class="card out">
+          <h3>Em aberto</h3>
+          <ul>
+            <li>Os 16 comandos ainda não estão todos operacionais.</li>
+            <li>Adaptador e empacotador determinístico.</li>
+          </ul>
+        </div>
+      </div>
+      <footer class="doc-foot">
+        <div>Arquivo: <code>assets/catalogo-preview.html</code> · tipo <code>catalogo</code></div>
+        <div>Próximo passo: <code>scripts/stamp.sh --type … --out …</code> e preencher os “ainda não fechado”.</div>
+      </footer>
+    </main>
+  </div>
+  <script>
+(function () {
+  var root = document.documentElement;
+  var bar = document.getElementById("progress");
+  var btn = document.getElementById("tema");
+  var nav = document.querySelector(".sumario");
+  var links = {};
+  document.querySelectorAll(".sumario a[href^='#']").forEach(function (a) {
+    var href = a.getAttribute("href");
+    if (href) links[href.slice(1)] = a;
+  });
+  var headings = [].slice.call(document.querySelectorAll("h2[id]"));
+  var linked = headings.filter(function (h) { return !!links[h.id]; });
+  function markCurrent() {
+    if (!linked.length) return;
+    var offset = (nav ? nav.getBoundingClientRect().height : 0) + 24;
+    var y = window.scrollY + offset;
+    var current = linked[0].id;
+    linked.forEach(function (h) {
+      if (h.getBoundingClientRect().top + window.scrollY <= y) current = h.id;
+    });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+      current = linked[linked.length - 1].id;
+    }
+    Object.keys(links).forEach(function (id) {
+      links[id].classList.toggle("ativo", id === current);
+    });
+  }
+  function onScroll() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    if (bar && max > 0) bar.style.transform = "scaleX(" + (h.scrollTop / max) + ")";
+    markCurrent();
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", markCurrent);
+  onScroll();
+
+  var nodes = [].slice.call(document.querySelectorAll("pre.mermaid"));
+  nodes.forEach(function (n) {
+    if (!n.getAttribute("data-src")) n.setAttribute("data-src", n.textContent);
+  });
+  var TM = {
+    dark: { primaryColor: "#23221E", primaryBorderColor: "#E3AA52", primaryTextColor: "#EDE8DE", lineColor: "#A29A8B", secondaryColor: "#1B1A17", tertiaryColor: "#1B1A17", fontFamily: "Newsreader, Georgia, serif", fontSize: "16px" },
+    light: { primaryColor: "#E6DFCD", primaryBorderColor: "#8A5A12", primaryTextColor: "#201C15", lineColor: "#635C4E", secondaryColor: "#F1ECDF", tertiaryColor: "#F1ECDF", fontFamily: "Newsreader, Georgia, serif", fontSize: "16px" }
+  };
+  function renderMermaid() {
+    if (!window.mermaid || !nodes.length) return;
+    var dark = root.getAttribute("data-theme") !== "light";
+    try {
+      window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", themeVariables: TM[dark ? "dark" : "light"] });
+      nodes.forEach(function (n) {
+        n.removeAttribute("data-processed");
+        n.textContent = n.getAttribute("data-src");
+      });
+      window.mermaid.run({ nodes: nodes });
+    } catch (e) {}
+  }
+  function applyTheme(t) {
+    root.setAttribute("data-theme", t);
+    if (btn) {
+      btn.textContent = t === "dark" ? "Tema: escuro" : "Tema: claro";
+      btn.setAttribute("aria-pressed", t === "light" ? "true" : "false");
+    }
+    try { localStorage.setItem("dh-doc-tema", t); } catch (e) {}
+  }
+  if (btn) btn.addEventListener("click", function () {
+    applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    renderMermaid();
+  });
+  var saved = null;
+  try { saved = localStorage.getItem("dh-doc-tema"); } catch (e) {}
+  applyTheme(saved === "light" ? "light" : "dark");
+  window.addEventListener("load", renderMermaid);
+})();
+</script>
+</body>
+</html>
