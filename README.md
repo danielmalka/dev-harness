@@ -2,7 +2,7 @@
 
 ## O que é
 
-Kit portátil de desenvolvimento assistido por IA, instalado como plugin do Claude Code: um Coordenador, agentes especialistas, skills e comandos `/dh:<comando>` que levam um pedido de ideia a entrega com revisão e verificação. Licença MIT.
+Kit portátil de desenvolvimento assistido por IA, instalado como plugin do Claude Code (e, em caráter experimental, como pacote do Antigravity CLI, `agy`): um Coordenador, agentes especialistas, skills e comandos `/dh:<comando>` que levam um pedido de ideia a entrega com revisão e verificação. Licença MIT.
 
 Crédito: parte do fluxo de revisão e o relatório de deriva se inspiram nas ideias do Elephant-Goldfish Model (EGM) do Google (https://github.com/google/elephant-goldfish-model, licença Apache-2.0, "not an officially supported Google product"); o kit reimplementa os mecanismos com palavras próprias e não copia texto.
 
@@ -20,6 +20,18 @@ Dentro de uma sessão do Claude Code, no projeto em que você vai trabalhar. A f
 ```
 
 A forma curta `/plugin marketplace add danielmalka/dev-harness` também funciona, mas clona o repositório inteiro (cerca de 90 MB). Variantes, instalação para um time e carga a partir de um clone: seção [Instalação do tutorial](docs/tutorial.html#instalacao).
+
+### Antigravity (experimental)
+
+O `dh build` também gera `dist/antigravity/dev-harness`. Para usar no `agy`, a partir de um clone do kit:
+
+```bash
+go run ./cmd/dh build
+mkdir -p <projeto>/.agents/plugins
+cp -r dist/antigravity/dev-harness <projeto>/.agents/plugins/dev-harness
+```
+
+Na pasta do projeto, abra a sessão com `agy --agent coordinator --model gemini-pro-orchestrator-neon` (reserva: `--model gemini-4-neon-high`). Os comandos `/dh:<comando>` viram skills de mesmo nome, e o `dh` precisa estar no PATH (o pacote não o leva). Limites: sem as travas de memória, de commit e de escrita remota (valem só em prosa), os agentes leitores ficam sem busca, e o app desktop do Antigravity não foi testado. Passo a passo e limites completos: [`adapters/antigravity/README.md`](adapters/antigravity/README.md).
 
 ## Início rápido
 
