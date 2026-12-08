@@ -2,7 +2,7 @@
 
 > **Experimental**: sem trava de runtime; as regras ficam só em prosa. Não tem paridade com o adapter `claude-code` nem prova executada. Pode mudar ou sair numa versão minor (ADR-017).
 
-Como usar este kit com um runtime de IA que não é o Claude Code. Não há integração nativa. Não anuncie uma. O `dh build` gera só o pacote do Claude Code; para este adapter não gera nada.
+Como usar este kit com um runtime de IA que não é o Claude Code. Não há integração nativa. Não anuncie uma. O `dh build` gera os pacotes do Claude Code e do Antigravity (este com o adapter `antigravity`); para este adapter não gera nada.
 
 ## O que não cobre, em relação ao adapter `claude-code`
 

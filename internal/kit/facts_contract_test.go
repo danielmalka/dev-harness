@@ -1,6 +1,8 @@
 package kit
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -21,6 +23,15 @@ const (
 func mustContain(t *testing.T, file string, wants ...string) {
 	t.Helper()
 	text := lerDoRepo(t, file)
+	if strings.HasSuffix(file, "/SKILL.md") {
+		// A skill split to stay under the agy size limit keeps its text in references/; read them as one.
+		paths, _ := filepath.Glob(filepath.Join("..", "..", filepath.FromSlash(strings.TrimSuffix(file, "SKILL.md")), "references", "*.md"))
+		for _, path := range paths {
+			if b, err := os.ReadFile(path); err == nil {
+				text += "\n" + string(b)
+			}
+		}
+	}
 	for _, want := range wants {
 		if !strings.Contains(text, want) {
 			t.Errorf("%s must say %q", file, want)
