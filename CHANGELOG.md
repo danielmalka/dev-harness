@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 — 2026-12-08
+
+- **Docs: instalação e uso no Antigravity CLI (`agy`) no README e no tutorial**. A 1.1.0 só documentava o adapter em `adapters/antigravity/README.md`. Agora o `README.md` (abertura e subseção "Antigravity (experimental)" em "Instalar") e a seção 01 do `docs/tutorial.html` trazem a cópia do pacote para `<projeto>/.agents/plugins/dev-harness`, o comando da sessão (`agy --agent coordinator --model gemini-pro-orchestrator-neon`, reserva `gemini-4-neon-high`), o `dh` no PATH e os limites (sem travas, leitores sem busca, comandos como skills, app desktop não testado). Sem mudança de código nem de contrato; a versão sobe, e por isso o binário muda.
+- Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 1.1.0 — 2026-12-07
 
 - **Adapter `antigravity` experimental (PRD-036, ADR-019)**: o `dh build` passa a gerar também `dist/antigravity/dev-harness`, um plugin para o Antigravity CLI (`agy`), a partir das mesmas fontes. Fica fora do contrato (`docs/contrato.md` §5, ADR-017); só o `claude-code` segue estável.
