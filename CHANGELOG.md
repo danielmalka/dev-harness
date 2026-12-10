@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 — 2026-12-10
+
+- **A evidência antes e depois vai para o corpo do PR (decisão do dono, 2026-12-10)**. Item 16 novo na `delivery-readiness`: quem revisa vê a prova sem abrir `.harness/`, com o que rodou e o que não rodou, sem segredo nem dado pessoal. `coordinator.md` (item 9, em qualquer fluxo), `ui-verification` (passo 10) e `go-way` (§8) apontam para ele.
+- **`systematic-debugging` lê o histórico antes de corrigir (decisão do dono, 2026-12-10)**. O passo 8 passa a incluir `git blame`, `git log` e o PR de origem; o relatório ganha a linha "Origem do trecho".
+- **`harness-authoring`: teste de leitura em contexto limpo para skill nova (decisão do dono, 2026-12-10)**. Passo 14 novo e seção "Uso a seco" no relatório. O passo 4 deixa de exigir caso em `evals/cases/` sem pedido do dono, como o `AGENTS.md` e o caso de prova da skill já diziam.
+- Mudança só de texto, sem caso de eval novo: melhora não medida. A origem das três ideias é o pstack (cursor/plugins, MIT); nenhum texto foi copiado.
+- Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 1.3.0 — 2026-12-08
 
 - **Pacote do Antigravity: os comandos viram skills `dh-<comando>` e a referência vira `/dh-<comando>` (decisão do dono, 2026-12-08)**. No `agy`, uma skill de comando de mesmo nome que a do kit (ou de outro plugin) era chamada só por `/doctor` ou pelo nome, sem o prefixo do kit. Agora cada um dos 20 comandos vai para `skills/dh-<comando>/SKILL.md`, com `name: dh-<comando>`, e todo `/dh:<comando>` do texto do pacote (skills, comandos, agentes, templates, profiles) vira `/dh-<comando>`.

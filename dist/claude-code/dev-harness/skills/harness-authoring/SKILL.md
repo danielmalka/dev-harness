@@ -4,7 +4,7 @@ description: Use quando um agente, skill, comando ou tutorial deste kit precisar
 author: malka
 metadata:
   provenance: adapted
-  sources: ["skill-development", "writing-for-agents", "agent-development", "command-development", "writing-skills", " skill-creator role", "dev-harness harness-maintainer agent"]
+  sources: ["skill-development", "writing-for-agents", "agent-development", "command-development", "writing-skills", " skill-creator role", "dev-harness harness-maintainer agent", "cursor/plugins pstack (MIT); idea only, not copied"]
 ---
 
 # Autoria do harness
@@ -45,7 +45,7 @@ Este procedimento produz ou muda um ativo deste kit: um agente, uma skill, um co
 1. **Estabeleça o caso no checkout do harness.** Trabalhe nas fontes. Para um reparo, reproduza a falha ou cite o contrato contraditório e um cenário concreto. Para um ativo novo, registre o comportamento autorizado que hoje falta. Preserve o estado anterior e distinga rodadas observadas de análise estática.
 2. **Localize o ativo dono.** Siga o caminho que o runtime percorreu: qual descrição casou, qual corpo foi carregado, qual instrução a saída seguiu. Uma falha de roteamento pertence a uma descrição; uma falha de método pertence a um corpo; uma falha de escopo pertence a um limite.
 3. **Escolha o tipo de ativo pelo que a mudança precisa fazer.** Um agente é uma parte responsável com contexto e limites próprios. Uma skill é o procedimento reutilizável. Um comando é o ponto de entrada do usuário e carrega só roteamento, parâmetros e contrato, com o método morando na skill. Se a correção precisa de um tipo novo, diga isso explicitamente em vez de esticar um existente. Integração com o Claude Code é um mod (`hooks/*.ts`, função no motor) sempre que o motor oferecer o evento ou a capacidade; hook de comando (`hooks.json` com `command`) só quando não houver equivalente em mod (decisão do dono, 2026-10-07; regra movida do `AGENTS.md`, cartão 313, 2026-12-03).
-4. **Escreva e guarde os casos de teste antes de editar qualquer coisa.** Ao menos um caso positivo e um negativo em `evals/cases/`, para que a `harness-evaluation` capture a linha de base no ativo inalterado. Rodá-los e avaliá-los é a `harness-evaluation`.
+4. **Escreva e guarde os casos de teste antes de editar qualquer coisa.** Ao menos um positivo e um negativo, registrados no relato; viram caso novo em `evals/cases/` só quando o dono pedir, e sem isso o caso de prova dentro da skill é o substituto estático. Rodá-los e avaliá-los é a `harness-evaluation`.
 5. **Escreva ou repare o contrato desse tipo.** Use as tabelas de contrato na Referência rápida. Todo campo ou está preenchido ou está marcado explicitamente como não aplicável, com o motivo.
 6. **Escreva a descrição só com condições de disparo.** Em agente e skill, comece com «Use quando» e as condições que devem carregar o ativo, mais as contraindicações (o `dh validate` exige o «Use quando» na skill); em comando, a descrição é o subtítulo do menu. Nunca resuma o procedimento na descrição: uma descrição que descreve o fluxo de trabalho vira um atalho que o consumidor segue em vez de ler o corpo. Mantenha-a abaixo de 500 caracteres.
 7. **Ajuste a forma da orientação à forma da falha.** Use a tabela de falha para forma. Uma regra pulada sob pressão precisa de uma contra-regra explícita e de uma tabela de racionalizações. Saída com a forma errada precisa de uma receita positiva que diga o que a saída é, não de uma lista de proibições. Um elemento ausente precisa de um campo obrigatório no template. Um comportamento que depende de uma condição precisa de um condicional atrelado a algo observável.
@@ -55,8 +55,9 @@ Este procedimento produz ou muda um ativo deste kit: um agente, uma skill, um co
 11. **Registre a procedência no frontmatter.** Preserve `author: malka`. Marque o ativo como `authorial` quando o procedimento é seu, ou como `adapted` quando ele sintetiza material externo em algo diferente. Registre as origens identificáveis e verifique as licenças aplicáveis antes de incorporar texto protegido. A política deste kit proíbe skills copiadas literalmente mesmo quando licenciadas; atribuição sozinha não faz de uma cópia uma adaptação.
 12. **Declare a compatibilidade e proponha uma versão.** Nomeie o que quebra para um consumidor que já usa o kit: um identificador renomeado, uma forma de saída alterada, um gatilho estreitado, uma referência removida. Proponha a versão e marque-a como proposta.
 13. **Regenere o pacote a partir das fontes.** Nunca edite prompts em `dist/` de forma independente. A partir da raiz do kit, rode `go run ./cmd/dh build` (ou `bin/dh build` a partir de um pacote construído). Ele valida as fontes, monta um pacote completo e então substitui `dist/claude-code/dev-harness`. Se fonte e conteúdo gerado discordarem, a fonte vence e o build deve ser rodado de novo.
-14. **Reporte, não registre.** Caso, mudança, evidência e compatibilidade voltam ao Coordenador, que é o único que escreve `.harness/MEMORY.md`, `.harness/EPOCHAL.md` e `.harness/RISKS.md`.
-15. **Escreva cada passo do procedimento como uma frase imperativa mais, no máximo, uma frase de motivo.** Ponha as referências cruzadas no fim do passo ou da seção, não dentro de uma frase.
+14. **Numa skill nova, peça um teste de leitura em contexto limpo.** Peça ao Coordenador um despacho somente leitura do papel que vai usar a skill (nunca outro coordenador; nesse caso, o `harness-maintainer`), com um pedido de exemplo e, como fontes, só a skill nova e o código, porque o autor não enxerga o que deixou de escrever. O leitor percorre o procedimento sem gravar nada e lista onde faltou informação. É uma rodada só: corrija cada lacuna ou aceite com motivo, antes de congelar o estado para QA e revisão. Não mede melhora (`harness-evaluation`) nem julga o diff (`code-review`), e não substitui nenhuma das duas.
+15. **Reporte, não registre.** Caso, mudança, evidência e compatibilidade voltam ao Coordenador, que é o único que escreve `.harness/MEMORY.md`, `.harness/EPOCHAL.md` e `.harness/RISKS.md`.
+16. **Escreva cada passo do procedimento como uma frase imperativa mais, no máximo, uma frase de motivo.** Ponha as referências cruzadas no fim do passo ou da seção, não dentro de uma frase.
 
 ## Formato de saída
 
@@ -83,8 +84,8 @@ Este procedimento produz ou muda um ativo deste kit: um agente, uma skill, um co
 | <campo da tabela de contrato> | preenchido / não aplicável (<motivo>) |
 
 ## Casos de teste
-- Positivo: <caminho relativo em evals/cases/> | agora deve <comportamento>
-- Negativo: <caminho relativo em evals/cases/> | ainda deve <comportamento>
+- Positivo: <prompt do caso, ou caminho em evals/cases/ quando o dono pediu> | agora deve <comportamento>
+- Negativo: <prompt do caso, ou caminho em evals/cases/ quando o dono pediu> | ainda deve <comportamento>
 
 ## Procedência
 - Classe: authorial / adapted
@@ -97,6 +98,10 @@ Este procedimento produz ou muda um ativo deste kit: um agente, uma skill, um co
 
 ## Proposta de versão
 - <valor> (proposta, precisa de confirmação)
+
+## Uso a seco
+- <lacuna> - corrigida | aceita (<motivo>)
+- ou: não aplicável (não é skill nova) | pendente de despacho
 
 ## Evidência
 - <caminho relativo> - <o que estabelece>
@@ -182,4 +187,4 @@ Papéis: `harness-maintainer`, `coordinator`, `qa-verifier`. Comando: `/dh:impro
 
 ## Caso de prova
 
-Dada uma falha de roteamento reproduzida, o fluxo nomeia o ativo dono e o campo responsável, faz uma única edição mínima no checkout do harness e deixa o pacote gerado intocado até que ele seja reconstruído a partir das fontes. O ativo termina com uma descrição que declara só condições de disparo, um contrato completo para o tipo dele, um caso de teste positivo e um negativo guardados para repetição, uma classe de procedência com a origem, e um impacto de compatibilidade declarado com uma versão proposta. Um pedido para mudar um ativo com base em uma única resposta preferida e isolada é recusado com o motivo, e nenhuma regra é editada. Um caso reproduzido de conhecer a regra e pulá-la sob pressão deixa a skill com a tabela de racionalizações de três colunas além dos erros comuns. Novos casos de avaliação não são acrescentados a menos que o dono peça; o caso de prova dentro da skill é o substituto estático.
+Dada uma falha de roteamento reproduzida, o fluxo nomeia o ativo dono e o campo responsável, faz uma única edição mínima no checkout do harness e deixa o pacote gerado intocado até que ele seja reconstruído a partir das fontes. O ativo termina com uma descrição que declara só condições de disparo, um contrato completo para o tipo dele, um caso de teste positivo e um negativo guardados para repetição, uma classe de procedência com a origem, e um impacto de compatibilidade declarado com uma versão proposta. Um pedido para mudar um ativo com base em uma única resposta preferida e isolada é recusado com o motivo, e nenhuma regra é editada. Um caso reproduzido de conhecer a regra e pulá-la sob pressão deixa a skill com a tabela de racionalizações de três colunas além dos erros comuns. Novos casos de avaliação não são acrescentados a menos que o dono peça; o caso de prova dentro da skill é o substituto estático. Uma skill nova chega ao relato com o resultado do teste de leitura em contexto limpo, ou com ele marcado como pendente; uma edição de skill existente não o exige.
