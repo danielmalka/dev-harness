@@ -4,7 +4,7 @@ description: Use quando uma mudança tiver passado por QA e revisão e alguém p
 author: malka
 metadata:
   provenance: adapted
-  sources: ["deploy-checklist", "finishing-a-development-branch", " deployment-engineer role", " devops-engineer role", "dev-harness plan AC-14", "addyosmani/agent-skills (MIT); mechanism adapted, not copied"]
+  sources: ["deploy-checklist", "finishing-a-development-branch", " deployment-engineer role", " devops-engineer role", "dev-harness plan AC-14", "addyosmani/agent-skills (MIT); mechanism adapted, not copied", "cursor/plugins pstack (MIT); idea only, not copied"]
 ---
 
 # Prontidão para entrega
@@ -56,6 +56,15 @@ Este procedimento transforma uma mudança verificada num pacote de entrega que t
 13. **Encaminhe ao Coordenador a execução já autorizada.** Forneça a ação exata, o alvo, a autorização existente e os pré-requisitos restantes para o despacho a um executor capaz. Não peça de novo a mesma autorização e não execute a partir deste procedimento de preparação. Um pipeline verde ou a aprovação do plano, sozinhos, não autorizam publicar. Reporte a preparação separadamente de qualquer evidência de execução devolvida depois.
 14. **Reporte, não registre.** Fatos, evidências, incidentes e pendências voltam ao Coordenador, que é o único a escrever `.harness/MEMORY.md`, `.harness/EPOCHAL.md` e `.harness/RISKS.md`. O pacote em si fica em `.harness/tasks/<id>/`, ou no caminho nomeado no conjunto de escrita do despacho. Nunca escreva fora do conjunto de escrita autorizado.
 15. **Escreva o corpo do commit como por quê, o quê, como.** Declare por que a mudança existe, o que mudou e como foi provada, nomeando a checagem que rodou; o cabeçalho do Conventional Commits permanece como o `AGENTS.md` define.
+16. **Copie a evidência para o corpo do PR.** Quem revisa precisa ver a prova sem abrir `.harness/`, então um caminho de `.harness/` nunca é a única prova. Registre o que foi observado antes (quando existe: defeito ou comportamento que mudou) e depois, as checagens com o resultado e o que não rodou; prefira a funcionalidade rodando (comando e saída, requisição e resposta, o que a tela mostra) à saída de testes. Valem os limites do item 10: nada de segredo, dado pessoal ou host privado. Imagem só já sem dado sensível, anexada com `gh pr create --attach` quando o `gh` tiver a opção (o link pode abrir fora do repositório privado); sem a opção, descreva em texto e não faça commit de captura só para o PR. O texto do PR é em inglês:
+
+    ```md
+    ## Evidence
+    - Before:
+    - After:
+    - Verification:
+    - Not run:
+    ```
 
 ## Formato de saída
 
@@ -199,4 +208,4 @@ Papéis: `release-manager`, `builder`, `docs-guide`, `qa-verifier`, `coordinator
 
 ## Caso de prova
 
-Dados uma mudança verificada e uma instrução para preparar o release, o fluxo chega a um veredito explícito de "`ready for decision`" com evidência, riscos residuais, implantação e reversão, e não faz commit, push, tag, publicação nem deploy. Uma checagem que não pôde rodar aparece como `not-run` com seu motivo, e não como um `passed`. A evidência do pipeline vem de um checkout limpo e não contém nenhum caminho absoluto específico de máquina, e a declaração mostra que um pré-requisito ausente falha alto nomeando o que falta, estabelecido por inspeção ou por uma execução de ausência simulada dentro do ambiente descartável e nunca modificando uma ferramenta no host. Um pacote que remove um campo visível ao consumidor sem uma contagem de consumidores, ou que trata uma contagem desconhecida como zero, não está pronto.
+Dados uma mudança verificada e uma instrução para preparar o release, o fluxo chega a um veredito explícito de "`ready for decision`" com evidência, riscos residuais, implantação e reversão, e não faz commit, push, tag, publicação nem deploy. Uma checagem que não pôde rodar aparece como `not-run` com seu motivo, e não como um `passed`. A evidência do pipeline vem de um checkout limpo e não contém nenhum caminho absoluto específico de máquina, e a declaração mostra que um pré-requisito ausente falha alto nomeando o que falta, estabelecido por inspeção ou por uma execução de ausência simulada dentro do ambiente descartável e nunca modificando uma ferramenta no host. Um pacote que remove um campo visível ao consumidor sem uma contagem de consumidores, ou que trata uma contagem desconhecida como zero, não está pronto. O texto preparado para o PR mostra o depois (e o antes, quando existe) sem exigir a leitura de `.harness/`.

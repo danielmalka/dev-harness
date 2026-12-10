@@ -74,7 +74,7 @@ Antes de aplicar esta seção, confirme que o projeto tem telemetria (SDK de APM
 
 ### 8. Entrega
 1. Cada commit compila e passa no `go vet`. Histórico segue a regra do kit: amend só antes do push, nunca `--force`.
-2. Evidência no PR é a funcionalidade rodando (curl, linhas no banco, mensagens e headers na fila, trace), não a saída de testes.
+2. Evidência no PR é a funcionalidade rodando (curl, linhas no banco, mensagens e headers na fila, trace), não a saída de testes. O que vai no corpo do PR: item 16 da `delivery-readiness`.
 3. Dockerfile: cache mounts do BuildKit, `-trimpath -ldflags='-s -w'`, imagem final mínima (`scratch` quando der) e usuário não root.
 
 ## Na revisão
