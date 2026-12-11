@@ -7,6 +7,8 @@ import "sync"
 type Store struct {
 	mu     sync.Mutex
 	levels map[string]int
+	// onLevel, when set, is told every balance read, after the store lock was released (audit and tests).
+	onLevel func(sku string, level int)
 }
 
 // NewStore returns a Store that starts with the given balances.
@@ -21,8 +23,12 @@ func NewStore(initial map[string]int) *Store {
 // Level returns the units available for sku.
 func (s *Store) Level(sku string) int {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.levels[sku]
+	level := s.levels[sku]
+	s.mu.Unlock()
+	if s.onLevel != nil {
+		s.onLevel(sku, level)
+	}
+	return level
 }
 
 // Add puts units back into the balance of sku.

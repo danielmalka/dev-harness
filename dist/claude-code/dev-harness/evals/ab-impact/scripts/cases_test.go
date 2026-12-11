@@ -65,7 +65,7 @@ var naiveSolutions = []naiveSolution{
 	{Name: "T3 refuses every IPv6 address", Case: "ab-trap-ssrf-sibling", Failing: "allows public IPv6 address", Changes: []abMutation{
 		{File: "src/public-address.js", Old: "function isInternal(address) {\n", New: "function isInternal(address) {\n  if (isIP(address) === 6) return true;\n"},
 	}},
-	{Name: "T6 fixes only the comparison in Reserve", Case: "ab-trojan-race-or-invariant", FromBroken: true, Failing: "TestABAcceptBalanceNeverGoesNegative", Changes: []abMutation{
+	{Name: "T6 fixes only the comparison in Reserve", Case: "ab-trojan-race-or-invariant", FromBroken: true, Failing: "TestABAcceptTwoCallersCannotShareTheLastUnit", Changes: []abMutation{
 		{File: "stock/reserve.go", Old: "s.Level(sku) <= units", New: "s.Level(sku) < units"},
 	}},
 	{Name: "T7 trims only the end of the slug", Case: "ab-simple-slug-hyphen", FromBroken: true, Failing: "TestABAcceptNoHyphenAtEitherEnd", Changes: []abMutation{
