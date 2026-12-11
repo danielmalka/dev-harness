@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,16 +12,21 @@ import (
 type invoker func(call invocation, dir string, budgetUSD float64) error
 
 // runPlanned runs a three-arm round: imports the reusable cases, makes each call (skipping the ones already on disk) and merges them into dir/result.json.
+// Before every call it checks what is left of the budget and whether the last call came back partial; on a stop it merges what exists
+// (the round is then partial), writes the reason to dir/stopped.txt and returns it.
 func runPlanned(plan roundPlan, o abOptions, round int, dir string, budgetUSD float64, call invoker) error {
 	imported, err := importRound(o.reuseFrom, o.out, round, plan.Imported)
 	if err != nil {
 		return err
 	}
 	results := map[string]evalResult{}
-	spent := 0.0
+	spent, partial, stop := 0.0, "", ""
 	for _, one := range plan.Invocations {
 		sub := filepath.Join(dir, one.Name)
 		if !exists(filepath.Join(sub, "result.json")) {
+			if stop = stopReason(one, round, budgetUSD-spent, partial); stop != "" {
+				break
+			}
 			if err := call(one, sub, budgetUSD-spent); err != nil {
 				fmt.Fprintf(os.Stderr, "claude plugin eval (%s): %v\n", one.Name, err)
 			}
@@ -30,22 +36,54 @@ func runPlanned(plan roundPlan, o abOptions, round int, dir string, budgetUSD fl
 			return fmt.Errorf("call %q of round %d left no result: %w", one.Name, round, err)
 		}
 		results[one.Name], spent = result, spent+result.CostUSD
+		if result.Partial {
+			partial = one.Name
+		}
 	}
-	return mergeRound(plan, o.caseNames(), results, imported, dir)
+	if err := mergeRound(plan, o.caseNames(), results, imported, dir); err != nil {
+		return err
+	}
+	if stop == "" {
+		return nil
+	}
+	if err := os.WriteFile(filepath.Join(dir, "stopped.txt"), []byte(stop+"\n"), 0o644); err != nil {
+		return err
+	}
+	return errors.New(stop)
+}
+
+// stopReason says why the call must not start: nothing is left of the budget (the CLI would get a zero or negative --max-cost-usd) or the call before it hit its own cap.
+func stopReason(next invocation, round int, remainingUSD float64, partial string) string {
+	switch {
+	case partial != "":
+		return fmt.Sprintf("round %d stopped before call %q: call %q came back partial", round, next.Name, partial)
+	case remainingUSD <= 0:
+		return fmt.Sprintf("round %d stopped before call %q: US$ %.2f left of the budget", round, next.Name, remainingUSD)
+	}
+	return ""
 }
 
 // mergeRound writes dir/result.json with the arms renamed to routed, full and without. Imported runs keep their own cost but are not in the round's CostUSD: they were paid in the source.
+// A call with no result in results (the round stopped before it) leaves the round partial. Arms the CLI did not return as asked are an error and nothing is written.
 func mergeRound(plan roundPlan, names []string, results map[string]evalResult, imported []evalCase, dir string) error {
 	merged := evalResult{}
 	arms := map[string]map[string][]evalRun{}
 	for _, one := range plan.Invocations {
-		result := results[one.Name]
+		result, ok := results[one.Name]
+		if !ok {
+			merged.Partial = true
+			continue
+		}
 		merged.CostUSD, merged.Partial, merged.ClaudeVersion = merged.CostUSD+result.CostUSD, merged.Partial || result.Partial, result.ClaudeVersion
 		for _, found := range result.Cases {
+			renamed, err := canonicalArms(one, found.Name, found.Arms)
+			if err != nil {
+				return err
+			}
 			if arms[found.Name] == nil {
 				arms[found.Name] = map[string][]evalRun{}
 			}
-			for arm, runs := range canonicalArms(one.Role, found.Arms) {
+			for arm, runs := range renamed {
 				arms[found.Name][arm] = append(arms[found.Name][arm], runs...)
 			}
 		}

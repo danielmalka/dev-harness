@@ -123,7 +123,7 @@ func scoreRoute(score *runScore, triagePath string) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", triagePath, err)
 	}
-	score.Route = score.Facts.route()
+	score.Route, score.TriageFound = score.Facts.route(), summary.Found
 	score.Forced, score.Rose = score.Facts.Forced || summary.Forced, score.Facts.Rose || summary.Rose
 	if summary.Found && summary.Rose != score.Facts.Rose && score.Route.Divergence == "" {
 		score.Route.Divergence = fmt.Sprintf("TRIAGE.md diz subida=%v, o traço diz %v", summary.Rose, score.Facts.Rose)

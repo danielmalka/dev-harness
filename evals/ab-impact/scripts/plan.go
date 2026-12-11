@@ -1,5 +1,10 @@
 package main
 
+import (
+	"fmt"
+	"sort"
+)
+
 // Invocation roles. Each one says how its arms are renamed when the round is merged (see canonicalArms).
 const (
 	roleLegacy     = "legacy"      // the CLI alone: arms stay with/without
@@ -56,29 +61,51 @@ func planRound(in planInput) roundPlan {
 	return plan
 }
 
-// pluginArm names the arm that carries the plugin: "with" under with-without. Under --ablation none the CLI's name for it is unverified, so any lone arm other than "without" is accepted.
-func pluginArm(arms map[string][]evalRun) string {
-	if _, ok := arms["with"]; ok {
-		return "with"
-	}
-	for name := range arms {
+// pluginArm checks the arms the CLI returned for one case against what the call asked for and names the one that carries the plugin.
+// With-without must return exactly "with" and "without"; ablation none returns one arm, whose name is unverified so any name but "without" is taken.
+// Anything else is an error: a merged round with a missing or arbitrary arm would be scored as if it were whole.
+func pluginArm(one invocation, caseName string, arms map[string][]evalRun) (string, error) {
+	plugin := ""
+	for name, runs := range arms {
 		if name != "without" {
-			return name
+			plugin = name
+		}
+		if len(runs) == 0 {
+			return "", armsError(one, caseName, arms, "every arm with at least one run")
 		}
 	}
-	return ""
+	switch {
+	case one.Ablation == "with-without" && len(arms) == 2 && plugin == "with" && len(arms["without"]) > 0:
+		return plugin, nil
+	case one.Ablation == "none" && len(arms) == 1 && plugin != "":
+		return plugin, nil
+	}
+	return "", armsError(one, caseName, arms, map[string]string{"with-without": `exactly "with" and "without"`, "none": `exactly one arm other than "without"`}[one.Ablation])
+}
+
+func armsError(one invocation, caseName string, arms map[string][]evalRun, expected string) error {
+	received := []string{}
+	for name, runs := range arms {
+		received = append(received, fmt.Sprintf("%s(%d runs)", name, len(runs)))
+	}
+	sort.Strings(received)
+	return fmt.Errorf("case %s, call %q (--ablation %s): the CLI returned arms %v, expected %s; the round is not scored", caseName, one.Name, one.Ablation, received, expected)
 }
 
 // canonicalArms renames the arms of one case's result for the merged round, dropping the ones a role does not own.
-func canonicalArms(role string, arms map[string][]evalRun) map[string][]evalRun {
-	plugin := arms[pluginArm(arms)]
-	switch role {
-	case roleRouted:
-		return map[string][]evalRun{"routed": plugin, "without": arms["without"]}
-	case roleRoutedOnly:
-		return map[string][]evalRun{"routed": plugin}
-	case roleFull:
-		return map[string][]evalRun{"full": plugin}
+func canonicalArms(one invocation, caseName string, arms map[string][]evalRun) (map[string][]evalRun, error) {
+	if one.Role == roleLegacy {
+		return arms, nil
 	}
-	return arms
+	plugin, err := pluginArm(one, caseName, arms)
+	if err != nil {
+		return nil, err
+	}
+	switch one.Role {
+	case roleRouted:
+		return map[string][]evalRun{"routed": arms[plugin], "without": arms["without"]}, nil
+	case roleRoutedOnly:
+		return map[string][]evalRun{"routed": arms[plugin]}, nil
+	}
+	return map[string][]evalRun{"full": arms[plugin]}, nil
 }

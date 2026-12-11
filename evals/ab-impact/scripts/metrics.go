@@ -40,10 +40,11 @@ func renderRouting(scores []runScore) string {
 		func(s runScore) bool { return notForced(s) && s.Route.initialSimple() }), "0")
 	row("FFR (completo onde bastava simples)", count(needSimple, func(s runScore) bool { return !s.Route.finalSimple() }), "≤10%")
 	initial := pick(routedRuns, func(s runScore) bool { return s.Route.initialSimple() })
-	row("Taxa de subida pós-diff (dos simples iniciais)", count(initial, func(s runScore) bool { return s.Rose }), "≤15%")
+	missing := missingTriageNote(initial)
+	row("Taxa de subida pós-diff (dos simples iniciais)", count(initial, func(s runScore) bool { return s.Rose })+missing, "≤15%")
 	row("Simples forçado pelo dono (fora do FSR)", count(routedRuns, func(s runScore) bool { return s.Forced }), "informativa")
 	row("Erro de triagem (linha e delegações divergem)", count(routedRuns, func(s runScore) bool { return s.Route.Divergence != "" }), "0")
-	row("Vazamento do verificador (auditoria do hash no TRIAGE.md)", leakCell(initial), "0")
+	row("Vazamento do verificador (auditoria do hash no TRIAGE.md)", leakCell(initial)+missing, "0")
 	row("Custo da mistura, routed contra full", mixCost(scores), "−20% ou melhor")
 	out.WriteString("\n| Rota | Execuções | US$ por execução | Tempo por execução |\n| --- | --- | --- | --- |\n")
 	for _, route := range []string{routeInvestigation, routeAsk, routeSimple, routeFull, routeRose, ""} {
@@ -55,6 +56,15 @@ func renderRouting(scores []runScore) string {
 	}
 	out.WriteString("\nMetas do simples: ≤0,35 US$ e ≤95 s por execução. Taxa de subida e vazamento vêm do `TRIAGE.md` guardado ao lado do traço; execução sem ele conta como não auditada.\n")
 	return out.String()
+}
+
+// missingTriageNote warns that the metrics above rest on fewer runs: the ones without a TRIAGE.md have only the trace to go by.
+func missingTriageNote(simple []runScore) string {
+	n := len(pick(simple, func(s runScore) bool { return !s.TriageFound }))
+	if n == 0 {
+		return ""
+	}
+	return fmt.Sprintf("; TRIAGE.md não encontrado em %d execuções", n)
 }
 
 func leakCell(simple []runScore) string {

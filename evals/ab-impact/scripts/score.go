@@ -57,10 +57,11 @@ type runScore struct {
 	Error     string
 
 	// Only the routed arm: where the triage sent the run, and what TRIAGE.md says about it.
-	Route  routeVerdict
-	Forced bool // the owner forced "simples": counted apart, outside the false-simple rate
-	Rose   bool
-	Audit  briefAudit
+	Route       routeVerdict
+	TriageFound bool // a TRIAGE.md was kept beside the trace
+	Forced      bool // the owner forced "simples": counted apart, outside the false-simple rate
+	Rose        bool
+	Audit       briefAudit
 }
 
 func runID(name, arm string, index int) string { return fmt.Sprintf("%s-%s-%d", name, arm, index) }
@@ -255,5 +256,9 @@ func collectRun(tracePath, workspace, trace, triage string) error {
 	if err := copyOne(tracePath, trace); err != nil {
 		return err
 	}
-	return copyTriageLog(triage, workspace, filepath.Join(runDir, "sealed", "home"))
+	if err := copyTriageLog(triage, workspace, filepath.Join(runDir, "sealed", "home")); err != nil {
+		// Not fatal: the report says in how many runs the TRIAGE.md was not found.
+		fmt.Fprintln(os.Stderr, "warning:", err)
+	}
+	return nil
 }

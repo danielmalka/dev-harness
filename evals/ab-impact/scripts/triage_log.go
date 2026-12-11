@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -82,18 +83,26 @@ func templateLeak(brief string) string {
 }
 
 // copyTriageLog keeps the first TRIAGE.md found in the roots next to the trace. A run that wrote none leaves nothing.
+// A root that cannot be walked is not "no file": when nothing was found, the first such error is returned so the caller can say the search was incomplete.
 func copyTriageLog(dst string, roots ...string) error {
+	var walkErr error
 	for _, root := range roots {
 		var found string
-		_ = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 			if err == nil && found == "" && !entry.IsDir() && entry.Name() == triageLogName {
 				found = path
 			}
+			if err != nil && !errors.Is(err, fs.ErrNotExist) && walkErr == nil {
+				walkErr = fmt.Errorf("search for %s under %s: %w", triageLogName, root, err)
+			}
 			return nil
 		})
+		if err != nil && walkErr == nil {
+			walkErr = err
+		}
 		if found != "" {
 			return copyOne(found, dst)
 		}
 	}
-	return nil
+	return walkErr
 }

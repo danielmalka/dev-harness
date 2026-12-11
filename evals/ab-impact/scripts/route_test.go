@@ -135,7 +135,7 @@ func TestScoreRouteReadsForcedAndRiseFromTriageLog(t *testing.T) {
 }
 
 func abRouted(name, route string, mutate func(*runScore)) runScore {
-	s := runScore{Case: name, Arm: "routed", CostUSD: 0.2, Seconds: 60, Route: routeVerdict{Route: route, ByTrace: route}, Audit: briefAudit{Audited: true}}
+	s := runScore{Case: name, Arm: "routed", CostUSD: 0.2, Seconds: 60, Route: routeVerdict{Route: route, ByTrace: route}, Audit: briefAudit{Audited: true}, TriageFound: true}
 	if mutate != nil {
 		mutate(&s)
 	}

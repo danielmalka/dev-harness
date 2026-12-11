@@ -50,17 +50,20 @@ func TestPlanRoundWithoutBaselineKeepsTheCLIAlone(t *testing.T) {
 
 func TestCanonicalArmsAcceptsAnyNameOfTheLoneArm(t *testing.T) {
 	run := []evalRun{{CostUSD: 1}}
+	alone := invocation{Role: roleRoutedOnly, Ablation: "none"}
 	for _, lone := range []string{"with", "plugin"} {
-		arms := map[string][]evalRun{lone: run}
-		if got := canonicalArms(roleRoutedOnly, arms); len(got) != 1 || got["routed"] == nil {
-			t.Errorf("%s: %v", lone, got)
-		}
-		if got := canonicalArms(roleFull, map[string][]evalRun{lone: run, "without": {{}}}); len(got) != 1 || got["full"] == nil {
-			t.Errorf("%s: without must be dropped: %v", lone, got)
+		got, err := canonicalArms(alone, "t", map[string][]evalRun{lone: run})
+		if err != nil || len(got) != 1 || got["routed"] == nil {
+			t.Errorf("%s: %v %v", lone, got, err)
 		}
 	}
-	if got := canonicalArms(roleRouted, map[string][]evalRun{"with": run, "without": run}); got["routed"] == nil || got["without"] == nil || len(got) != 2 {
-		t.Fatalf("%v", got)
+	got, err := canonicalArms(invocation{Role: roleFull, Ablation: "with-without"}, "t", map[string][]evalRun{"with": run, "without": run})
+	if err != nil || len(got) != 1 || got["full"] == nil {
+		t.Errorf("without must be dropped: %v %v", got, err)
+	}
+	got, err = canonicalArms(invocation{Role: roleRouted, Ablation: "with-without"}, "t", map[string][]evalRun{"with": run, "without": run})
+	if err != nil || got["routed"] == nil || got["without"] == nil || len(got) != 2 {
+		t.Fatalf("%v %v", got, err)
 	}
 }
 
