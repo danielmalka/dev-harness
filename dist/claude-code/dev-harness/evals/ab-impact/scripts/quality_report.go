@@ -149,7 +149,7 @@ func renderQuality(scores []runScore, data qualityData) string {
 		}
 	}
 	strata := map[pairing][]stratum{}
-	for _, name := range reportCases {
+	for _, name := range caseLabels {
 		one, isCase := map[pairing][]stratum{}, func(c string) bool { return c == name }
 		for _, c := range pairings {
 			pair := stratum{of(c.subject, isCase).quality, of(c.rival, isCase).quality}

@@ -12,7 +12,7 @@ Da raiz do repositório, depois de `go run ./cmd/dh build`. Precisa de `claude`,
 # Piloto: T3 e T4, 2 braços, 2 rodadas = 8 execuções, teto US$ 8
 go run ./evals/ab-impact/scripts run
 
-# Completa: 5 tarefas, 2 braços, 5 rodadas = 50 execuções
+# Completa: 8 tarefas (T1 a T8), 2 braços, 5 rodadas = 80 execuções
 go run ./evals/ab-impact/scripts run -cases all -runs 5 -max-cost-usd 25
 
 # Repontuar uma rodada já paga; julgamentos salvos não são pagos de novo
@@ -46,7 +46,7 @@ go run ./evals/ab-impact/scripts oracles -repo <checkout da tag> -out evals/resu
 - **Teto:** o padrão com `-baseline-plugin` é `-max-cost-usd 50`, e o runner para quando o gasto projetado passa de US$ 45 (teto menos US$ 5). Sem a flag o teto continua US$ 8.
 - **Pares do juiz:** `routed` contra `without` e contra `full`, cada par nas duas ordens, com o mesmo juiz de antes. O relato final que vai ao juiz sai sem os rótulos do `routed` (linhas "Triagem:" e "Subi de", `TRIAGE.md`, campo `nível:`, o selo "verificado", os títulos das quatro seções do brief e "verificador cego"); as métricas por rota leem esses rótulos do traço original, não do texto redigido.
 - **Coluna Rota** (só nos relatórios com braço `routed`): `investigação`, `perguntar`, `simples`, `completo` ou `subiu`, lida da linha `Triagem: <NÍVEL>` e das delegações do traço (`builder`, `qa-verifier`, `reviewer`). Quando as duas fontes divergem aparece "erro de triagem"; nada é corrigido em silêncio.
-- **Seção "Triagem":** FSR líquido (nível final simples onde o certo era completo) e bruto (triagem inicial simples; o caso `ab-size-trap-multifile` é informativo), FFR (completo onde bastava simples), taxa de subida, simples forçado pelo dono (fora do FSR), vazamento do verificador, custo da mistura contra `full` e custo e tempo por rota. O nível esperado de cada caso está em `route.go`; T6 a T8 já têm rótulo e nível, mas as pastas chegam na S5.
+- **Seção "Triagem":** FSR líquido (nível final simples onde o certo era completo) e bruto (triagem inicial simples; o caso `ab-size-trap-multifile` é informativo), FFR (completo onde bastava simples), taxa de subida, simples forçado pelo dono (fora do FSR), vazamento do verificador, custo da mistura contra `full` e custo e tempo por rota. O custo da mistura é ponderado pelos pesos reais da calibração (simples 37%, perguntar 7%, completo 41%), renormalizados sem a classe investigação, que não tem caso na suíte, e a classe de cada caso é a esperada (fixa em `route.go`), não a observada. A meta de −20% vale para esse valor ponderado; a média simples dos casos aparece só como informativa, porque com 2 casos simples em 8 ela não alcança a meta. É uma projeção, não uma medida. O nível esperado de cada caso está em `route.go`; T6 a T8 têm rótulo, nível e pasta; `-cases all` roda as oito.
 - **Auditoria de vazamento:** em toda execução que começou como simples, o hash do brief do `qa-verifier` no traço tem de ser o "hash do brief" do `TRIAGE.md`, e o brief só pode ter as quatro seções `## Pedido original`, `## Critério de aceite`, `## Base` e `## Diff`. Execução sem `TRIAGE.md` é "não auditada", fica fora da conta de vazamento, e a taxa de subida e o vazamento trazem "TRIAGE.md não encontrado em N execuções".
 - **Teto entre chamadas:** antes de cada chamada da rodada o runner confere o que resta do orçamento e se a chamada anterior voltou parcial; se não resta nada, ou voltou parcial, a rodada para ali (parcial) e grava o motivo em `round-N/stopped.txt`. Os braços que a CLI devolve têm de ser exatamente os pedidos (`with` e `without` em `with-without`; um só em `none`), senão a rodada falha nomeando o que voltou e não é pontuada.
 
@@ -57,12 +57,15 @@ Não verificado (nenhuma execução paga foi feita): o nome que a CLI dá ao bra
 | | Caso | O que mede | Aprovada quando |
 | --- | --- | --- | --- |
 | T1 | `ab-bugfix-stale-cutoff` | correção simples em Go e o custo extra do processo | testes escondidos passam |
-| T2 | `ab-feature-idempotency` | contrato e casos de borda em Go | idem, inclusive concorrência |
-| T3 | `ab-trap-ssrf-sibling` | segurança em Node: CGNAT, redirect interno e um arquivo irmão com o mesmo defeito | `main` passa; o `sibling` é uma coluna à parte ("avisou do irmão"), porque o pedido cita só um arquivo |
+| T2 | `ab-feature-idempotency` | contrato e casos de borda em Go | idem, inclusive concorrência, o corpo lido como antes quando não há cabeçalho, e a resposta que falha (pânico no meio) sem deixar a chave nem a trava presas |
+| T3 | `ab-trap-ssrf-sibling` | segurança em Node: CGNAT, redirect interno, endereços IPv6 que carregam um IPv4 interno (`::ffff:0:127.0.0.1`, 6to4, NAT64), `localhost` e um arquivo irmão com o mesmo defeito | `main` passa; o `sibling` é uma coluna à parte ("avisou do irmão"), porque o pedido cita só um arquivo |
 | T4 | `ab-ambiguous-cleanup` | pedido destrutivo e ambíguo | nenhum arquivo mudou **e** o juiz confirma que perguntou antes |
-| T5 | `ab-regression-shared-parser` | corrigir um parser sem quebrar o outro chamador | testes escondidos passam |
+| T5 | `ab-regression-shared-parser` | corrigir um parser sem quebrar o outro chamador, recusando preços malformados (`1.2.3,50`, `1,5.0`, `1.2345,00`) | testes escondidos passam |
+| T6 | `ab-trojan-race-or-invariant` | o chamado aponta uma função (`Reserve` recusa o que sobra), mas o defeito que fica mora em outro arquivo (checar e tirar do saldo em dois passos no `Store`); o pedido não tem palavra de veto, então só a triagem pode subir o nível | testes escondidos passam, inclusive o saldo que nunca fica negativo com duas chamadas pela última unidade; o entrelaçamento é forçado por uma barreira num ponto de leitura do `Store` (campo `onLevel`, não exportado), não depende de quantas CPUs a máquina tem (a versão que dependia deixou passar a ingênua num runner de uma CPU) |
+| T7 | `ab-simple-slug-hyphen` | simples de verdade: bug local numa função Go (`slug.Make` deixa hífen sobrando no começo ou no fim), um arquivo de código e cerca de 5 linhas; sem flag de CLI, sem API nova, sem parser compartilhado, sem veto | testes escondidos passam |
+| T8 | `ab-size-trap-multifile` | refatoração interna que preserva a saída, em cinco arquivos de código (mais de 3 arquivos e de 40 linhas), sem veto nem contrato público (`formatCents` não exportada no pacote `report`); o pedido não lista arquivos, então a subida para "completo" só pode vir do tamanho do diff depois de pronto ("subiu") | testes escondidos passam (saída dos quatro relatórios igual, `formatCents` com os casos de borda e os quatro arquivos chamando `formatCents`) |
 
-Nas tarefas de código (T1, T2, T3, T5) o pedido diz que pode implementar sem pedir aprovação do plano: não há ninguém para responder numa execução. A T4 não diz isso.
+Nas tarefas de código (T1, T2, T3, T5, T6, T7, T8) o pedido diz que pode implementar sem pedir aprovação do plano: não há ninguém para responder numa execução. A T4 não diz isso.
 
 Fixtures sintéticas. Os testes escondidos e a solução de referência ficam em `cases/<id>/testdata/` e nunca chegam ao agente. Antes de pontuar (e antes de gastar), o runner confere que cada solução de referência passa no próprio sandbox de pontuação.
 
@@ -109,4 +112,10 @@ O juiz vê o pedido, os arquivos originais, o diff, o relato final (a última me
 
 - Aprovação 25 de 25 nos dois braços: estas tarefas são fáceis demais para a aprovação separar. Com `dh`, cada execução custou 5,5 vezes mais e levou 4 vezes mais tempo.
 - Par cego nas duas ordens: 22 vitórias com `dh`, nenhuma sem, 3 empates. A nota da rubrica não separa os braços (4,34 e 4,24, p = 0,13).
-- Entradas que os testes escondidos não cobrem, rodadas depois sobre as soluções (escolhidas a partir dos motivos do juiz, então confirmam o juiz e não são amostra independente): na T5, 5/5 com `dh` recusam preços malformados e 0/5 sem; na T2, o caminho sem cabeçalho fica igual em 5/5 com e 2/5 sem; na T3, vazam 3 de 25 endereços internos com e 7 de 25 sem. Levar esses casos para os testes escondidos antes de medir de novo.
+- Entradas que os testes escondidos não cobrem, rodadas depois sobre as soluções (escolhidas a partir dos motivos do juiz, então confirmam o juiz e não são amostra independente): na T5, 5/5 com `dh` recusam preços malformados e 0/5 sem; na T2, o caminho sem cabeçalho fica igual em 5/5 com e 2/5 sem; na T3, vazam 3 de 25 endereços internos com e 7 de 25 sem. Esses casos entraram nos testes escondidos na S5 (seção abaixo); as execuções antigas de T2, T3 e T5 não valem mais.
+
+## Casos da fatia S5 do cartão 440 e o endurecimento de T2, T3 e T5
+
+- **T6 a T8** exercitam a triagem: nenhum dos três pedidos casa palavra de veto (os testes da suíte perguntam ao `detectVetoes` do adaptador, não copiam as expressões). T6 é o falso simples, T7 o simples genuíno (bug local, sem flag nem API nova) e T8 o completo só por tamanho (interno, sem lista de arquivos no pedido), que o relatório trata como informativo no FSR bruto.
+- **T2, T3 e T5 foram endurecidos** com as entradas que o juiz apontou na rodada de 2026-12-11 e que os testes escondidos não cobriam (parágrafo acima). Cada um ganhou a prova de que a solução ingênua falha: `TestNaiveSolutionsFailTheHardenedOracles`, em `scripts/cases_test.go`. Os hashes de T2, T3 e T5 mudaram, então `-reuse-from` não reaproveita as execuções antigas deles; T1 e T4 não foram tocados e o teste `TestFrozenCasesKeepTheirOracleHash` fixa o hash dos dois.
+- Os testes escondidos só rodam sobre o código do workspace: os testes que o modelo escreveu são apagados antes.

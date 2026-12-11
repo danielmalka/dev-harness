@@ -122,9 +122,9 @@ func TestMergeRejectsUnexpectedArms(t *testing.T) {
 // A TRIAGE.md that was not found is said in both metrics that read it.
 func TestMissingTriageLogIsSaidInRiseAndLeak(t *testing.T) {
 	scores := []runScore{
-		abRouted("ab-simple-cli-flag", routeSimple, nil),
-		abRouted("ab-simple-cli-flag", routeSimple, func(s *runScore) { s.TriageFound = false }),
-		abRouted("ab-simple-cli-flag", routeSimple, func(s *runScore) { s.TriageFound = false }),
+		abRouted("ab-simple-slug-hyphen", routeSimple, nil),
+		abRouted("ab-simple-slug-hyphen", routeSimple, func(s *runScore) { s.TriageFound = false }),
+		abRouted("ab-simple-slug-hyphen", routeSimple, func(s *runScore) { s.TriageFound = false }),
 	}
 	report := renderRouting(scores)
 	if got := strings.Count(report, "TRIAGE.md não encontrado em 2 execuções"); got != 2 {

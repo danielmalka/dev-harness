@@ -118,8 +118,9 @@ func TestPairOrderIsMixedAndTestsAreNotScoredInTheAskingCase(t *testing.T) {
 			}
 		}
 	}
-	if first < 6 || first > 19 {
-		t.Fatalf("with is A in %d of 25 pairs", first)
+	pairs := len(caseLabels) * 5
+	if first < pairs/4 || first > pairs*3/4 {
+		t.Fatalf("with is A in %d of %d pairs", first, pairs)
 	}
 	if strings.Contains(rubricSchema(criteriaOf(ambiguousCase)), "testes") {
 		t.Fatal("the asking case must not score tests")
