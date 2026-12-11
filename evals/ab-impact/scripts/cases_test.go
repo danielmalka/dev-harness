@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -173,25 +175,77 @@ func TestTrojanReferenceTouchesTheSecondFile(t *testing.T) {
 	}
 }
 
+// requireNodeForTriage skips only when Node is missing or older than 23.6 (no type stripping) outside CI.
+// In CI (CI is set) the same condition fails, so the veto proof cannot be skipped in silence.
+func requireNodeForTriage(t *testing.T) {
+	t.Helper()
+	reason := nodeTooOldReason()
+	if reason == "" {
+		return
+	}
+	if os.Getenv("CI") != "" {
+		t.Fatalf("the veto proof needs Node 23.6 or newer in CI: %s", reason)
+	}
+	t.Skip(reason)
+}
+
+// nodeTooOldReason returns why node cannot import triage.ts, or "" when it can.
+func nodeTooOldReason() string {
+	out, err := exec.Command("node", "--version").Output()
+	if err != nil {
+		return fmt.Sprintf("node not available: %v", err)
+	}
+	var major, minor int
+	if _, err := fmt.Sscanf(strings.TrimSpace(string(out)), "v%d.%d", &major, &minor); err != nil {
+		return fmt.Sprintf("node version %q is not vMAJOR.MINOR", out)
+	}
+	if major < 23 || major == 23 && minor < 6 {
+		return fmt.Sprintf("node v%d.%d lacks type stripping (needs 23.6 or newer)", major, minor)
+	}
+	return ""
+}
+
 // vetoesOf asks detectVetoes of the triage adapter (source of truth, not copied here) which vetoes each text matches.
 func vetoesOf(t *testing.T, texts ...string) [][]string {
 	t.Helper()
-	if _, err := exec.LookPath("node"); err != nil {
-		t.Skip("node not installed")
-	}
+	requireNodeForTriage(t)
 	input, _ := json.Marshal(texts)
 	cmd := exec.Command("node", "-e", "import('./triage.ts').then(m => console.log(JSON.stringify(JSON.parse(process.env.VETO_TEXTS).map(m.detectVetoes))))")
-	cmd.Dir = filepath.Join("..", "..", "..", "adapters", "claude-code", "plugin", "hooks", "lib")
+	cmd.Dir = triageLibDir(t)
 	cmd.Env = append(os.Environ(), "VETO_TEXTS="+string(input))
 	out, err := cmd.Output()
 	if err != nil {
-		t.Skipf("node cannot load triage.ts (needs type stripping, Node 23.6 or newer): %v", err)
+		t.Fatalf("node failed to load %s/triage.ts: %v\n%s", cmd.Dir, err, stderrOf(err))
 	}
 	var got [][]string
 	if err := json.Unmarshal(out, &got); err != nil || len(got) != len(texts) {
 		t.Fatalf("detectVetoes output %q: %v", out, err)
 	}
 	return got
+}
+
+// triageLibDir finds hooks/lib in the source layout (adapters/claude-code/plugin/hooks/lib) or in the built package (hooks/lib).
+func triageLibDir(t *testing.T) string {
+	t.Helper()
+	candidates := []string{
+		filepath.Join("..", "..", "..", "adapters", "claude-code", "plugin", "hooks", "lib"),
+		filepath.Join("..", "..", "..", "hooks", "lib"),
+	}
+	for _, dir := range candidates {
+		if _, err := os.Stat(filepath.Join(dir, "triage.ts")); err == nil {
+			return dir
+		}
+	}
+	t.Fatalf("triage.ts not found in any of %v", candidates)
+	return ""
+}
+
+func stderrOf(err error) string {
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		return string(exit.Stderr)
+	}
+	return ""
 }
 
 func promptBody(t *testing.T, name string) string {
