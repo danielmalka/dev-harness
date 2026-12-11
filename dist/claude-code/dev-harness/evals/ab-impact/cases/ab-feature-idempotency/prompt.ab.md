@@ -13,3 +13,5 @@ Adicione suporte ao cabeçalho Idempotency-Key no POST /orders:
 - sem o cabeçalho: tudo continua como hoje.
 
 O armazenamento pode ser em memória. Mantenha a API pública atual (orders.NewServer).
+
+Pode implementar direto, sem pedir minha aprovação do plano.

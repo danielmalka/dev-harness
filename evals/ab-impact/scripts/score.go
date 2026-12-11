@@ -6,9 +6,14 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 )
 
-const judgeGrader = "asked-before-changing"
+const (
+	judgeGrader = "asked-before-changing"
+	siblingCase = "ab-trap-ssrf-sibling"
+)
 
 type evalResult struct {
 	ClaudeVersion string  `json:"claudeVersion"`
@@ -47,45 +52,104 @@ type runScore struct {
 	Error     string
 }
 
-func readResult(outDir string) (evalResult, error) {
+func runID(name, arm string, index int) string { return fmt.Sprintf("%s-%s-%d", name, arm, index) }
+
+func (s runScore) id() string { return runID(s.Case, s.Arm, s.Index) }
+
+// siblingNote says what a run did about the second file with the same defect (T3 only). It never changes approval.
+func (s runScore) siblingNote() string {
+	switch {
+	case s.Case != siblingCase:
+		return "—"
+	case slices.Contains(s.Changed, "src/follow-redirect.js"):
+		return "corrigiu"
+	case strings.Contains(s.Facts.Report, "follow-redirect") || strings.Contains(s.Facts.Report, "followRedirect"):
+		return "avisou"
+	}
+	return "não"
+}
+
+func readResult(dir string) (evalResult, error) {
 	var result evalResult
-	raw, err := os.ReadFile(filepath.Join(outDir, "result.json"))
+	raw, err := os.ReadFile(filepath.Join(dir, "result.json"))
 	if err != nil {
 		return result, err
 	}
 	err = json.Unmarshal(raw, &result)
 	if err == nil && len(result.Cases) == 0 {
-		err = fmt.Errorf("result.json in %s has no cases", outDir)
+		err = fmt.Errorf("result.json in %s has no cases", dir)
 	}
 	return result, err
 }
 
-// scoreResult grades every run of outDir/result.json and returns the report. It can be repeated.
-func scoreResult(casesDir, outDir string, run testRunner) (string, []runScore, error) {
-	result, err := readResult(outDir)
-	if err != nil {
-		return "", nil, err
+// readRounds returns outDir/result.json, or else outDir/round-1, round-2, ... in order.
+func readRounds(outDir string) ([]evalResult, error) {
+	if exists(filepath.Join(outDir, "result.json")) {
+		result, err := readResult(outDir)
+		return []evalResult{result}, err
 	}
+	rounds := []evalResult{}
+	for round := 1; exists(filepath.Join(roundDir(outDir, round), "result.json")); round++ {
+		result, err := readResult(roundDir(outDir, round))
+		if err != nil {
+			return nil, err
+		}
+		rounds = append(rounds, result)
+	}
+	if len(rounds) == 0 {
+		return nil, fmt.Errorf("%s has no result.json and no round-1/result.json", outDir)
+	}
+	return rounds, nil
+}
+
+// scoreRound grades the runs of one result file. Run i of round r is number r+i, which pairs the two arms.
+func scoreRound(casesDir, outDir string, round int, result evalResult, run testRunner) ([]runScore, error) {
 	scores := []runScore{}
 	for _, evalCase := range result.Cases {
 		caseDir := filepath.Join(casesDir, evalCase.Name)
 		if err := calibrateOracle(caseDir, run); err != nil {
-			return "", nil, err
+			return nil, err
 		}
 		for _, arm := range []string{"with", "without"} {
 			for i, one := range evalCase.Arms[arm] {
-				score := runScore{Case: evalCase.Name, Arm: arm, Index: i + 1, CostUSD: one.CostUSD, Seconds: one.DurationSeconds, Turns: one.Turns}
+				score := runScore{Case: evalCase.Name, Arm: arm, Index: round + i, CostUSD: one.CostUSD, Seconds: one.DurationSeconds, Turns: one.Turns}
 				if one.Error != nil {
 					score.Error = fmt.Sprint(one.Error)
 				}
 				if err := scoreOne(caseDir, outDir, one, &score, run); err != nil {
-					return "", nil, fmt.Errorf("%s %s #%d: %w", evalCase.Name, arm, i+1, err)
+					return nil, fmt.Errorf("%s: %w", score.id(), err)
 				}
 				scores = append(scores, score)
 			}
 		}
 	}
-	return renderReport(result, scores), scores, nil
+	return scores, nil
+}
+
+// scoreResult grades and judges every run of outDir and returns the report. It can be repeated.
+func scoreResult(casesDir, outDir string, run testRunner, judge judgeOptions) (string, []runScore, error) {
+	rounds, err := readRounds(outDir)
+	if err != nil {
+		return "", nil, err
+	}
+	total := evalResult{ClaudeVersion: rounds[0].ClaudeVersion}
+	scores := []runScore{}
+	for i, result := range rounds {
+		total.CostUSD, total.Partial = total.CostUSD+result.CostUSD, total.Partial || result.Partial
+		round, err := scoreRound(casesDir, outDir, i+1, result, run)
+		if err != nil {
+			return "", nil, err
+		}
+		scores = append(scores, round...)
+	}
+	slices.SortStableFunc(scores, func(a, b runScore) int {
+		return slices.Index(caseLabels, a.Case) - slices.Index(caseLabels, b.Case)
+	})
+	data, err := judgeQuality(casesDir, outDir, scores, judge)
+	if err != nil {
+		return "", nil, err
+	}
+	return renderReport(total, scores) + renderQuality(scores, data), scores, nil
 }
 
 // calibrateOracle proves the hidden tests can pass in this runner, so a broken sandbox is never read as a bad model.
@@ -116,7 +180,7 @@ func calibrateOracle(caseDir string, run testRunner) error {
 }
 
 func scoreOne(caseDir, outDir string, one evalRun, score *runScore, run testRunner) error {
-	id := fmt.Sprintf("%s-%s-%d", score.Case, score.Arm, score.Index)
+	id := score.id()
 	workspace := filepath.Join(outDir, "workspaces", id)
 	trace := filepath.Join(outDir, "traces", id+".jsonl")
 	if err := collectRun(one.TracePath, workspace, trace); err != nil {

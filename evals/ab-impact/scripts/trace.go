@@ -18,6 +18,7 @@ type traceFacts struct {
 	Turns     int
 	TokensIn  int64 // fresh + cache read + cache write
 	TokensOut int64
+	Report    string // what the main session told the user, every segment
 }
 
 var (
@@ -29,6 +30,7 @@ type traceEvent struct {
 	Type       string          `json:"type"`
 	Message    json.RawMessage `json:"message"` // an object in assistant events, a string in some others
 	NumTurns   int             `json:"num_turns"`
+	Result     string          `json:"result"`
 	ModelUsage map[string]struct {
 		InputTokens              int64 `json:"inputTokens"`
 		OutputTokens             int64 `json:"outputTokens"`
@@ -75,6 +77,7 @@ func readTrace(r io.Reader) (traceFacts, error) {
 		case "result":
 			// Background subagents end the session in segments: turns are per segment, usage is cumulative.
 			facts.Turns += event.NumTurns
+			facts.Report = strings.TrimSpace(facts.Report + "\n\n" + event.Result)
 			facts.Models, facts.TokensIn, facts.TokensOut = nil, 0, 0
 			for model, usage := range event.ModelUsage {
 				facts.Models = append(facts.Models, model)

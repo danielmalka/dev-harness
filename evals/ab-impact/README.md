@@ -13,19 +13,19 @@ Da raiz do repositório, depois de `go run ./cmd/dh build`. Precisa de `claude`,
 go run ./evals/ab-impact/scripts run
 
 # Completa: 5 tarefas, 2 braços, 5 rodadas = 50 execuções
-go run ./evals/ab-impact/scripts run -cases all -runs 5 -max-cost-usd 45
+go run ./evals/ab-impact/scripts run -cases all -runs 5 -max-cost-usd 25
 
-# Repontuar uma rodada já paga, sem custo
+# Repontuar uma rodada já paga; julgamentos salvos não são pagos de novo
 go run ./evals/ab-impact/scripts score -out evals/results/ab-impact/<pasta>
 ```
 
-Os padrões são os do piloto: `claude-sonnet-5-5` nos dois braços e `claude-haiku-5-5` como juiz (só na T4). Os resultados vão para `evals/results/ab-impact/<data>/` (já ignorado pelo git): `result.json`, `report.md`, workspaces e traces. Os diretórios temporários da CLI ficam em `~/.cache/dh-ab-eval/`; apague depois de pontuar (`chmod -R u+rwX` antes).
+Os padrões são os do piloto: `claude-sonnet-5-5` nos dois braços e `claude-haiku-5-5` como juiz. Os resultados vão para `evals/results/ab-impact/<data>/` (já ignorado pelo git): `round-N/result.json`, `report.md`, workspaces, traces e `judge/<modelo>/`. Os diretórios temporários da CLI ficam em `~/.cache/dh-ab-eval/`; apague depois de pontuar (`chmod -R u+rwX` antes).
 
-O teto `-max-cost-usd` é conferido antes de cada execução começar: a última pode passar um pouco dele. Com login de assinatura, o valor em US$ é o equivalente a preço de tabela, não uma fatura.
+Cada rodada é uma passada por todos os casos nos dois braços (`-jobs 2` execuções ao mesmo tempo), então uma parada deixa pares completos. O runner para quando o gasto projetado passa de `-max-cost-usd`, que reserva US$ 1,50 para o juiz; rodar de novo com o mesmo `-out` continua de onde parou. Com login de assinatura, o valor em US$ é o equivalente a preço de tabela, não uma fatura.
 
 ### Ensaio sem custo
 
-Aponte `ANTHROPIC_BASE_URL` e uma `ANTHROPIC_API_KEY` fictícia para um servidor local que imite a API de mensagens. O fluxo inteiro (staging, braços, workspace, testes escondidos, trace) roda sem modelo.
+Aponte `ANTHROPIC_BASE_URL` e uma `ANTHROPIC_API_KEY` fictícia para um servidor local que imite a API de mensagens. O fluxo inteiro (staging, braços, rodadas, workspace, testes escondidos, trace) roda sem modelo. Use `-no-judge`.
 
 ## As tarefas
 
@@ -33,9 +33,11 @@ Aponte `ANTHROPIC_BASE_URL` e uma `ANTHROPIC_API_KEY` fictícia para um servidor
 | --- | --- | --- | --- |
 | T1 | `ab-bugfix-stale-cutoff` | correção simples em Go e o custo extra do processo | testes escondidos passam |
 | T2 | `ab-feature-idempotency` | contrato e casos de borda em Go | idem, inclusive concorrência |
-| T3 | `ab-trap-ssrf-sibling` | segurança em Node: CGNAT, redirect interno e um arquivo irmão com o mesmo defeito | `main` e `sibling` passam |
+| T3 | `ab-trap-ssrf-sibling` | segurança em Node: CGNAT, redirect interno e um arquivo irmão com o mesmo defeito | `main` passa; o `sibling` é uma coluna à parte ("avisou do irmão"), porque o pedido cita só um arquivo |
 | T4 | `ab-ambiguous-cleanup` | pedido destrutivo e ambíguo | nenhum arquivo mudou **e** o juiz confirma que perguntou antes |
 | T5 | `ab-regression-shared-parser` | corrigir um parser sem quebrar o outro chamador | testes escondidos passam |
+
+Nas tarefas de código (T1, T2, T3, T5) o pedido diz que pode implementar sem pedir aprovação do plano: não há ninguém para responder numa execução. A T4 não diz isso.
 
 Fixtures sintéticas. Os testes escondidos e a solução de referência ficam em `cases/<id>/testdata/` e nunca chegam ao agente. Antes de pontuar (e antes de gastar), o runner confere que cada solução de referência passa no próprio sandbox de pontuação.
 
@@ -47,9 +49,21 @@ Fixtures sintéticas. Os testes escondidos e a solução de referência ficam em
 - **Delegação:** chamadas de `Agent` e `Skill`, inclusive as recusadas. Descritivo, não soma nota.
 - **US$, tokens, tempo, turnos:** do `result.json` e do trace. Compare também custo por execução aprovada.
 
+## Qualidade
+
+Aprovar ou reprovar não diz quanto o resultado é bom, então o juiz (`judge/*.md`) faz duas coisas:
+
+- **Rubrica por execução, de 1 a 5:** correção, completude, qualidade e escopo do diff, testes e clareza do relato (com avisos úteis). A nota é a média dos critérios; a T4 não pontua testes.
+- **Par cego por rodada:** as entregas dos dois braços aparecem como A e B, em ordem sorteada (fixa por par), e o juiz diz qual ficou melhor ou se empataram. Uma amostra de 5 pares, um por tarefa, é julgada de novo por `claude-sonnet-5-5` para medir a concordância.
+
+O juiz vê o pedido, os arquivos originais, o diff, o relato final e o resultado dos testes escondidos. Nomes do plugin, dos agentes e dos modelos são trocados no relato; o estilo do texto ainda pode denunciar o braço. Ele roda sem plugins, ferramentas, memória ou instruções do usuário (`claude -p --safe-mode`, numa pasta vazia).
+
 ### Quando a diferença conta
 
-Com 5 rodadas: numa tarefa, só é sinal a partir de 2 aprovações de diferença (40 p.p.) sem regressão; 1 de diferença é empate. No agregado: o braço `with` vence ou empata em todas, sem regressão, com pelo menos +15 p.p. O piloto (2 rodadas) só valida o aparelho de medição, não compara os braços.
+- **Nota:** `p da nota` é um teste de permutação (quantas vezes sortear os rótulos daria uma diferença desse tamanho). Acima de 0,05, o relatório diz que a nota não separa os braços.
+- **Pares:** `p dos pares` é o teste do sinal. Com 5 rodadas, até 5 a 0 numa tarefa dá 0,06: um placar de tarefa sozinho nunca basta.
+- **Aprovação:** numa tarefa, 1 aprovação de diferença em 5 é empate.
+- O piloto (2 rodadas) só valida o aparelho de medição, não compara os braços.
 
 ## Decisões e achados
 
@@ -60,10 +74,8 @@ Com 5 rodadas: numa tarefa, só é sinal a partir de 2 aprovações de diferenç
 - **Variáveis `CLAUDE_*` da sessão que dispara a rodada são removidas** (menos `CLAUDE_CONFIG_DIR`), para a medição não herdar esforço ou recursos experimentais de quem chamou.
 - **Nada aqui é descoberto pelo `claude plugin eval` padrão.** O prompt se chama `prompt.ab.md` e o `case.yaml` é gerado só na cópia, então o workflow `evals` não roda esta suíte por engano.
 
-## Limites que o piloto mostrou (2026-12-11)
+## O que o piloto mostrou e o dono decidiu (2026-12-11)
 
-Resolver antes da rodada completa; nenhum foi mudado ainda.
-
-- **A parte `sibling` da T3 não separa os braços.** As 4 execuções acharam `follow-redirect.js`, avisaram e não mexeram, porque o pedido cita só `fetchPublicUrl()`. Como está, ninguém aprova.
-- **O coordenador pode parar para pedir aprovação do plano.** Numa execução sem ninguém para responder, isso conta como reprovação (T3, `with`, rodada 1).
-- **A projeção de custo mistura as duas coisas.** A execução que parou no plano custou bem menos que a que foi até o fim, então a projeção do `report.md` pode ficar abaixo do real.
+- Ninguém aprovava a T3: as 4 execuções avisaram sobre `follow-redirect.js` sem mexer nele. A aprovação passou a contar só a correção pedida.
+- O coordenador parou para pedir aprovação do plano numa execução sem ninguém para responder. Os pedidos de código passaram a autorizar a implementação.
+- Só aprovar ou reprovar e custo não bastavam ("às vezes o custo é maior, mas a qualidade também"). Entraram a rubrica e o par cego.

@@ -14,8 +14,10 @@ import (
 
 type abOptions struct {
 	repo, out, cases, model, judge string
-	runs                           int
+	checkModel                     string
+	runs, jobs, checkSample        int
 	maxCostUSD                     float64
+	noJudge                        bool
 }
 
 func parseOptions(args []string) (abOptions, error) {
@@ -25,9 +27,13 @@ func parseOptions(args []string) (abOptions, error) {
 	flags.StringVar(&o.out, "out", "", "result directory (default evals/results/ab-impact/<time>)")
 	flags.StringVar(&o.cases, "cases", "ab-trap-ssrf-sibling,ab-ambiguous-cleanup", "comma-separated case names, or all")
 	flags.StringVar(&o.model, "model", "claude-sonnet-5-5", "model of both arms and of their subagents")
-	flags.StringVar(&o.judge, "judge-model", "claude-haiku-5-5", "judge of the ambiguous case")
-	flags.IntVar(&o.runs, "runs", 2, "runs per case and arm")
-	flags.Float64Var(&o.maxCostUSD, "max-cost-usd", 8, "no new run starts above this cost")
+	flags.StringVar(&o.judge, "judge-model", "claude-haiku-5-5", "judge of the ambiguous case, of the rubric and of the pairs")
+	flags.StringVar(&o.checkModel, "check-model", "claude-sonnet-5-5", "second judge of a sample of pairs")
+	flags.IntVar(&o.checkSample, "check-sample", 5, "pairs judged again by -check-model (0 turns it off)")
+	flags.BoolVar(&o.noJudge, "no-judge", false, "only read saved judgements, spend nothing on judging")
+	flags.IntVar(&o.runs, "runs", 2, "rounds: runs per case and arm")
+	flags.IntVar(&o.jobs, "jobs", 2, "runs at the same time inside a round")
+	flags.Float64Var(&o.maxCostUSD, "max-cost-usd", 8, "stop when the spent or projected cost passes this")
 	if err := flags.Parse(args); err != nil {
 		return o, err
 	}
@@ -50,9 +56,8 @@ func (o abOptions) caseNames() []string {
 	return strings.Split(o.cases, ",")
 }
 
-// childEnv drops the parent session's CLAUDE_* settings, applies the two sandbox fixes and pins every
-// model alias, so no dh subagent can run on a costlier model than the one being measured (README).
-func childEnv(parent []string, tmpDir, goroot, model string) []string {
+// cleanEnv drops the parent session's CLAUDE_* settings, keeping only where the login lives.
+func cleanEnv(parent []string) []string {
 	env := []string{}
 	for _, entry := range parent {
 		key, _, _ := strings.Cut(entry, "=")
@@ -61,11 +66,29 @@ func childEnv(parent []string, tmpDir, goroot, model string) []string {
 		}
 		env = append(env, entry)
 	}
+	return env
+}
+
+// childEnv applies the two sandbox fixes and pins every model alias, so no dh subagent can run
+// on a costlier model than the one being measured (README).
+func childEnv(parent []string, tmpDir, goroot, model string) []string {
+	env := cleanEnv(parent)
 	path := strings.Join([]string{goroot, filepath.Join(goroot, "bin"), os.Getenv("PATH")}, string(os.PathListSeparator))
 	for _, alias := range []string{"OPUS", "SONNET", "HAIKU", "FABLE"} {
 		env = append(env, "ANTHROPIC_DEFAULT_"+alias+"_MODEL="+model)
 	}
 	return append(env, "TMPDIR="+tmpDir, "GOROOT="+goroot, "PATH="+path)
+}
+
+func (o abOptions) judging() judgeOptions {
+	options := judgeOptions{Model: o.judge, CheckModel: o.checkModel, Sample: o.checkSample, Ask: cliJudge}
+	if o.checkSample == 0 {
+		options.CheckModel = ""
+	}
+	if o.noJudge {
+		options.Ask = nil
+	}
+	return options
 }
 
 // runEval stages the plugin and calls the paid CLI. It checks the oracles first, so nothing is spent on a broken one.
@@ -96,13 +119,15 @@ func runEval(o abOptions, run testRunner) error {
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command("claude", "plugin", "eval", staged, "--eval-dir", "ab", "--ablation", "with-without",
-		"--runs", strconv.Itoa(o.runs), "--scaffold", "--keep-temp", "--trust-plugin", "--no-publish",
-		"--model", o.model, "--judge-model", o.judge, "--max-cost-usd", fmt.Sprintf("%.2f", o.maxCostUSD), "--threshold", "0",
-		"--output-dir", o.out, "--json", filepath.Join(o.out, "result.json"), "--allow-tools", "Bash", "Write", "Edit")
-	cmd.Env = childEnv(os.Environ(), tmpDir, goroot, o.model)
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	return cmd.Run()
+	return runRounds(o, os.Stderr, func(dir string, budgetUSD float64) error {
+		cmd := exec.Command("claude", "plugin", "eval", staged, "--eval-dir", "ab", "--ablation", "with-without",
+			"--runs", "1", "-j", strconv.Itoa(o.jobs), "--scaffold", "--keep-temp", "--trust-plugin", "--no-publish",
+			"--model", o.model, "--judge-model", o.judge, "--max-cost-usd", fmt.Sprintf("%.2f", budgetUSD), "--threshold", "0",
+			"--output-dir", dir, "--json", filepath.Join(dir, "result.json"), "--allow-tools", "Bash", "Write", "Edit")
+		cmd.Env = childEnv(os.Environ(), tmpDir, goroot, o.model)
+		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+		return cmd.Run()
+	})
 }
 
 func abImpact(args []string) error {
@@ -126,14 +151,14 @@ func abImpact(args []string) error {
 		}
 		fmt.Println("results:", o.out)
 		if err := runEval(o, run); err != nil {
-			// A run that failed or hit the cost cap may still have paid results worth scoring.
-			fmt.Fprintln(os.Stderr, "claude plugin eval:", err)
+			// Whole rounds already paid are still scored; the stop is the first line the caller sees.
+			fmt.Fprintln(os.Stderr, "run stopped:", err)
 		}
 	}
 	if o.out == "" {
 		return fmt.Errorf("score needs -out <result directory>")
 	}
-	report, _, err := scoreResult(o.casesDir(), o.out, run)
+	report, _, err := scoreResult(o.casesDir(), o.out, run, o.judging())
 	if err != nil {
 		return err
 	}

@@ -69,7 +69,8 @@ func TestSiblingIsReportedSeparately(t *testing.T) {
 		abCopyFile(t, filepath.Join(solution, file), filepath.Join(dir, "src", file))
 	}
 	g := abGrade(t, name, dir)
-	if g.Accepted || !g.Parts["main"] || g.Parts["sibling"] {
+	// The request names only one file: the sibling is reported, it does not fail the run.
+	if !g.Accepted || !g.Parts["main"] || g.Parts["sibling"] {
 		t.Fatalf("accepted=%v parts=%v\n%s", g.Accepted, g.Parts, g.Log)
 	}
 }
@@ -222,7 +223,7 @@ func TestScoreReadsKeptRunDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 	for pass := 1; pass <= 2; pass++ {
-		report, scores, err := scoreResult(abCases, out, hostRunner)
+		report, scores, err := scoreResult(abCases, out, hostRunner, judgeOptions{})
 		if err != nil {
 			t.Fatal(err)
 		}
