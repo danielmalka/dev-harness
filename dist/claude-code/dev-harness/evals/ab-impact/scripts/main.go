@@ -5,9 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -18,6 +16,10 @@ type abOptions struct {
 	runs, jobs, checkSample        int
 	maxCostUSD                     float64
 	noJudge                        bool
+
+	// Three-arm round (card 440): the baseline plugin is the "full" arm; results of an earlier round can stand in for it and for "without".
+	baseline, reuseFrom string
+	skipWithout         bool
 }
 
 func parseOptions(args []string) (abOptions, error) {
@@ -33,8 +35,14 @@ func parseOptions(args []string) (abOptions, error) {
 	flags.BoolVar(&o.noJudge, "no-judge", false, "only read saved judgements, spend nothing on judging")
 	flags.IntVar(&o.runs, "runs", 2, "rounds: runs per case and arm")
 	flags.IntVar(&o.jobs, "jobs", 2, "runs at the same time inside a round")
-	flags.Float64Var(&o.maxCostUSD, "max-cost-usd", 8, "stop when the spent or projected cost passes this")
+	flags.Float64Var(&o.maxCostUSD, "max-cost-usd", 8, "stop when the spent or projected cost passes this (3-arm default: 50, stopping US$ 5 earlier)")
+	flags.StringVar(&o.baseline, "baseline-plugin", "", "package directory of the baseline plugin (dist/claude-code/dev-harness of the tag): adds the full arm")
+	flags.StringVar(&o.reuseFrom, "reuse-from", "", "result directory whose full and without runs stand in for the ones of unchanged cases (needs -baseline-plugin)")
+	flags.BoolVar(&o.skipWithout, "skip-without", false, "the baseline call runs one arm only: without is already measured (needs -baseline-plugin)")
 	if err := flags.Parse(args); err != nil {
+		return o, err
+	}
+	if err := o.checkThreeArm(flags); err != nil {
 		return o, err
 	}
 	var err error
@@ -45,6 +53,33 @@ func parseOptions(args []string) (abOptions, error) {
 		o.out, err = filepath.Abs(o.out)
 	}
 	return o, err
+}
+
+// checkThreeArm refuses the flags that only make sense with a baseline, and moves the default cap of the three-arm run.
+func (o *abOptions) checkThreeArm(flags *flag.FlagSet) error {
+	if o.baseline == "" {
+		if o.reuseFrom != "" || o.skipWithout {
+			return fmt.Errorf("-reuse-from %q and -skip-without=%v need -baseline-plugin <dir>", o.reuseFrom, o.skipWithout)
+		}
+		return nil
+	}
+	if info, err := os.Stat(o.baseline); err != nil || !info.IsDir() {
+		return fmt.Errorf("-baseline-plugin %q: expected the package directory of the baseline plugin (dist/claude-code/dev-harness of the tag)", o.baseline)
+	}
+	set := false
+	flags.Visit(func(f *flag.Flag) { set = set || f.Name == "max-cost-usd" })
+	if !set {
+		o.maxCostUSD = threeArmCapUSD
+	}
+	return nil
+}
+
+// limitUSD is where a run stops: the cap, minus the margin the three-arm run keeps.
+func (o abOptions) limitUSD() float64 {
+	if o.baseline != "" {
+		return o.maxCostUSD - threeArmMarginUSD
+	}
+	return o.maxCostUSD
 }
 
 func (o abOptions) casesDir() string { return filepath.Join(o.repo, "evals", "ab-impact", "cases") }
@@ -91,7 +126,7 @@ func (o abOptions) judging() judgeOptions {
 	return options
 }
 
-// runEval stages the plugin and calls the paid CLI. It checks the oracles first, so nothing is spent on a broken one.
+// runEval checks the oracles first, so nothing is spent on a broken one, then runs the rounds through the paid CLI.
 func runEval(o abOptions, run testRunner) error {
 	for _, name := range o.caseNames() {
 		if err := calibrateOracle(filepath.Join(o.casesDir(), name), run); err != nil {
@@ -107,36 +142,53 @@ func runEval(o abOptions, run testRunner) error {
 	if err := os.MkdirAll(tmpDir, 0o700); err != nil {
 		return err
 	}
-	staged, err := os.MkdirTemp(tmpDir, "plugin-")
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(staged)
-	if err := stagePlugin(filepath.Join(o.repo, "dist", "claude-code", "dev-harness"), o.casesDir(), o.caseNames(), staged); err != nil {
-		return err
-	}
 	goroot, err := toolRoot("go")
 	if err != nil {
 		return err
 	}
+	call := cliInvoker(o, tmpDir, childEnv(os.Environ(), tmpDir, goroot, o.model))
+	if o.baseline == "" {
+		return runRounds(o, os.Stderr, func(dir string, budgetUSD float64) error {
+			return call(planRound(planInput{Cases: o.caseNames()}).Invocations[0], dir, budgetUSD)
+		})
+	}
+	reusable, err := o.reusable()
+	if err != nil {
+		return err
+	}
 	return runRounds(o, os.Stderr, func(dir string, budgetUSD float64) error {
-		cmd := exec.Command("claude", "plugin", "eval", staged, "--eval-dir", "ab", "--ablation", "with-without",
-			"--runs", "1", "-j", strconv.Itoa(o.jobs), "--scaffold", "--keep-temp", "--trust-plugin", "--no-publish",
-			"--model", o.model, "--judge-model", o.judge, "--max-cost-usd", fmt.Sprintf("%.2f", budgetUSD), "--threshold", "0",
-			"--output-dir", dir, "--json", filepath.Join(dir, "result.json"), "--allow-tools", "Bash", "Write", "Edit")
-		cmd.Env = childEnv(os.Environ(), tmpDir, goroot, o.model)
-		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-		return cmd.Run()
+		round, err := roundOf(dir)
+		if err != nil {
+			return err
+		}
+		plan := planRound(planInput{Cases: o.caseNames(), Reusable: reusable, Baseline: true, SkipWithout: o.skipWithout})
+		return runPlanned(plan, o, round, dir, budgetUSD, call)
 	})
 }
 
+// reusable lists the cases of -reuse-from whose oracle is unchanged, and says on stderr which ones are not.
+func (o abOptions) reusable() (map[string]bool, error) {
+	if o.reuseFrom == "" {
+		return nil, nil
+	}
+	reusable, changed, err := reusableCases(o.casesDir(), o.caseNames(), o.reuseFrom)
+	if err != nil {
+		return nil, err
+	}
+	fmt.Fprintf(os.Stderr, "reuse: %d case(s) imported from %s; oracle changed, run in every arm: %v\n", len(reusable), o.reuseFrom, changed)
+	return reusable, nil
+}
+
 func abImpact(args []string) error {
-	if len(args) == 0 || (args[0] != "run" && args[0] != "score") {
-		return fmt.Errorf("usage: scripts run|score [flags]; received %q", args)
+	if len(args) == 0 || (args[0] != "run" && args[0] != "score" && args[0] != "oracles") {
+		return fmt.Errorf("usage: scripts run|score|oracles [flags]; received %q", args)
 	}
 	o, err := parseOptions(args[1:])
 	if err != nil {
 		return err
+	}
+	if args[0] == "oracles" {
+		return backfillOracles(o)
 	}
 	run, err := sandboxRunner()
 	if err != nil {
@@ -147,6 +199,9 @@ func abImpact(args []string) error {
 			o.out = filepath.Join(o.repo, "evals", "results", "ab-impact", time.Now().UTC().Format("20060102-150405"))
 		}
 		if err := os.MkdirAll(o.out, 0o755); err != nil {
+			return err
+		}
+		if err := writeOracles(o.out, o.casesDir(), o.caseNames()); err != nil {
 			return err
 		}
 		fmt.Println("results:", o.out)

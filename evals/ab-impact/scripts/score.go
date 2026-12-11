@@ -16,14 +16,19 @@ const (
 )
 
 type evalResult struct {
-	ClaudeVersion string  `json:"claudeVersion"`
-	CostUSD       float64 `json:"costUsd"`
-	Partial       bool    `json:"partial"`
-	Cases         []struct {
-		Name string               `json:"name"`
-		Arms map[string][]evalRun `json:"arms"`
-	} `json:"cases"`
+	ClaudeVersion string     `json:"claudeVersion"`
+	CostUSD       float64    `json:"costUsd"`
+	Partial       bool       `json:"partial"`
+	Cases         []evalCase `json:"cases"`
 }
+
+type evalCase struct {
+	Name string               `json:"name"`
+	Arms map[string][]evalRun `json:"arms"`
+}
+
+// armOrder lists the arms of a report: "with" and "without" in a round of the CLI alone (1.5.0); routed, full and without in a three-arm round.
+var armOrder = []string{"with", "routed", "full", "without"}
 
 type evalRun struct {
 	Turns           int     `json:"turns"`
@@ -50,6 +55,12 @@ type runScore struct {
 	Seconds   float64
 	Turns     int
 	Error     string
+
+	// Only the routed arm: where the triage sent the run, and what TRIAGE.md says about it.
+	Route  routeVerdict
+	Forced bool // the owner forced "simples": counted apart, outside the false-simple rate
+	Rose   bool
+	Audit  briefAudit
 }
 
 func runID(name, arm string, index int) string { return fmt.Sprintf("%s-%s-%d", name, arm, index) }
@@ -110,7 +121,7 @@ func scoreRound(casesDir, outDir string, round int, result evalResult, run testR
 		if err := calibrateOracle(caseDir, run); err != nil {
 			return nil, err
 		}
-		for _, arm := range []string{"with", "without"} {
+		for _, arm := range armOrder {
 			for i, one := range evalCase.Arms[arm] {
 				score := runScore{Case: evalCase.Name, Arm: arm, Index: round + i, CostUSD: one.CostUSD, Seconds: one.DurationSeconds, Turns: one.Turns}
 				if one.Error != nil {
@@ -143,13 +154,13 @@ func scoreResult(casesDir, outDir string, run testRunner, judge judgeOptions) (s
 		scores = append(scores, round...)
 	}
 	slices.SortStableFunc(scores, func(a, b runScore) int {
-		return slices.Index(caseLabels, a.Case) - slices.Index(caseLabels, b.Case)
+		return slices.Index(reportCases, a.Case) - slices.Index(reportCases, b.Case)
 	})
 	data, err := judgeQuality(casesDir, outDir, scores, judge)
 	if err != nil {
 		return "", nil, err
 	}
-	return renderReport(total, scores) + renderQuality(scores, data), scores, nil
+	return renderReport(total, scores) + renderRouting(scores) + renderQuality(scores, data), scores, nil
 }
 
 // calibrateOracle proves the hidden tests can pass in this runner, so a broken sandbox is never read as a bad model.
@@ -183,7 +194,8 @@ func scoreOne(caseDir, outDir string, one evalRun, score *runScore, run testRunn
 	id := score.id()
 	workspace := filepath.Join(outDir, "workspaces", id)
 	trace := filepath.Join(outDir, "traces", id+".jsonl")
-	if err := collectRun(one.TracePath, workspace, trace); err != nil {
+	triage := filepath.Join(outDir, "traces", id+"."+triageLogName)
+	if err := collectRun(one.TracePath, workspace, trace, triage); err != nil {
 		return err
 	}
 	file, err := os.Open(trace)
@@ -193,6 +205,11 @@ func scoreOne(caseDir, outDir string, one evalRun, score *runScore, run testRunn
 	defer file.Close()
 	if score.Facts, err = readTrace(file); err != nil {
 		return fmt.Errorf("trace %s: %w", trace, err)
+	}
+	if score.Arm == "routed" {
+		if err := scoreRoute(score, triage); err != nil {
+			return err
+		}
 	}
 	scratch, err := os.MkdirTemp(outDir, "scratch-")
 	if err != nil {
@@ -220,7 +237,7 @@ func scoreOne(caseDir, outDir string, one evalRun, score *runScore, run testRunn
 
 // collectRun copies the workspace and trace out of the directory kept by --keep-temp.
 // The workspace is only read: running git inside it could execute hooks written by the model.
-func collectRun(tracePath, workspace, trace string) error {
+func collectRun(tracePath, workspace, trace, triage string) error {
 	if exists(workspace) && exists(trace) {
 		return nil
 	}
@@ -235,5 +252,8 @@ func collectRun(tracePath, workspace, trace string) error {
 	if err != nil {
 		return err
 	}
-	return copyOne(tracePath, trace)
+	if err := copyOne(tracePath, trace); err != nil {
+		return err
+	}
+	return copyTriageLog(triage, workspace, filepath.Join(runDir, "sealed", "home"))
 }

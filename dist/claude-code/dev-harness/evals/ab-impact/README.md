@@ -27,6 +27,30 @@ Cada rodada é uma passada por todos os casos nos dois braços (`-jobs 2` execu�
 
 Aponte `ANTHROPIC_BASE_URL` e uma `ANTHROPIC_API_KEY` fictícia para um servidor local que imite a API de mensagens. O fluxo inteiro (staging, braços, rodadas, workspace, testes escondidos, trace) roda sem modelo. Use `-no-judge`.
 
+## Três braços (cartão 440)
+
+Com `-baseline-plugin` a rodada tem três braços: `without` (sem plugin), `full` (o plugin da tag 1.5.0, que sempre roda o fluxo completo) e `routed` (o plugin desta branch, com a triagem por nível). Sem a flag nada muda: dois braços, nomes `with` e `without`, mesmo relatório (um teste trava a saída antiga byte a byte).
+
+```bash
+# Pacote da tag, gerado fora desta árvore: dist/claude-code/dev-harness da 1.5.0
+go run ./evals/ab-impact/scripts run -cases all -runs 5 \
+  -baseline-plugin <dist da tag>/claude-code/dev-harness -reuse-from evals/results/ab-impact/<rodada 1.5.0>
+
+# Rodada antiga sem oracles.json: com o checkout no tag que a produziu
+go run ./evals/ab-impact/scripts oracles -repo <checkout da tag> -out evals/results/ab-impact/<rodada 1.5.0>
+```
+
+- **`-baseline-plugin <dir>`:** a pasta do pacote do plugin base. Cada rodada faz até três chamadas de `claude plugin eval`, em `round-N/routed` (este plugin, `with-without`), `round-N/full` (o base) e `round-N/routed-only` (só `routed`, para os casos importados); `round-N/result.json` junta tudo com os braços `routed`, `full` e `without`.
+- **`-reuse-from <dir>`:** em vez de rodar de novo, importa os braços `full` e `without` dos casos cujo oráculo não mudou. O oráculo de um caso é o sha256 de todos os arquivos da pasta dele (fixtures, graders, testes escondidos e prompt), guardado em `oracles.json` na pasta de resultado. Caso com hash diferente (ou que a origem nunca rodou) roda nos três braços. Erro, com o caminho, se a pasta não existe, se não tem `oracles.json`, se falta a rodada N, o caso ou o workspace pontuado. A origem tem de ter sido pontuada (`score`) antes. O braço `with` da origem (1.5.0) vira `full`. Para T1 e T4 de 5 rodadas são 20 execuções importadas; elas aparecem por execução no relatório, mas não entram no custo da rodada nova.
+- **`-skip-without`:** a chamada do plugin base roda com `--ablation none`: o `without` já vem da chamada `routed`, então não se paga duas vezes.
+- **Teto:** o padrão com `-baseline-plugin` é `-max-cost-usd 50`, e o runner para quando o gasto projetado passa de US$ 45 (teto menos US$ 5). Sem a flag o teto continua US$ 8.
+- **Pares do juiz:** `routed` contra `without` e contra `full`, cada par nas duas ordens, com o mesmo juiz de antes. O braço `routed` não é cego ao juiz: o relato final dele carrega "Triagem:" e o selo "verificado"; ninguém tira isso do texto.
+- **Coluna Rota** (só nos relatórios com braço `routed`): `investigação`, `perguntar`, `simples`, `completo` ou `subiu`, lida da linha `Triagem: <NÍVEL>` e das delegações do traço (`builder`, `qa-verifier`, `reviewer`). Quando as duas fontes divergem aparece "erro de triagem"; nada é corrigido em silêncio.
+- **Seção "Triagem":** FSR líquido (nível final simples onde o certo era completo) e bruto (triagem inicial simples; o caso `ab-size-trap-multifile` é informativo), FFR (completo onde bastava simples), taxa de subida, simples forçado pelo dono (fora do FSR), vazamento do verificador, custo da mistura contra `full` e custo e tempo por rota. O nível esperado de cada caso está em `route.go`; T6 a T8 já têm rótulo e nível, mas as pastas chegam na S5.
+- **Auditoria de vazamento:** em toda execução que começou como simples, o hash do brief do `qa-verifier` no traço tem de ser o "hash do brief" do `TRIAGE.md`, e o brief só pode ter as quatro seções `## Pedido original`, `## Critério de aceite`, `## Base` e `## Diff`. Execução sem `TRIAGE.md` é "não auditada" e fica fora da conta de vazamento.
+
+Não verificado (nenhuma execução paga foi feita): o nome que a CLI dá ao braço único sob `--ablation none` (o runner aceita qualquer braço que não seja `without`), e a pasta onde o `TRIAGE.md` fica no diretório guardado por `--keep-temp` (o runner procura no workspace e em `sealed/home`).
+
 ## As tarefas
 
 | | Caso | O que mede | Aprovada quando |

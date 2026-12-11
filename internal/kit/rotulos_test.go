@@ -11,7 +11,7 @@ import (
 // Label contract (ADR-011): the skills and the agents that produce a plan or a review report write the labels in pt-BR, and whoever reads one of them (commands,
 // the coordinator, external-clis) reads only the pt-BR form. From 0.43.0 to 0.45.0 the readers also accepted the English form; 0.46.0 ended that and the validate lock
 // (legacy_markers.go) rejects the old English labels in the kit sources. docs/glossario.md section 7 is the human-readable table; this test pins it to the files, so a
-// rename in one place that forgets the readers fails here (the bug: implementation-planning wrote "## Decisões necessárias" while .commands/plan.md still required
+// rename in one place that forgets the readers fails here; the A/B runner (evals/ab-impact/scripts/trace.go) reads the triage labels out of the model's own text, so it is a reader too (the bug: implementation-planning wrote "## Decisões necessárias" while .commands/plan.md still required
 // "## Decisions needed", and the approval page was never generated).
 
 type rotuloPar struct {
@@ -34,8 +34,9 @@ var paresDeRotulo = []rotuloPar{
 	{"## Não levantado", "## Not raised", nil, []string{".skills/document-review/SKILL.md", ".agents/document-validator.md"}},
 	{"Regra do guia:", "Guide rule:", []string{".commands/review.md"}, []string{".skills/code-review/SKILL.md", ".agents/reviewer.md"}},
 	{"Checagens:", "Checks:", []string{".commands/plan-loop.md"}, []string{".skills/implementation-planning/SKILL.md"}},
-	{"Triagem:", "Triage:", nil, []string{".skills/triage/SKILL.md", ".agents/coordinator.md"}},
-	{"Subi de", "Escalated from", nil, []string{".skills/triage/SKILL.md", ".agents/coordinator.md"}},
+	{"Triagem:", "Triage:", []string{"evals/ab-impact/scripts/trace.go"}, []string{".skills/triage/SKILL.md", ".agents/coordinator.md"}},
+	{"Subi de", "Escalated from", []string{"evals/ab-impact/scripts/trace.go"}, []string{".skills/triage/SKILL.md", ".agents/coordinator.md"}},
+	{"verificado", "verified (simples", []string{"evals/ab-impact/scripts/trace.go"}, []string{".skills/triage/SKILL.md", ".agents/coordinator.md"}},
 	{"cobertura incompleta", "coverage incomplete", nil, []string{".skills/code-review/SKILL.md", ".skills/security-review/SKILL.md", ".skills/document-review/SKILL.md", ".agents/reviewer.md", ".agents/document-validator.md"}},
 }
 

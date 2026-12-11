@@ -19,9 +19,19 @@ type traceFacts struct {
 	TokensIn  int64 // fresh + cache read + cache write
 	TokensOut int64
 	Report    string // the final report: earlier segments are progress notes while subagents run
+
+	// What the coordinator wrote about the level (labels of docs/glossario.md section 7).
+	Triage string   // level of the first "Triagem:" line: investigação, perguntar, simples or completo
+	Forced bool     // that line says the owner forced it
+	Rose   bool     // a "Subi de" line followed
+	Briefs []string // prompts sent to the qa-verifier
 }
 
 var (
+	// Readers of the triage labels. The writers are .skills/triage/SKILL.md and .agents/coordinator.md; internal/kit/rotulos_test.go pins both ends.
+	triageLine = regexp.MustCompile(`(?m)^\W*Triagem: (INVESTIGAÇÃO|PERGUNTAR|SIMPLES|COMPLETO|DESLIGADA)([^\n]*)`)
+	riseLine   = regexp.MustCompile(`(?m)^\W*Subi de (SIMPLES|simples)`)
+
 	testCommand      = regexp.MustCompile(`\bgo test\b|\bnode\b[^;&|\n]*\s--test\b|\bnpm (run )?test\b`)
 	fullSuiteCommand = regexp.MustCompile(`\bgo test\b[^;&|\n]*\./\.\.\.|\bnode --test\s*($|[;&|\n]|2>)|\bnpm (run )?test\b`)
 )
@@ -42,7 +52,9 @@ type traceEvent struct {
 type toolUse struct {
 	Type  string `json:"type"`
 	Name  string `json:"name"`
+	Text  string `json:"text"` // in "text" blocks
 	Input struct {
+		Prompt       string `json:"prompt"`
 		Command      string `json:"command"`
 		FilePath     string `json:"file_path"`
 		SubagentType string `json:"subagent_type"`
@@ -73,6 +85,7 @@ func readTrace(r io.Reader) (traceFacts, error) {
 			}
 			for _, block := range message.Content {
 				facts.addToolUse(block)
+				facts.addText(block)
 			}
 		case "result":
 			// Background subagents end the session in segments: turns are per segment, usage is cumulative.
@@ -113,7 +126,42 @@ func (f *traceFacts) addToolUse(block toolUse) {
 			agent = "general-purpose"
 		}
 		f.Agents = append(f.Agents, agent)
+		if agentRole(agent) == "qa-verifier" {
+			f.Briefs = append(f.Briefs, block.Input.Prompt)
+		}
 	case "Skill":
 		f.Skills = append(f.Skills, block.Input.Skill)
 	}
+}
+
+// addText reads the triage line (first one wins: it is the initial level) and the rise line out of what the coordinator said.
+func (f *traceFacts) addText(block toolUse) {
+	if block.Type != "text" {
+		return
+	}
+	if match := triageLine.FindStringSubmatch(block.Text); match != nil && f.Triage == "" {
+		f.Triage, f.Forced = triageLevel(match[1]), strings.Contains(match[2], "forçado")
+	}
+	if riseLine.MatchString(block.Text) {
+		f.Rose = true
+	}
+}
+
+// triageLevel turns the upper-case label of the line into the level name; "DESLIGADA" (triage: off) runs the full flow.
+func triageLevel(label string) string {
+	if label == "DESLIGADA" {
+		return routeFull
+	}
+	return strings.ToLower(label)
+}
+
+// sealOf reads the closing seal of the final report: "verificado" (simples) or "verificado e revisado" (completo).
+func sealOf(report string) string {
+	switch {
+	case strings.Contains(report, "verificado e revisado"):
+		return "verificado e revisado"
+	case strings.Contains(report, "verificado"):
+		return "verificado"
+	}
+	return ""
 }
