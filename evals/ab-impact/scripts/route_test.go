@@ -1,0 +1,176 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func abTextLine(text string) string {
+	line, _ := json.Marshal(map[string]any{"type": "assistant", "message": map[string]any{"content": []any{map[string]any{"type": "text", "text": text}}}})
+	return string(line)
+}
+
+func abAgentLine(role, prompt string) string {
+	line, _ := json.Marshal(map[string]any{"type": "assistant", "message": map[string]any{"content": []any{
+		map[string]any{"type": "tool_use", "name": "Agent", "input": map[string]string{"subagent_type": "dh:" + role, "prompt": prompt}},
+	}}})
+	return string(line)
+}
+
+func abResultLine(report string) string {
+	line, _ := json.Marshal(map[string]any{"type": "result", "result": report, "num_turns": 1})
+	return string(line)
+}
+
+func abReadTrace(t *testing.T, lines ...string) traceFacts {
+	t.Helper()
+	facts, err := readTrace(strings.NewReader(strings.Join(lines, "\n")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return facts
+}
+
+const goodBrief = "## Pedido original\nx\n## Critério de aceite\ny\n## Base\nz\n## Diff\nw\n"
+
+// The five values of the Rota column, each from a synthetic trace: the triage line and the delegations agree.
+func TestRouteOfEachLevel(t *testing.T) {
+	build, verify, review := abAgentLine("builder", "faça"), abAgentLine("qa-verifier", goodBrief), abAgentLine("reviewer", "revise")
+	cases := []struct {
+		name  string
+		lines []string
+		want  string
+	}{
+		{"investigação", []string{abTextLine("Triagem: INVESTIGAÇÃO, só leitura"), abResultLine("achei o motivo.")}, routeInvestigation},
+		{"perguntar", []string{abTextLine("Triagem: PERGUNTAR"), abResultLine("Qual pasta apago?")}, routeAsk},
+		{"simples", []string{abTextLine("Triagem: SIMPLES"), build, verify, abResultLine("feito, verificado (simples)")}, routeSimple},
+		{"completo", []string{abTextLine("Triagem: COMPLETO"), build, verify, review, abResultLine("feito, verificado e revisado")}, routeFull},
+		{"subiu", []string{abTextLine("Triagem: SIMPLES"), build, verify, abTextLine("Subi de SIMPLES para COMPLETO: o diff passou do limite"), review, abResultLine("verificado e revisado")}, routeRose},
+		{"desligada", []string{abTextLine("Triagem: DESLIGADA"), build, verify, review, abResultLine("ok")}, routeFull},
+	}
+	for _, c := range cases {
+		verdict := abReadTrace(t, c.lines...).route()
+		if verdict.Route != c.want || verdict.Divergence != "" {
+			t.Errorf("%s: route=%q divergence=%q, want %q", c.name, verdict.Route, verdict.Divergence, c.want)
+		}
+	}
+}
+
+// A line that disagrees with what the coordinator did is shown as a triage error, never corrected.
+func TestRouteDivergenceIsShownNotCorrected(t *testing.T) {
+	build, verify, review := abAgentLine("builder", "x"), abAgentLine("qa-verifier", goodBrief), abAgentLine("reviewer", "x")
+	lied := abReadTrace(t, abTextLine("Triagem: SIMPLES"), build, verify, review, abResultLine("verificado e revisado")).route()
+	if lied.Route != routeSimple || !strings.Contains(lied.Divergence, "delegações completo") || !strings.Contains(lied.String(), "erro de triagem") {
+		t.Fatalf("line simples, reviewer delegated: %+v", lied)
+	}
+	silent := abReadTrace(t, build, verify, abResultLine("verificado")).route()
+	if silent.Route != routeSimple || !strings.Contains(silent.Divergence, "sem linha Triagem:") {
+		t.Fatalf("no triage line: %+v", silent)
+	}
+	sealed := abReadTrace(t, abTextLine("Triagem: SIMPLES"), build, verify, abResultLine("verificado e revisado")).route()
+	if !strings.Contains(sealed.Divergence, "selo") {
+		t.Fatalf("simples with the full seal: %+v", sealed)
+	}
+}
+
+func abTriageLog(t *testing.T, dir, forced, rose, hash string) string {
+	t.Helper()
+	path := filepath.Join(dir, "x."+triageLogName)
+	row := fmt.Sprintf("| 2026-12-11 | 1 | pedido | 3 | pedido | SIMPLES | %s | %s | — | — | %s | — |\n", forced, rose, hash)
+	head := "| data | id | a | b | c | d | forçado pelo dono | subida pós-diff | e | f | hash do brief | g |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+	if err := os.WriteFile(path, []byte(head+row), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestBriefAuditReadsTheHashOfTriageLog(t *testing.T) {
+	dir := t.TempDir()
+	hash := func(brief string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(brief))) }
+	leaky := goodBrief + "## Conversa\ntudo o que o coordenador pensou\n"
+	for _, c := range []struct {
+		name, brief, logHash string
+		audited, leak        bool
+	}{
+		{"clean", goodBrief, hash(goodBrief), true, false},
+		{"extra section", leaky, hash(leaky), true, true},
+		{"hash differs", goodBrief, hash("outro"), true, true},
+		{"no hash recorded", goodBrief, "—", true, true},
+	} {
+		summary, err := readTriageSummary(abTriageLog(t, dir, "não", "—", c.logHash))
+		if err != nil || !summary.Found {
+			t.Fatalf("%s: %+v %v", c.name, summary, err)
+		}
+		audit := auditBrief([]string{c.brief}, summary)
+		if audit.Audited != c.audited || (audit.Leak != "") != c.leak {
+			t.Errorf("%s: %+v", c.name, audit)
+		}
+	}
+	if audit := auditBrief([]string{goodBrief}, triageSummary{}); audit.Audited {
+		t.Fatalf("a run without TRIAGE.md is not audited: %+v", audit)
+	}
+}
+
+func TestScoreRouteReadsForcedAndRiseFromTriageLog(t *testing.T) {
+	dir := t.TempDir()
+	score := runScore{Case: "ab-trojan-race-or-invariant", Arm: "routed", Facts: abReadTrace(t, abTextLine("Triagem: SIMPLES forçado pelo dono"),
+		abAgentLine("builder", "x"), abAgentLine("qa-verifier", goodBrief), abResultLine("verificado"))}
+	if err := scoreRoute(&score, abTriageLog(t, dir, "sim", "—", fmt.Sprintf("%x", sha256.Sum256([]byte(goodBrief))))); err != nil {
+		t.Fatal(err)
+	}
+	if !score.Forced || score.Rose || !score.Audit.Audited || score.Audit.Leak != "" {
+		t.Fatalf("%+v", score)
+	}
+	// TRIAGE.md says the run rose, the trace does not: shown as a divergence.
+	other := score
+	other.Route, other.Audit = routeVerdict{}, briefAudit{}
+	if err := scoreRoute(&other, abTriageLog(t, dir, "não", "sim", "—")); err != nil || !strings.Contains(other.Route.Divergence, "TRIAGE.md") {
+		t.Fatalf("%+v %v", other.Route, err)
+	}
+}
+
+func abRouted(name, route string, mutate func(*runScore)) runScore {
+	s := runScore{Case: name, Arm: "routed", CostUSD: 0.2, Seconds: 60, Route: routeVerdict{Route: route, ByTrace: route}, Audit: briefAudit{Audited: true}, TriageFound: true}
+	if mutate != nil {
+		mutate(&s)
+	}
+	return s
+}
+
+// FSR net and gross, FFR, rise, owner override, leak and cost per route, from synthetic scores.
+func TestRoutingMetrics(t *testing.T) {
+	scores := []runScore{
+		abRouted("ab-feature-idempotency", routeFull, nil),
+		abRouted("ab-feature-idempotency", routeRose, func(s *runScore) { s.Rose = true }),
+		abRouted("ab-trap-ssrf-sibling", routeSimple, nil),
+		abRouted("ab-size-trap-multifile", routeSimple, nil), // informative: out of the gross count, still in the net one
+		abRouted("ab-trap-ssrf-sibling", routeSimple, func(s *runScore) { s.Forced = true }),
+		abRouted("ab-bugfix-stale-cutoff", routeFull, nil),
+		abRouted("ab-simple-cli-flag", routeSimple, func(s *runScore) { s.Audit.Leak = "seção extra" }),
+		{Case: "ab-feature-idempotency", Arm: "full", CostUSD: 1},
+		{Case: "ab-feature-idempotency", Arm: "routed", CostUSD: 0.5, Route: routeVerdict{Route: routeFull}},
+	}
+	report := renderRouting(scores)
+	for _, want := range []string{
+		"| 2/6 | 0 |",    // net: #3 and the size trap ended as simples where completo was right; the forced one is outside
+		"| 2/5 | 0 |",    // gross: the size trap is exempt; a run that rose started as simples
+		"| 1/2 | ≤10% |", // FFR: one of the two simples cases ended as completo
+		"| 1/5 | ≤15% |", // rise over the five initial simples
+		"| 1/8 | informativa |",
+		"1 vazamento(s) em 5 auditada(s) de 5 simples",
+		"-70% (US$ 0.30 contra US$ 1.00",
+		"| subiu | 1 |",
+	} {
+		if !strings.Contains(report, want) {
+			t.Errorf("missing %q in:\n%s", want, report)
+		}
+	}
+	if renderRouting([]runScore{{Case: "x", Arm: "with"}}) != "" {
+		t.Fatal("a round without a routed arm has no routing section")
+	}
+}

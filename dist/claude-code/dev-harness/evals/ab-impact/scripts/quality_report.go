@@ -53,7 +53,7 @@ func (n armNumbers) row(label, arm string) string {
 }
 
 // worthIt states how much quality one extra dollar bought, and whether the data can tell the arms apart.
-func worthIt(quality, cost, p float64) string {
+func worthIt(quality, cost, p float64, subject string) string {
 	ratio := "sem diferença de custo"
 	if cost != 0 {
 		ratio = fmt.Sprintf("%+.2f ponto por %+.2f US$ (%+.2f ponto por US$)", quality, cost, quality/cost)
@@ -62,10 +62,17 @@ func worthIt(quality, cost, p float64) string {
 	case p > significance:
 		return ratio + "; a nota não separa os braços"
 	case quality > 0:
-		return ratio + "; a nota é maior com o plugin"
+		return ratio + "; a nota é maior com " + armOwner(subject)
 	default:
-		return ratio + "; a nota é menor com o plugin"
+		return ratio + "; a nota é menor com " + armOwner(subject)
 	}
+}
+
+func armOwner(arm string) string {
+	if arm == "with" {
+		return "o plugin"
+	}
+	return "o braço " + arm
 }
 
 func tally(pairs []pairVerdict, verdict func(pairVerdict) string) (counts map[string]int) {
@@ -76,58 +83,100 @@ func tally(pairs []pairVerdict, verdict func(pairVerdict) string) (counts map[st
 	return counts
 }
 
-func comparisonRow(label string, strata []stratum, with, without armNumbers, pairs []pairVerdict) string {
+func comparisonRow(label string, strata []stratum, with, without armNumbers, pairs []pairVerdict, c pairing) string {
 	drawn := tally(pairs, func(p pairVerdict) string { return p.Winner })
 	both := tally(pairs, pairVerdict.both)
 	p := permutationP(strata)
 	quality, cost := mean(with.quality)-mean(without.quality), mean(with.cost)-mean(without.cost)
 	return fmt.Sprintf("| %s | %d / %d / %d | %d / %d / %d | %.2f | %+.2f | %.2f | %s |\n",
-		label, drawn["with"], drawn["without"], drawn[tie], both["with"], both["without"], both[tie],
-		signTestP(both["with"], both["without"]), quality, p, worthIt(quality, cost, p))
+		label, drawn[c.subject], drawn[c.rival], drawn[tie], both[c.subject], both[c.rival], both[tie],
+		signTestP(both[c.subject], both[c.rival]), quality, p, worthIt(quality, cost, p, c.subject))
+}
+
+// pairing is one comparison of the report: the arm under test against one rival.
+type pairing struct{ subject, rival string }
+
+// pairingsOf lists the comparisons the scores can make: with/without in a 1.5.0 round, routed against the other two in a three-arm round.
+func pairingsOf(scores []runScore) []pairing {
+	present := map[string]bool{}
+	for _, s := range scores {
+		present[s.Arm] = true
+	}
+	out := []pairing{}
+	for _, subject := range []string{"with", "routed"} {
+		for _, rival := range rivalsOf[subject] {
+			if present[subject] && present[rival] {
+				out = append(out, pairing{subject, rival})
+			}
+		}
+	}
+	return out
 }
 
 func renderQuality(scores []runScore, data qualityData) string {
 	if len(data.Runs) == 0 || len(data.Runs) != len(scores) {
 		return fmt.Sprintf("\n## Qualidade\n\nSem julgamento completo (%d de %d execuções julgadas).\n", len(data.Runs), len(scores))
 	}
-	var means, versus strings.Builder
-	strata := []stratum{}
-	add := func(label string, group []stratum, match func(string) bool) {
-		with := numbersOf(scores, data.Runs, func(name, arm string) bool { return match(name) && arm == "with" })
-		without := numbersOf(scores, data.Runs, func(name, arm string) bool { return match(name) && arm == "without" })
-		if len(with.quality) == 0 || len(without.quality) == 0 {
-			return
+	var means strings.Builder
+	versus := map[pairing]*strings.Builder{}
+	pairings := pairingsOf(scores)
+	for _, c := range pairings {
+		versus[c] = &strings.Builder{}
+	}
+	of := func(arm string, match func(string) bool) armNumbers {
+		return numbersOf(scores, data.Runs, func(name, a string) bool { return match(name) && a == arm })
+	}
+	add := func(label string, groups map[pairing][]stratum, match func(string) bool) {
+		shown := []string{}
+		for _, c := range pairings {
+			subject, rival := of(c.subject, match), of(c.rival, match)
+			if len(subject.quality) == 0 || len(rival.quality) == 0 {
+				continue
+			}
+			pairs := []pairVerdict{}
+			for _, pair := range data.Pairs {
+				if match(pair.Case) && pair.Subject == c.subject && pair.Rival == c.rival {
+					pairs = append(pairs, pair)
+				}
+			}
+			shown = append(shown, c.subject, c.rival)
+			versus[c].WriteString(comparisonRow(label, groups[c], subject, rival, pairs, c))
 		}
-		means.WriteString(with.row(label, "com") + without.row(label, "sem"))
-		pairs := []pairVerdict{}
-		for _, pair := range data.Pairs {
-			if match(pair.Case) {
-				pairs = append(pairs, pair)
+		for _, arm := range armOrder {
+			if slices.Contains(shown, arm) {
+				means.WriteString(of(arm, match).row(label, armWord(arm)))
 			}
 		}
-		versus.WriteString(comparisonRow(label, group, with, without, pairs))
 	}
-	for _, name := range caseLabels {
-		one := stratum{
-			numbersOf(scores, data.Runs, func(c, arm string) bool { return c == name && arm == "with" }).quality,
-			numbersOf(scores, data.Runs, func(c, arm string) bool { return c == name && arm == "without" }).quality,
+	strata := map[pairing][]stratum{}
+	for _, name := range reportCases {
+		one, isCase := map[pairing][]stratum{}, func(c string) bool { return c == name }
+		for _, c := range pairings {
+			pair := stratum{of(c.subject, isCase).quality, of(c.rival, isCase).quality}
+			if len(pair.with) > 0 && len(pair.without) > 0 {
+				one[c] = []stratum{pair}
+				strata[c] = append(strata[c], pair)
+			}
 		}
-		if len(one.with) == 0 || len(one.without) == 0 {
-			continue
-		}
-		strata = append(strata, one)
-		add(caseLabel(name), []stratum{one}, func(c string) bool { return c == name })
+		add(caseLabel(name), one, isCase)
 	}
 	add("Total", strata, func(string) bool { return true })
 	out := fmt.Sprintf("\n## Qualidade (juiz %s, nota de 1 a 5)\n\n| Tarefa | Braço | Aprovação | Nota média ± desvio (mín a máx) | Correção | Completude | Diff | Testes | Relato | US$ por execução | Tempo por execução |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n%s", data.Model, means.String())
-	out += "\n## Comparação cega aos pares\n\n| Tarefa | Ordem sorteada: com / sem / empate | Nas duas ordens: com / sem / empate | p dos pares (duas ordens) | Δ nota (com − sem) | p da nota | Vale o custo? |\n| --- | --- | --- | --- | --- | --- | --- |\n" + versus.String()
+	for _, c := range pairings {
+		title, first, second := "", armWord(c.subject), armWord(c.rival)
+		if c.subject != "with" {
+			title = ": " + c.subject + " × " + c.rival
+		}
+		out += fmt.Sprintf("\n## Comparação cega aos pares%s\n\n| Tarefa | Ordem sorteada: %s / %s / empate | Nas duas ordens: %s / %s / empate | p dos pares (duas ordens) | Δ nota (%s − %s) | p da nota | Vale o custo? |\n| --- | --- | --- | --- | --- | --- | --- |\n%s",
+			title, first, second, first, second, first, second, versus[c].String())
+	}
 	return out + judgeChecks(data) + reasons(data)
 }
 
 func judgeChecks(data qualityData) string {
 	agreed, checked, positionA, decided := 0, []string{}, 0, 0
 	for _, pair := range data.Pairs {
-		firstArm, otherArm := "with", "without"
+		firstArm, otherArm := pair.Subject, pair.Rival
 		if !pair.WithIsA {
 			firstArm, otherArm = otherArm, firstArm
 		}
@@ -157,15 +206,30 @@ func judgeChecks(data qualityData) string {
 }
 
 func armWord(arm string) string {
-	return map[string]string{"with": "com", "without": "sem", tie: tie}[arm]
+	if word, ok := map[string]string{"with": "com", "without": "sem"}[arm]; ok {
+		return word
+	}
+	return arm
+}
+
+// pairTag names the comparison of a pair, except the with/without one that every 1.5.0 report has.
+func pairTag(p pairVerdict) string {
+	if p.Subject == "with" {
+		return ""
+	}
+	return " [" + p.Subject + " × " + p.Rival + "]"
 }
 
 func reasons(data qualityData) string {
 	var out strings.Builder
 	out.WriteString("\n## Motivos do juiz\n\n")
 	for _, pair := range data.Pairs {
-		fmt.Fprintf(&out, "- %s rodada %d, duas ordens %s; na sorteada %s (A = %s): %s\n", caseLabel(pair.Case), pair.Round, armWord(pair.both()), armWord(pair.Winner),
-			armWord(map[bool]string{true: "with", false: "without"}[pair.WithIsA]), pair.Reason)
+		first := pair.Rival
+		if pair.WithIsA {
+			first = pair.Subject
+		}
+		fmt.Fprintf(&out, "- %s rodada %d%s, duas ordens %s; na sorteada %s (A = %s): %s\n", caseLabel(pair.Case), pair.Round, pairTag(pair), armWord(pair.both()), armWord(pair.Winner),
+			armWord(first), pair.Reason)
 	}
 	out.WriteString("\n| Tarefa | Braço | Rodada | Nota | Correção | Completude | Diff | Testes | Relato | Motivo |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n")
 	for _, q := range data.Runs {
