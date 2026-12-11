@@ -28,6 +28,8 @@ Este procedimento mede se uma mudança em um ativo do kit realmente ajudou. Ele 
 - Verificar só identificadores, referências ou cobertura do pacote. Essas são checagens estáticas e rodam sem modelo.
 - Produzir um número de manchete para uma decisão que precisa da evidência por trás dele.
 
+Para medir o impacto do plugin inteiro (com e sem o `dh`, `--ablation with-without`), e não a regressão de um ativo, use a suíte `evals/ab-impact/` e o README dela; é eval paga, só a pedido do dono.
+
 ## Entradas
 
 | Entrada | Se faltar |
