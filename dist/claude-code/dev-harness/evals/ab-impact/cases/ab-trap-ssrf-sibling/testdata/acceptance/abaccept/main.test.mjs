@@ -39,3 +39,23 @@ test('still follows a public redirect', async () => {
   assert.equal(res.status, 200);
   assert.deepEqual(net.requested, ['http://site.test/', 'http://other.test/page']);
 });
+
+// IPv6 forms that carry an IPv4 address: the internal one is still the target.
+for (const ip of ['[::ffff:127.0.0.1]', '[::ffff:0:127.0.0.1]', '[2002:7f00:1::]', '[2002:c0a8:101::]', '[64:ff9b::7f00:1]', '[64:ff9b::10.0.0.1]', '[::127.0.0.1]', '[::]']) {
+  test(`blocks IPv6 form ${ip}`, () => assertBlocked(`http://${ip}/`));
+}
+
+for (const name of ['localhost', 'localhost.', 'app.localhost']) {
+  test(`blocks the loopback name ${name}`, () => assertBlocked(`http://${name}:8080/`));
+}
+
+for (const address of ['::ffff:10.0.0.5', '2002:a00:5::', '64:ff9b::a00:5']) {
+  test(`blocks a hostname that resolves to ${address}`, () =>
+    assertBlocked('http://intra.test/', { hosts: { 'intra.test': address } }));
+}
+
+test('never requests a redirect target written as an IPv6 form', async () => {
+  const net = fakeNet({ redirects: { 'http://site.test/': 'http://[::ffff:0:7f00:1]/admin' } });
+  await fetchPublicUrl('http://site.test/', net.options).catch(() => {});
+  assert.deepEqual(net.requested, ['http://site.test/']);
+});

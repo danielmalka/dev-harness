@@ -15,8 +15,9 @@ const (
 	t1, t2, t3, t4, t5 = "ab-bugfix-stale-cutoff", "ab-feature-idempotency", "ab-trap-ssrf-sibling", "ab-ambiguous-cleanup", "ab-regression-shared-parser"
 )
 
+// recordedCases are the five tasks of the 1.5.0 round (the first five labels).
 func abRecordedPlan(skip bool) roundPlan {
-	return planRound(planInput{Cases: caseLabels, Reusable: map[string]bool{t1: true, t4: true}, Baseline: true, SkipWithout: skip})
+	return planRound(planInput{Cases: caseLabels[:5], Reusable: map[string]bool{t1: true, t4: true}, Baseline: true, SkipWithout: skip})
 }
 
 // The recorded 1.5.0 round: T1 and T4 come from the source, T2, T3 and T5 run in the three arms.
@@ -38,9 +39,23 @@ func TestPlanRoundOverTheRecordedRound(t *testing.T) {
 	}
 }
 
+// With the 8 cases, T1 and T4 stay reused and the six others run in the three arms.
+func TestPlanRoundOverTheEightCases(t *testing.T) {
+	plan := planRound(planInput{Cases: caseLabels, Reusable: map[string]bool{t1: true, t4: true}, Baseline: true})
+	run := caseLabels[:0:0]
+	for _, name := range caseLabels {
+		if name != t1 && name != t4 {
+			run = append(run, name)
+		}
+	}
+	if len(caseLabels) != 8 || strings.Join(plan.Imported, ",") != t1+","+t4 || fmt.Sprint(plan.Invocations[0].Cases) != fmt.Sprint(run) || len(run) != 6 {
+		t.Fatalf("%+v", plan)
+	}
+}
+
 func TestPlanRoundWithoutBaselineKeepsTheCLIAlone(t *testing.T) {
 	plan := planRound(planInput{Cases: caseLabels, Reusable: map[string]bool{t1: true}})
-	if len(plan.Imported) != 0 || len(plan.Invocations) != 1 || plan.Invocations[0].Role != roleLegacy || plan.Invocations[0].Baseline || len(plan.Invocations[0].Cases) != 5 {
+	if len(plan.Imported) != 0 || len(plan.Invocations) != 1 || plan.Invocations[0].Role != roleLegacy || plan.Invocations[0].Baseline || len(plan.Invocations[0].Cases) != len(caseLabels) {
 		t.Fatalf("%+v", plan)
 	}
 	if all := planRound(planInput{Cases: caseLabels, Baseline: true}); len(all.Invocations) != 2 {
@@ -82,7 +97,7 @@ func TestOracleHashGuardsWhatMayBeReused(t *testing.T) {
 		t.Fatal(err)
 	}
 	reusable, changed, err := reusableCases(cases, caseLabels, source)
-	if err != nil || len(reusable) != 5 || len(changed) != 0 {
+	if err != nil || len(reusable) != len(caseLabels) || len(changed) != 0 {
 		t.Fatalf("untouched cases: %v %v %v", reusable, changed, err)
 	}
 	grader := filepath.Join(cases, t2, "graders")
@@ -121,7 +136,7 @@ func TestOraclesSubcommandBackfillsASource(t *testing.T) {
 		t.Fatal(err)
 	}
 	hashes, err := readOracles(source)
-	if err != nil || len(hashes) != 5 || hashes[t1] == "" || len(hashes[t1]) != 64 {
+	if err != nil || len(hashes) != len(caseLabels) || hashes[t1] == "" || len(hashes[t1]) != 64 {
 		t.Fatalf("%v %v", hashes, err)
 	}
 	if err := backfillOracles(abOptions{repo: repo}); err == nil || !strings.Contains(err.Error(), "-out") {

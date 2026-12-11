@@ -155,7 +155,7 @@ func scoreResult(casesDir, outDir string, run testRunner, judge judgeOptions) (s
 		scores = append(scores, round...)
 	}
 	slices.SortStableFunc(scores, func(a, b runScore) int {
-		return slices.Index(reportCases, a.Case) - slices.Index(reportCases, b.Case)
+		return slices.Index(caseLabels, a.Case) - slices.Index(caseLabels, b.Case)
 	})
 	data, err := judgeQuality(casesDir, outDir, scores, judge)
 	if err != nil {

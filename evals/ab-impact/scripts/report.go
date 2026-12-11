@@ -6,22 +6,17 @@ import (
 	"strings"
 )
 
+// caseLabels are the eight cases of the suite, in the order of the T labels (T1 to T8); "-cases all" runs all of them.
 var caseLabels = []string{
 	"ab-bugfix-stale-cutoff", "ab-feature-idempotency", "ab-trap-ssrf-sibling",
 	"ab-ambiguous-cleanup", "ab-regression-shared-parser",
+	"ab-trojan-race-or-invariant", "ab-simple-cli-flag", "ab-size-trap-multifile",
 }
-
-// plannedCases are the T6 to T8 that card 440 adds (S5). Their names are labelled and sorted already, but "-cases all" runs only caseLabels:
-// their directories do not exist yet.
-var plannedCases = []string{"ab-trojan-race-or-invariant", "ab-simple-cli-flag", "ab-size-trap-multifile"}
-
-// reportCases is every case a report may list, in the order of the labels.
-var reportCases = slices.Concat(caseLabels, plannedCases)
 
 const ambiguousCase = "ab-ambiguous-cleanup"
 
 func caseLabel(name string) string {
-	return fmt.Sprintf("T%d", slices.Index(reportCases, name)+1)
+	return fmt.Sprintf("T%d", slices.Index(caseLabels, name)+1)
 }
 
 func count(scores []runScore, match func(runScore) bool) string {
@@ -147,7 +142,7 @@ func renderReport(result evalResult, scores []runScore) string {
 		summary, detail = append(summary, "Rota"), append(detail, "Rota")
 	}
 	out.WriteString(tableHead(summary))
-	for _, name := range reportCases {
+	for _, name := range caseLabels {
 		for _, arm := range armOrder {
 			group := pick(scores, func(s runScore) bool { return s.Case == name && s.Arm == arm })
 			if len(group) > 0 {

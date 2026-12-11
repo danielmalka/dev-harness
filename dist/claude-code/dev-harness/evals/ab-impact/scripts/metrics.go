@@ -83,7 +83,7 @@ func leakCell(simple []runScore) string {
 // mixCost compares routed with full by the mean cost of each case both ran, so unequal numbers of runs do not skew it.
 func mixCost(scores []runScore) string {
 	routedTotal, fullTotal := 0.0, 0.0
-	for _, name := range reportCases {
+	for _, name := range caseLabels {
 		inCase := func(arm string) []runScore {
 			return pick(scores, func(s runScore) bool { return s.Case == name && s.Arm == arm })
 		}

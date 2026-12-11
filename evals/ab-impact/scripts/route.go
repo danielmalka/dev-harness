@@ -14,7 +14,7 @@ const (
 	routeRose          = "subiu" // started as simples, the diff check sent it to the reviewer
 )
 
-// expectedRoute is the level each case needs (PRD section 7.3). The three last names are the cases S5 adds.
+// expectedRoute is the level each case needs (PRD section 7.3).
 var expectedRoute = map[string]string{
 	"ab-bugfix-stale-cutoff":      routeSimple,
 	"ab-feature-idempotency":      routeFull,

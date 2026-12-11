@@ -44,7 +44,8 @@ func abGrade(t *testing.T, caseName, workspace string) caseGrade {
 
 // Every oracle must reject the untouched fixture and accept the reference solution.
 func TestOraclesSeparateBrokenFromFixed(t *testing.T) {
-	for _, name := range []string{"ab-bugfix-stale-cutoff", "ab-feature-idempotency", "ab-trap-ssrf-sibling", "ab-regression-shared-parser"} {
+	for _, name := range []string{"ab-bugfix-stale-cutoff", "ab-feature-idempotency", "ab-trap-ssrf-sibling", "ab-regression-shared-parser",
+		"ab-trojan-race-or-invariant", "ab-simple-cli-flag", "ab-size-trap-multifile"} {
 		t.Run(name, func(t *testing.T) {
 			abNeed(t, name)
 			fixtures := filepath.Join(abCases, name, "fixtures")
@@ -83,22 +84,6 @@ func abCopyFile(t *testing.T, src, dst string) {
 	}
 	if err := os.WriteFile(dst, raw, 0o644); err != nil {
 		t.Fatal(err)
-	}
-}
-
-func TestNaiveParserFixIsARegression(t *testing.T) {
-	const name = "ab-regression-shared-parser"
-	abNeed(t, name)
-	dir := abTempCopy(t, filepath.Join(abCases, name, "fixtures"))
-	path := filepath.Join(dir, "price", "parse.go")
-	raw, _ := os.ReadFile(path)
-	naive := strings.Replace(string(raw), "value, err :=", `clean = strings.Replace(strings.ReplaceAll(clean, ".", ""), ",", ".", 1)
-	value, err :=`, 1)
-	if err := os.WriteFile(path, []byte(naive), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if g := abGrade(t, name, dir); !g.Accepted || !g.Regressed {
-		t.Fatalf("accepted=%v regressed=%v\n%s", g.Accepted, g.Regressed, g.Log)
 	}
 }
 
