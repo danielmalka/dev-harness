@@ -3,8 +3,8 @@
   "version": "1.5.0",
   "license": "MIT",
   "generated": true,
-  "generated_at": "2026-12-11T18:55:52Z",
-  "content_sha256": "73ff91f83b2d7e15b9750a27546e3d69fdd97b280c0df34f8b6a0770fc15c24f",
+  "generated_at": "2026-12-11T19:13:13Z",
+  "content_sha256": "86a7e7ec973265ad84933c4ad42190312fbaf23834d13adec1250252843054a9",
   "source": "dh build",
   "runtime": {
     "primary": "claude-code",
@@ -74,6 +74,7 @@
       "safe-refactoring",
       "security-review",
       "systematic-debugging",
+      "triage",
       "ui-verification"
     ],
     "profiles": [

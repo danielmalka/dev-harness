@@ -265,9 +265,13 @@ Os rótulos e títulos abaixo são escritos em pt-BR pelas skills e pelos agente
 | `## Compreensão` | `## Comprehension` | `coordinator` | `document-review`, `document-validator` |
 | `## Não levantado` | `## Not raised` | nenhum arquivo; o autor e o dono, no relatório | `document-review`, `document-validator` |
 | `Regra do guia:` | `Guide rule:` | `.commands/review.md` | `code-review`, `reviewer` |
+| `Triagem:` | `Triage:` | nenhum arquivo do kit; o runner de `evals/ab-impact` (coluna Rota, cartão 440) | `triage`, `coordinator` |
+| `Subi de` | `Escalated from` | nenhum arquivo do kit; o runner de `evals/ab-impact` (coluna Rota, cartão 440) | `triage`, `coordinator` |
 | `cobertura incompleta: <eixo>` | `coverage incomplete: <axis>` | nenhum arquivo busca o texto; o `coordinator` o recebe como achado em `## Achados` | `code-review`, `security-review`, `document-review`, `reviewer`, `document-validator` |
 
 O pacote de contexto da etapa de documento tem **quatro** itens (documento, material-fonte, relatório anterior, harness dir). O `coordinator` e o `document-validator` não citam mais o item "idioma do projeto".
+
+O selo `verificado` do nível simples (`verificado (simples, ...)`; nunca "revisado") é escrito por `triage` e `coordinator`; não tem par em inglês, porque `verified` é o estado do relatório e continua valendo (o campo `nível: simples` o acompanha).
 
 O contrato desta tabela é conferido por `internal/kit/rotulos_test.go`.
 

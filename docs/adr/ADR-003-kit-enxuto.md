@@ -7,6 +7,7 @@
 | Decisor | Daniel Malka (dono); R11 decidido pelo Coordenador por delegação do dono |
 | Origem | PRD-010 (R1, R9, R11, R12); decisão "Kit enxuto" do `AGENTS.md` de 2026-09-30 |
 | Reversibilidade | média: os agentes fundidos e as regras enxutas voltam por edição de fonte, mas `dist/`, evals e tutoriais dependem dos nomes novos |
+| Relação | superado em parte pelo ADR-020 (2026-12-11): o "fluxo enxuto" da mudança pequena (`builder`, `qa-verifier` e revisor) deu lugar ao roteamento por nível; o resto deste ADR segue vigente |
 
 ## 1. Contexto
 

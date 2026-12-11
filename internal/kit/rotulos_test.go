@@ -34,6 +34,8 @@ var paresDeRotulo = []rotuloPar{
 	{"## Não levantado", "## Not raised", nil, []string{".skills/document-review/SKILL.md", ".agents/document-validator.md"}},
 	{"Regra do guia:", "Guide rule:", []string{".commands/review.md"}, []string{".skills/code-review/SKILL.md", ".agents/reviewer.md"}},
 	{"Checagens:", "Checks:", []string{".commands/plan-loop.md"}, []string{".skills/implementation-planning/SKILL.md"}},
+	{"Triagem:", "Triage:", nil, []string{".skills/triage/SKILL.md", ".agents/coordinator.md"}},
+	{"Subi de", "Escalated from", nil, []string{".skills/triage/SKILL.md", ".agents/coordinator.md"}},
 	{"cobertura incompleta", "coverage incomplete", nil, []string{".skills/code-review/SKILL.md", ".skills/security-review/SKILL.md", ".skills/document-review/SKILL.md", ".agents/reviewer.md", ".agents/document-validator.md"}},
 }
 
