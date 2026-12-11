@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Pasta de métricas e chave `triage` (cartão 440, fatia 1)**. `dh harness-path --json` ganha o campo aditivo `metrics` (`<home>/metrics/<nome>`: o nome registrado do checkout principal, senão o nome da pasta dele; igual em todo worktree ligado; a pasta não é criada). O `project.yaml` ganha a chave opcional `triage` (`on` ou `off`, padrão `on`). Contrato: §2 (campo), §3 (chave) e §4 (`<home>/metrics/<nome>/TRIAGE.md`); versão menor, nada congelado muda.
+
 ## 1.5.0 — 2026-12-11
 
 - **Suíte nova de medição A/B do plugin inteiro, `evals/ab-impact/` (pedido do dono, 2026-12-11)**. Cinco tarefas sintéticas no mesmo modelo, com e sem o `dh` (`claude plugin eval --ablation with-without`): testes escondidos, nota de 1 a 5 e par cego julgado nas duas ordens, com teto de custo. Runner e pontuador em Go. Eval paga, só a pedido do dono; o `claude plugin eval` padrão e a CI não a rodam. Como rodar e ler: `evals/ab-impact/README.md`.

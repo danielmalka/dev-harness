@@ -527,9 +527,10 @@ func runHarnessPath(args []string, stdout, stderr io.Writer) int {
 	writeJSON(stdout, struct {
 		harness.Resolved
 		Pdocs          string            `json:"pdocs"`
+		Metrics        string            `json:"metrics"`
 		Defaults       defaults          `json:"defaults"`
 		LinkedWorktree *harness.LinkedWT `json:"linked_worktree"`
-	}{r, harness.PdocsDir(home, c.Projects[key]), defaults{c.Mode, c.ReviewersRaw, worktreeOr(c.Worktree)}, lw})
+	}{r, harness.PdocsDir(home, c.Projects[key]), harness.MetricsDir(home, harness.MetricsName(c.Projects[key], key)), defaults{c.Mode, c.ReviewersRaw, worktreeOr(c.Worktree)}, lw})
 	return 0
 }
 
