@@ -413,7 +413,9 @@ test('none below the git toplevel without <cwd>/.harness: readers use <root>/.ha
 })
 
 // PRD-027: gh write / git push guard for kit subagents.
-const spawnAs = ($: any, subagentType: string) => $.agent.spawn({ prompt: 'x', description: 'd', subagentType } as any)
+// card 440: a qa-verifier whose level is undecidable needs the blind brief, so these spawns carry one.
+const BRIEF = '## Pedido original\nx\n\n## Critério de aceite\ny\n\n## Base\nabc1234\n\n## Diff\ngit diff abc1234'
+const spawnAs = ($: any, subagentType: string) => $.agent.spawn({ prompt: subagentType.endsWith('qa-verifier') ? BRIEF : 'x', description: 'd', subagentType } as any)
 const bashAs = ($: any, command: string, agentId?: string) => $.tool.call({ tool: 'Bash', command, agentId } as any) as Promise<any>
 const GH = 'gh pr merge --help'
 

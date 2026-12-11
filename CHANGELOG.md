@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Roteamento por nível de complexidade (cartão 440, fatias 2 e 3, ADR-020)**. A skill `triage` e o coordenador escolhem entre investigação, perguntar, simples (1 `builder` e 1 `qa-verifier` cego, sem revisor, selo "verificado") e completo; o "fluxo enxuto" sai. O `qa-verifier` ganha o modo cego, e `.commands/` e `AGENTS.md` falam do nível simples.
+- **Roteamento por nível de complexidade (cartão 440, fatias 2 e 3, ADR-020)**. A skill `triage` e o coordenador escolhem entre investigação, perguntar, simples (1 `builder` e 1 `qa-verifier` cego, sem revisor, selo "verificado") e completo; o "fluxo enxuto" sai. O `qa-verifier` ganha o modo cego, e `.commands/` e `AGENTS.md` falam do nível simples. O mod proíbe "simples" por palavra de veto, exige o brief cego quando o nível é indecidível e sobe para completo pelo diff; só o coordenador escreve o `TRIAGE.md`.
 
 - **Pasta de métricas e chave `triage` (cartão 440, fatia 1)**. `dh harness-path --json` ganha o campo aditivo `metrics` (`<home>/metrics/<nome>`: o nome registrado do checkout principal, senão o nome da pasta dele; igual em todo worktree ligado; a pasta não é criada). O `project.yaml` ganha a chave opcional `triage` (`on` ou `off`, padrão `on`). Contrato: §2 (campo), §3 (chave) e §4 (`<home>/metrics/<nome>/TRIAGE.md`); versão menor, nada congelado muda.
 
