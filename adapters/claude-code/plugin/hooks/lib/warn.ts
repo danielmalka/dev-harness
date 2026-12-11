@@ -13,7 +13,7 @@ function inHarness(abs: string, cwd: string, home: string): boolean {
     const dir = `/${c.slice(0, i).join('/')}${i ? '/' : ''}.harness`
     if (abs.startsWith(`${dir}/`) && dir !== h) return true // <home> itself is dh's, not this project's
   }
-  return !!home && abs.startsWith(`${home === '/' ? '' : home}/projects/`)
+  return !!home && ['projects', 'metrics'].some(d => abs.startsWith(`${h}/${d}/`)) // metrics: the coordinator's TRIAGE.md
 }
 
 // A trailing newline does not open a new line.

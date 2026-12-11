@@ -7,7 +7,7 @@
 | Decisor | Daniel Malka (dono) |
 | Origem | decisão do Malka, 2026-12-05, sobre a proposta do Especialista (`adr-018-proposta.md` v1.0, opção B); cartão 374, prova com login de 2026-12-05 (`tasks/374/evidence/f6/logado-6-relatorio-sessao.txt`, seção 2 e problema 1) |
 | Reversibilidade | barata: edição de fonte do kit, sem binário nem hook |
-| Relação | substitui em parte o PRD-025 R3 (limite de 5 linhas para o Coordenador, 2026-10-16; emenda datada no PRD-025); não muda o ADR-005, o PRD-027 nem o ADR-009/010; o ADR-015 registra a mudança na R34 |
+| Relação | substitui em parte o PRD-025 R3 (limite de 5 linhas para o Coordenador, 2026-10-16; emenda datada no PRD-025); não muda o ADR-005, o PRD-027 nem o ADR-009/010; o ADR-015 registra a mudança na R34; superado em parte pelo ADR-020 (2026-12-11) só na cláusula de verificação em PR: texto trivial que entra num PR passa pelo `qa-verifier` cego (com o item 9), sem revisor, selo "verificado"; permissões e limites não mudam, e o "tema de risco da tarefa pequena" do §3 passa a ser os vetos V1 a V9 da skill `triage` |
 
 ## 1. Contexto
 

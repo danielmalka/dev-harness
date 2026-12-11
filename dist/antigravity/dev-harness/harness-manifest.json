@@ -3,8 +3,8 @@
   "version": "1.5.0",
   "license": "MIT",
   "generated": true,
-  "generated_at": "2026-12-11T18:55:53Z",
-  "content_sha256": "d9e02f3556b73dae5d25bf525c94614a3e676ea3e86ad840f8600c3ec420519e",
+  "generated_at": "2026-12-11T19:33:54Z",
+  "content_sha256": "19405683e41e574e488b4d60616ee7c9ce4314eb8a582e1b5437384cf5f21c74",
   "source": "dh build",
   "runtime": {
     "primary": "antigravity",
@@ -73,6 +73,7 @@
       "safe-refactoring",
       "security-review",
       "systematic-debugging",
+      "triage",
       "ui-verification"
     ],
     "profiles": [

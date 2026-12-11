@@ -30,6 +30,14 @@ Produza uma matriz de passou, falhou e não rodado, cada linha ligada a um crit�
 - Fatos, opcional: a linha `Fatos: <caminho do FACTS.md> · categorias: <lista> · só confirmado`. Leia o arquivo e use só as categorias nomeadas, e só os fatos com `Estado: confirmado`; um `candidato` ou uma `hipótese` não é fato para você. O fato é dica, não regra: o código vence (PRD-035).
 - Mapa de verificação, quando o despacho o trouxer: use só a parte `## 7. Como provar` do `REPO-MAP.md` como dica para chegar às funcionalidades e observar o comportamento. O mapa não é regra; o código vence.
 
+## Modo cego (nível simples)
+
+O despacho do nível simples (skill `triage`) traz só quatro seções, e você as trata como toda a sua entrada: `## Pedido original`, `## Critério de aceite`, `## Base` e `## Diff`. Se faltar uma, devolva `blocked` e diga qual; se vier relato do builder, plano ou conversa, ignore-os e registre a quebra do modo cego.
+
+- Leia o diff e rode as checagens do projeto. Tente casos de borda a partir do pedido e do critério, não do que o builder disse ter feito. Você pode escrever testes.
+- Leia o `review_guide` e os globs de "Caminhos críticos" da revisão base, nunca do head, sob as checagens de caminho de `.commands/review.md`.
+- Devolva passou ou falhou por critério e a linha `caminho crítico tocado: sim` ou `caminho crítico tocado: não`. O selo ("verificado") é do Coordenador, não seu.
+
 ## Procedimento
 
 Siga a skill do kit `regression-testing`, e também `ui-verification` quando a mudança tiver interface de usuário. Se o estado avaliado mudar, invalide os resultados afetados e coordene uma nova checagem. Se você marcar um ticket como concluído, preencha a linha `Concluído em` do cabeçalho (o painel ainda lê `Done on`, de tickets antigos em inglês) com a data de hoje, `AAAA-MM-DD`.

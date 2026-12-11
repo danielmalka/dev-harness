@@ -8,7 +8,8 @@ export function dhPath(root: string): string {
   return /^[A-Za-z]:[\\/]|^\\\\/.test(root) ? `${root}\\bin\\dh.cmd` : `${root}/bin/dh`
 }
 
-export type Harness = { mode: 'repo' | 'global' | 'none'; dir: string }
+// `metrics` is `<home>/metrics/<nome>` from `dh harness-path --json` (card 440); absent when dh gave none or an unusable one.
+export type Harness = { mode: 'repo' | 'global' | 'none'; dir: string; metrics?: string }
 
 // Commit/PR text that mentions AI: an empty `attribution` covers the default footer, this covers the rest.
 export const AI_MENTION = /co-authored-by:\s*claude|generated with \[?claude|🤖|anthropic\.com|\bclaude code\b/i
@@ -32,14 +33,14 @@ export function isGateCommand(command: string, projectGates: string[]): boolean 
   return GENERIC_GATE.test(command) || projectGates.some(g => command.includes(g))
 }
 
-// D5: dh bookkeeping under .harness/ (or, global mode, under <home>/projects/) is not code churn,
+// D5: dh bookkeeping under .harness/ (or, global mode, under <home>/projects/ and <home>/metrics/) is not code churn,
 // so it does not dirty the gate. `home` is resolvePath-normalized; '' skips the global check.
 export function isHarnessPath(p: unknown, home = ''): boolean {
   const n = String(p ?? '').replace(/\\/g, '/')
   const abs = /^(\/|[A-Za-z]:)/.test(n)
   const r = resolvePath('/', n) // `.harness/../src/a.go` is code, not bookkeeping
   if (r.includes('/.harness/')) return true
-  return !!home && abs && r.startsWith(`${home === '/' ? '' : home}/projects/`)
+  return !!home && abs && ['projects', 'metrics'].some(d => r.startsWith(`${home === '/' ? '' : home}/${d}/`)) // metrics: the coordinator's TRIAGE.md
 }
 
 const unquote = (s: string) => s.replace(/^(["'])(.*)\1$/, '$2')
@@ -104,13 +105,17 @@ export function harnessArgv(pluginRoot: string, dir: string): string[] | undefin
 export function parseHarness(stdout: string): Harness | undefined {
   try {
     const o = JSON.parse(stdout)
-    if (o?.mode === 'none') return { mode: 'none', dir: '' }
-    const d = o?.dir
-    if ((o?.mode === 'repo' || o?.mode === 'global') && typeof d === 'string' && d.length <= 4096
-      && /^(\/|[A-Za-z]:|\\\\)/.test(d) && !/[\u0000-\u001f\u007f\u2028\u2029]/.test(d)) return { mode: o.mode, dir: d }
+    const m = usableDir(o?.metrics)
+    const metrics = m ? { metrics: m } : {}
+    if (o?.mode === 'none') return { mode: 'none', dir: '', ...metrics }
+    const d = usableDir(o?.dir)
+    if ((o?.mode === 'repo' || o?.mode === 'global') && d) return { mode: o.mode, dir: d, ...metrics }
   } catch { /* fail open */ }
   return undefined
 }
+
+const usableDir = (d: unknown): string | undefined =>
+  typeof d === 'string' && d.length <= 4096 && /^(\/|[A-Za-z]:|\\\\)/.test(d) && !/[\u0000-\u001f\u007f\u2028\u2029]/.test(d) ? d : undefined
 
 export const HARNESS_SECTION = 'dh:harness'
 
