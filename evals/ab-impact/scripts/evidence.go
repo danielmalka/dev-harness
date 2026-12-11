@@ -71,7 +71,8 @@ func workspaceDiff(caseDir, workspace string) (string, error) {
 		return "(nenhum arquivo alterado)", nil
 	}
 	if out.Len() > maxDiffBytes {
-		return out.String()[:maxDiffBytes] + "\n(diff cortado por tamanho)", nil
+		// The byte cap can fall inside a rune; drop the broken tail.
+		return strings.ToValidUTF8(out.String()[:maxDiffBytes], "") + "\n(diff cortado por tamanho)", nil
 	}
 	return out.String(), nil
 }

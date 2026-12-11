@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 )
 
 // abScoredRuns writes the workspaces of two rounds of one case, as the scorer leaves them.
@@ -202,5 +203,38 @@ func TestAJudgeThatAlwaysPicksPositionAEndsInATie(t *testing.T) {
 	}
 	if report := judgeChecks(data); !strings.Contains(report, "venceu 4 de 4") {
 		t.Fatalf("%s", report)
+	}
+}
+
+func TestACapBelowTheJudgeReserveIsRefusedBeforeSpending(t *testing.T) {
+	o := abOptions{out: t.TempDir(), runs: 1, maxCostUSD: judgeReserveUSD}
+	err := runRounds(o, io.Discard, func(string, float64) error {
+		t.Fatal("a round ran")
+		return nil
+	})
+	if err == nil || !strings.Contains(err.Error(), "-max-cost-usd") {
+		t.Fatalf("err=%v", err)
+	}
+}
+
+func TestACutDiffStaysValidUTF8(t *testing.T) {
+	caseDir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(caseDir, "fixtures"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// Three paddings of a 3-byte rune: at least two put the byte cap inside a rune.
+	for pad := range 3 {
+		workspace := t.TempDir()
+		body := strings.Repeat("x", pad) + strings.Repeat("€", maxDiffBytes)
+		if err := os.WriteFile(filepath.Join(workspace, "big.txt"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		diff, err := workspaceDiff(caseDir, workspace)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !utf8.ValidString(diff) || !strings.HasSuffix(diff, "(diff cortado por tamanho)") {
+			t.Fatalf("pad %d: valid=%v", pad, utf8.ValidString(diff))
+		}
 	}
 }

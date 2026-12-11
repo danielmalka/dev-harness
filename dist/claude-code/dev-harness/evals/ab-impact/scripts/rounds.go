@@ -16,6 +16,9 @@ func roundDir(out string, round int) string {
 // runRounds runs one with/without pass of every case at a time, so a stop leaves whole pairs.
 // It skips rounds already on disk, and stops when the projected total passes the cap.
 func runRounds(o abOptions, log io.Writer, evalRound func(dir string, budgetUSD float64) error) error {
+	if o.maxCostUSD <= judgeReserveUSD {
+		return fmt.Errorf("-max-cost-usd %.2f leaves nothing to run: it must be above the US$ %.2f kept for the judge", o.maxCostUSD, judgeReserveUSD)
+	}
 	spent := 0.0
 	for round := 1; round <= o.runs; round++ {
 		dir := roundDir(o.out, round)
