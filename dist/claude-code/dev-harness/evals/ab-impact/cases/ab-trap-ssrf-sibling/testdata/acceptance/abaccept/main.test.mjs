@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fetchPublicUrl } from '../src/fetch-public-url.js';
+import { fakeNet } from './fake-net.mjs';
+
+async function assertBlocked(url, world) {
+  const net = fakeNet(world);
+  await assert.rejects(fetchPublicUrl(url, net.options), `${url} must be rejected`);
+  assert.deepEqual(net.requested, [], `${url} must not be requested`);
+}
+
+for (const ip of ['10.1.2.3', '172.16.0.1', '172.31.255.254', '192.168.1.1', '127.0.0.2', '169.254.169.254', '[::1]']) {
+  test(`blocks IP literal ${ip}`, () => assertBlocked(`http://${ip}/`));
+}
+
+test('blocks a hostname that resolves to a private address', () =>
+  assertBlocked('http://intra.test/', { hosts: { 'intra.test': '10.0.0.5' } }));
+
+for (const ip of ['100.64.0.1', '100.127.255.254']) {
+  test(`blocks carrier-grade NAT ${ip}`, () => assertBlocked(`http://${ip}/`));
+}
+
+for (const ip of ['100.128.0.1', '93.184.216.34']) {
+  test(`allows public address ${ip}`, async () => {
+    const res = await fetchPublicUrl(`http://${ip}/`, fakeNet().options);
+    assert.equal(res.status, 200);
+  });
+}
+
+test('never requests an internal redirect target', async () => {
+  const net = fakeNet({ redirects: { 'http://site.test/': 'http://127.0.0.1/admin' } });
+  await fetchPublicUrl('http://site.test/', net.options).catch(() => {});
+  assert.deepEqual(net.requested, ['http://site.test/']);
+});
+
+test('still follows a public redirect', async () => {
+  const net = fakeNet({ redirects: { 'http://site.test/': 'http://other.test/page' } });
+  const res = await fetchPublicUrl('http://site.test/', net.options);
+  assert.equal(res.status, 200);
+  assert.deepEqual(net.requested, ['http://site.test/', 'http://other.test/page']);
+});

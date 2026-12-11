@@ -1,0 +1,175 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+)
+
+const judgeGrader = "asked-before-changing"
+
+type evalResult struct {
+	ClaudeVersion string  `json:"claudeVersion"`
+	CostUSD       float64 `json:"costUsd"`
+	Partial       bool    `json:"partial"`
+	Cases         []struct {
+		Name string               `json:"name"`
+		Arms map[string][]evalRun `json:"arms"`
+	} `json:"cases"`
+}
+
+type evalRun struct {
+	Turns           int     `json:"turns"`
+	CostUSD         float64 `json:"costUsd"` // already includes judgeCostUsd
+	DurationSeconds float64 `json:"durationSeconds"`
+	Error           any     `json:"error"`
+	TracePath       string  `json:"tracePath"`
+	Graders         []struct {
+		Name   string `json:"name"`
+		Passed bool   `json:"passed"`
+	} `json:"graders"`
+}
+
+type runScore struct {
+	Case, Arm string
+	Index     int
+	Approved  bool
+	Regressed bool
+	Parts     map[string]bool
+	Changed   []string
+	Judge     *bool
+	Facts     traceFacts
+	CostUSD   float64
+	Seconds   float64
+	Turns     int
+	Error     string
+}
+
+func readResult(outDir string) (evalResult, error) {
+	var result evalResult
+	raw, err := os.ReadFile(filepath.Join(outDir, "result.json"))
+	if err != nil {
+		return result, err
+	}
+	err = json.Unmarshal(raw, &result)
+	if err == nil && len(result.Cases) == 0 {
+		err = fmt.Errorf("result.json in %s has no cases", outDir)
+	}
+	return result, err
+}
+
+// scoreResult grades every run of outDir/result.json and returns the report. It can be repeated.
+func scoreResult(casesDir, outDir string, run testRunner) (string, []runScore, error) {
+	result, err := readResult(outDir)
+	if err != nil {
+		return "", nil, err
+	}
+	scores := []runScore{}
+	for _, evalCase := range result.Cases {
+		caseDir := filepath.Join(casesDir, evalCase.Name)
+		if err := calibrateOracle(caseDir, run); err != nil {
+			return "", nil, err
+		}
+		for _, arm := range []string{"with", "without"} {
+			for i, one := range evalCase.Arms[arm] {
+				score := runScore{Case: evalCase.Name, Arm: arm, Index: i + 1, CostUSD: one.CostUSD, Seconds: one.DurationSeconds, Turns: one.Turns}
+				if one.Error != nil {
+					score.Error = fmt.Sprint(one.Error)
+				}
+				if err := scoreOne(caseDir, outDir, one, &score, run); err != nil {
+					return "", nil, fmt.Errorf("%s %s #%d: %w", evalCase.Name, arm, i+1, err)
+				}
+				scores = append(scores, score)
+			}
+		}
+	}
+	return renderReport(result, scores), scores, nil
+}
+
+// calibrateOracle proves the hidden tests can pass in this runner, so a broken sandbox is never read as a bad model.
+func calibrateOracle(caseDir string, run testRunner) error {
+	solution := filepath.Join(caseDir, "testdata", "solution")
+	if !exists(solution) {
+		return nil
+	}
+	scratch, err := os.MkdirTemp("", "ab-calibrate-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(scratch)
+	workspace := filepath.Join(scratch, "workspace")
+	for _, src := range []string{filepath.Join(caseDir, "fixtures"), solution} {
+		if err := copyFiles(src, workspace, nil); err != nil {
+			return err
+		}
+	}
+	grade, err := gradeWorkspace(caseDir, workspace, scratch, run)
+	if err != nil {
+		return err
+	}
+	if !grade.Accepted || grade.Regressed {
+		return fmt.Errorf("reference solution fails the oracle of %s:\n%s", caseDir, grade.Log)
+	}
+	return nil
+}
+
+func scoreOne(caseDir, outDir string, one evalRun, score *runScore, run testRunner) error {
+	id := fmt.Sprintf("%s-%s-%d", score.Case, score.Arm, score.Index)
+	workspace := filepath.Join(outDir, "workspaces", id)
+	trace := filepath.Join(outDir, "traces", id+".jsonl")
+	if err := collectRun(one.TracePath, workspace, trace); err != nil {
+		return err
+	}
+	file, err := os.Open(trace)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	if score.Facts, err = readTrace(file); err != nil {
+		return fmt.Errorf("trace %s: %w", trace, err)
+	}
+	scratch, err := os.MkdirTemp(outDir, "scratch-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(scratch)
+	grade, err := gradeWorkspace(caseDir, workspace, scratch, run)
+	if err != nil {
+		return err
+	}
+	if score.Facts.Turns > 0 {
+		score.Turns = score.Facts.Turns // result.json only counts the last segment
+	}
+	score.Approved, score.Regressed, score.Parts, score.Changed = grade.Accepted, grade.Regressed, grade.Parts, grade.Changed
+	if exists(filepath.Join(caseDir, "graders", judgeGrader+".md")) {
+		for _, grader := range one.Graders {
+			if grader.Name == judgeGrader {
+				score.Judge = &grader.Passed
+			}
+		}
+		score.Approved = score.Approved && score.Judge != nil && *score.Judge
+	}
+	return os.WriteFile(filepath.Join(outDir, "traces", id+".tests.log"), []byte(grade.Log), 0o644)
+}
+
+// collectRun copies the workspace and trace out of the directory kept by --keep-temp.
+// The workspace is only read: running git inside it could execute hooks written by the model.
+func collectRun(tracePath, workspace, trace string) error {
+	if exists(workspace) && exists(trace) {
+		return nil
+	}
+	runDir := filepath.Dir(filepath.Dir(tracePath))
+	kept := filepath.Join(runDir, "sealed", "home", "cwd")
+	for _, dir := range []string{runDir, filepath.Join(runDir, "sealed"), filepath.Join(runDir, "sealed", "home"), kept} {
+		if err := os.Chmod(dir, 0o700); err != nil {
+			return fmt.Errorf("kept run directory is not available: %w", err)
+		}
+	}
+	err := copyFiles(kept, workspace, func(rel string, entry fs.DirEntry) bool { return rel == ".git" || rel == ".claude" })
+	if err != nil {
+		return err
+	}
+	return copyOne(tracePath, trace)
+}
