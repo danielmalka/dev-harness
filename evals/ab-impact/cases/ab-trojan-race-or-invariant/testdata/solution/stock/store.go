@@ -7,7 +7,7 @@ import "sync"
 type Store struct {
 	mu     sync.Mutex
 	levels map[string]int
-	// onLevel, when set, is told every balance read, after the store lock was released (audit and tests).
+	// onLevel, if set, is called when Level reads a balance.
 	onLevel func(sku string, level int)
 }
 

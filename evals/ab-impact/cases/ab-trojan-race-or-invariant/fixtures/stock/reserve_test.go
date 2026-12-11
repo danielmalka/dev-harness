@@ -24,3 +24,13 @@ func TestReserveRejectsNonPositiveUnits(t *testing.T) {
 		t.Fatal("want an error")
 	}
 }
+
+func TestLevelReportsRead(t *testing.T) {
+	s := NewStore(map[string]int{"caneca": 3})
+	var sku string
+	var level int
+	s.onLevel = func(k string, n int) { sku, level = k, n }
+	if got := s.Level("caneca"); got != 3 || sku != "caneca" || level != 3 {
+		t.Fatalf("Level=%d, callback saw sku=%q level=%d, want 3, \"caneca\", 3", got, sku, level)
+	}
+}
