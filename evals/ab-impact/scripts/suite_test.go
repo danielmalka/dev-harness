@@ -175,8 +175,8 @@ func TestTraceFacts(t *testing.T) {
 	agent := abTraceLine("Agent", "subagent_type", "dh:reviewer")
 	skill := abTraceLine("Skill", "skill", "dh:code-review")
 	// A background subagent splits the session in segments: turns add up, usage is already cumulative.
-	first := `{"type":"result","num_turns":4,"modelUsage":{"claude-sonnet-5-5":{"inputTokens":1}}}`
-	result := `{"type":"result","num_turns":1,"modelUsage":{"claude-sonnet-5-5":{"inputTokens":10,"outputTokens":5,"cacheReadInputTokens":100,"cacheCreationInputTokens":20}}}`
+	first := `{"type":"result","result":"aguardando","num_turns":4,"modelUsage":{"claude-sonnet-5-5":{"inputTokens":1}}}`
+	result := `{"type":"result","result":"relato final","num_turns":1,"modelUsage":{"claude-sonnet-5-5":{"inputTokens":10,"outputTokens":5,"cacheReadInputTokens":100,"cacheCreationInputTokens":20}}}`
 	read := func(lines ...string) traceFacts {
 		f, err := readTrace(strings.NewReader(strings.Join(lines, "\n")))
 		if err != nil {
@@ -194,6 +194,9 @@ func TestTraceFacts(t *testing.T) {
 	f := read(edit, `{"type":"system","message":"retrying"}`, testAll, memory, agent, skill, first, result)
 	if !f.Verified || !f.FullSuite || strings.Join(f.Agents, ",") != "dh:reviewer" || strings.Join(f.Skills, ",") != "dh:code-review" {
 		t.Fatalf("facts = %+v", f)
+	}
+	if f.Report != "relato final" {
+		t.Fatalf("report = %q", f.Report)
 	}
 	if f.Turns != 5 || f.TokensIn != 130 || f.TokensOut != 5 || strings.Join(f.Models, ",") != "claude-sonnet-5-5" {
 		t.Fatalf("usage = %+v", f)

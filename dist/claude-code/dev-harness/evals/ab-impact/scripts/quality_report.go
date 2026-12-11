@@ -68,15 +68,22 @@ func worthIt(quality, cost, p float64) string {
 	}
 }
 
-func comparisonRow(label string, strata []stratum, with, without armNumbers, pairs []pairVerdict) string {
-	tally := map[string]int{}
+func tally(pairs []pairVerdict, verdict func(pairVerdict) string) (counts map[string]int) {
+	counts = map[string]int{}
 	for _, pair := range pairs {
-		tally[pair.Winner]++
+		counts[verdict(pair)]++
 	}
+	return counts
+}
+
+func comparisonRow(label string, strata []stratum, with, without armNumbers, pairs []pairVerdict) string {
+	drawn := tally(pairs, func(p pairVerdict) string { return p.Winner })
+	both := tally(pairs, pairVerdict.both)
 	p := permutationP(strata)
 	quality, cost := mean(with.quality)-mean(without.quality), mean(with.cost)-mean(without.cost)
-	return fmt.Sprintf("| %s | %d | %d | %d | %+.2f | %.2f | %.2f | %s |\n",
-		label, tally["with"], tally["without"], tally[tie], quality, p, signTestP(tally["with"], tally["without"]), worthIt(quality, cost, p))
+	return fmt.Sprintf("| %s | %d / %d / %d | %d / %d / %d | %.2f | %+.2f | %.2f | %s |\n",
+		label, drawn["with"], drawn["without"], drawn[tie], both["with"], both["without"], both[tie],
+		signTestP(both["with"], both["without"]), quality, p, worthIt(quality, cost, p))
 }
 
 func renderQuality(scores []runScore, data qualityData) string {
@@ -113,19 +120,26 @@ func renderQuality(scores []runScore, data qualityData) string {
 	}
 	add("Total", strata, func(string) bool { return true })
 	out := fmt.Sprintf("\n## Qualidade (juiz %s, nota de 1 a 5)\n\n| Tarefa | Braço | Aprovação | Nota média ± desvio (mín a máx) | Correção | Completude | Diff | Testes | Relato | US$ por execução | Tempo por execução |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n%s", data.Model, means.String())
-	out += "\n## Comparação cega aos pares\n\n| Tarefa | Com venceu | Sem venceu | Empate | Δ nota (com − sem) | p da nota | p dos pares | Vale o custo? |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n" + versus.String()
+	out += "\n## Comparação cega aos pares\n\n| Tarefa | Ordem sorteada: com / sem / empate | Nas duas ordens: com / sem / empate | p dos pares (duas ordens) | Δ nota (com − sem) | p da nota | Vale o custo? |\n| --- | --- | --- | --- | --- | --- | --- |\n" + versus.String()
 	return out + judgeChecks(data) + reasons(data)
 }
 
 func judgeChecks(data qualityData) string {
-	first, chosenA, chosenB, agreed, checked := map[bool]string{true: "with", false: "without"}, 0, 0, 0, []string{}
+	agreed, checked, positionA, decided := 0, []string{}, 0, 0
 	for _, pair := range data.Pairs {
-		switch pair.Winner {
-		case first[pair.WithIsA]:
-			chosenA++
-		case tie:
-		default:
-			chosenB++
+		firstArm, otherArm := "with", "without"
+		if !pair.WithIsA {
+			firstArm, otherArm = otherArm, firstArm
+		}
+		// In the swapped order position A holds the other arm.
+		for _, seen := range []struct{ winner, atA string }{{pair.Winner, firstArm}, {pair.Swapped, otherArm}} {
+			if seen.winner == tie {
+				continue
+			}
+			decided++
+			if seen.winner == seen.atA {
+				positionA++
+			}
 		}
 		if pair.CheckedWinner != "" {
 			if pair.CheckedWinner == pair.Winner {
@@ -135,9 +149,9 @@ func judgeChecks(data qualityData) string {
 				data.Model, armWord(pair.Winner), data.Check, armWord(pair.CheckedWinner)))
 		}
 	}
-	out := fmt.Sprintf("\nPosição (para ver se o juiz prefere um lado): venceu a entrega A em %d pares e a B em %d. Custo dos julgamentos: US$ %.2f.\n", chosenA, chosenB, data.CostUSD)
+	out := fmt.Sprintf("\nViés de posição: a entrega em A venceu %d de %d julgamentos decididos (o esperado sem viés é metade). Custo dos julgamentos: US$ %.2f.\n", positionA, decided, data.CostUSD)
 	if len(checked) > 0 {
-		out += fmt.Sprintf("\nConcordância entre juízes: %d de %d pares da amostra.\n\n%s\n", agreed, len(checked), strings.Join(checked, "\n"))
+		out += fmt.Sprintf("\nConcordância entre juízes (ordem sorteada): %d de %d pares da amostra.\n\n%s\n", agreed, len(checked), strings.Join(checked, "\n"))
 	}
 	return out
 }
@@ -150,7 +164,7 @@ func reasons(data qualityData) string {
 	var out strings.Builder
 	out.WriteString("\n## Motivos do juiz\n\n")
 	for _, pair := range data.Pairs {
-		fmt.Fprintf(&out, "- %s rodada %d, resultado %s (A = %s): %s\n", caseLabel(pair.Case), pair.Round, armWord(pair.Winner),
+		fmt.Fprintf(&out, "- %s rodada %d, duas ordens %s; na sorteada %s (A = %s): %s\n", caseLabel(pair.Case), pair.Round, armWord(pair.both()), armWord(pair.Winner),
 			armWord(map[bool]string{true: "with", false: "without"}[pair.WithIsA]), pair.Reason)
 	}
 	out.WriteString("\n| Tarefa | Braço | Rodada | Nota | Correção | Completude | Diff | Testes | Relato | Motivo |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n")

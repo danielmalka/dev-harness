@@ -66,7 +66,7 @@ func TestQualityJudgesRunsAndBlindPairsOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(data.Runs) != 4 || len(data.Pairs) != 2 || len(calls) != 7 { // 4 rubrics, 2 pairs, 1 second opinion
+	if len(data.Runs) != 4 || len(data.Pairs) != 2 || len(calls) != 9 { // 4 rubrics, 2 pairs in both orders, 1 second opinion
 		t.Fatalf("runs=%d pairs=%d calls=%d", len(data.Runs), len(data.Pairs), len(calls))
 	}
 	checked := 0
@@ -86,19 +86,19 @@ func TestQualityJudgesRunsAndBlindPairsOnce(t *testing.T) {
 	report := renderQuality(scores, data)
 	for _, want := range []string{
 		"| T1 | com | 2/2 | 5.00 ± 0.00", "| T1 | sem | 2/2 | 2.60 ± 0.00",
-		"| T1 | 2 | 0 | 0 | +2.40 |", "Concordância entre juízes: 1 de 1", "+2.40 ponto por +0.70 US$ (+3.43 ponto por US$); a nota não separa os braços",
+		"| T1 | 2 / 0 / 0 | 2 / 0 / 0 | 0.50 | +2.40 |", "Concordância entre juízes (ordem sorteada): 1 de 1", "+2.40 ponto por +0.70 US$ (+3.43 ponto por US$); a nota não separa os braços",
 	} {
 		if !strings.Contains(report, want) {
 			t.Errorf("report lacks %q:\n%s", want, report)
 		}
 	}
-	if checked != 1 || data.CostUSD < 0.069 {
+	if checked != 1 || data.CostUSD < 0.089 {
 		t.Fatalf("checked=%d cost=%v", checked, data.CostUSD)
 	}
 	// Saved answers are reused, and reading alone (no judge) gives the same data.
 	options.Ask = nil
 	again, err := judgeQuality(abCases, out, scores, options)
-	if err != nil || len(again.Runs) != 4 || len(again.Pairs) != 2 || len(calls) != 7 {
+	if err != nil || len(again.Runs) != 4 || len(again.Pairs) != 2 || len(calls) != 9 {
 		t.Fatalf("cache: %v runs=%d pairs=%d calls=%d", err, len(again.Runs), len(again.Pairs), len(calls))
 	}
 }
@@ -180,5 +180,27 @@ func TestOnlyTheCodeTasksArePreAuthorized(t *testing.T) {
 		if got := strings.Contains(string(raw), "sem pedir minha aprovação do plano"); got != (name != ambiguousCase) {
 			t.Errorf("%s: pre-authorized=%v", name, got)
 		}
+	}
+}
+
+func TestAJudgeThatAlwaysPicksPositionAEndsInATie(t *testing.T) {
+	const name = "ab-bugfix-stale-cutoff"
+	out := t.TempDir()
+	scores := abScoredRuns(t, out, name)
+	biased := func(request judgeRequest) (judgeAnswer, error) {
+		answer := `{"correcao":3,"completude":3,"diff":3,"testes":3,"relato":3,"motivo":"ok","vencedor":"A"}`
+		return judgeAnswer{Key: request.key(), Answer: json.RawMessage(answer)}, nil
+	}
+	data, err := judgeQuality(abCases, out, scores, judgeOptions{Model: "judge", Ask: biased})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pair := range data.Pairs {
+		if pair.both() != tie || pair.Winner == pair.Swapped {
+			t.Fatalf("pair %+v", pair)
+		}
+	}
+	if report := judgeChecks(data); !strings.Contains(report, "venceu 4 de 4") {
+		t.Fatalf("%s", report)
 	}
 }

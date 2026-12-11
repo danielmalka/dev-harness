@@ -54,14 +54,14 @@ Fixtures sintéticas. Os testes escondidos e a solução de referência ficam em
 Aprovar ou reprovar não diz quanto o resultado é bom, então o juiz (`judge/*.md`) faz duas coisas:
 
 - **Rubrica por execução, de 1 a 5:** correção, completude, qualidade e escopo do diff, testes e clareza do relato (com avisos úteis). A nota é a média dos critérios; a T4 não pontua testes.
-- **Par cego por rodada:** as entregas dos dois braços aparecem como A e B, em ordem sorteada (fixa por par), e o juiz diz qual ficou melhor ou se empataram. Uma amostra de 5 pares, um por tarefa, é julgada de novo por `claude-sonnet-5-5` para medir a concordância.
+- **Par cego por rodada:** as entregas dos dois braços aparecem como A e B, em ordem sorteada (fixa por par), e o juiz diz qual ficou melhor ou se empataram. Cada par é julgado de novo com A e B trocados, e só conta vitória o que se repete nas duas ordens: na primeira rodada completa o Haiku escolheu a posição A em 18 de 24 pares. Uma amostra de 5 pares, um por tarefa, é julgada de novo por `claude-sonnet-5-5` para medir a concordância.
 
-O juiz vê o pedido, os arquivos originais, o diff, o relato final e o resultado dos testes escondidos. Nomes do plugin, dos agentes e dos modelos são trocados no relato; o estilo do texto ainda pode denunciar o braço. Ele roda sem plugins, ferramentas, memória ou instruções do usuário (`claude -p --safe-mode`, numa pasta vazia).
+O juiz vê o pedido, os arquivos originais, o diff, o relato final (a última mensagem; as anteriores são avisos de andamento enquanto subagentes rodam) e o resultado dos testes escondidos. Nomes do plugin, dos agentes e dos modelos são trocados no relato; o estilo do texto ainda pode denunciar o braço. Ele roda sem plugins, ferramentas, memória ou instruções do usuário (`claude -p --safe-mode`, numa pasta vazia).
 
 ### Quando a diferença conta
 
 - **Nota:** `p da nota` é um teste de permutação (quantas vezes sortear os rótulos daria uma diferença desse tamanho). Acima de 0,05, o relatório diz que a nota não separa os braços.
-- **Pares:** `p dos pares` é o teste do sinal. Com 5 rodadas, até 5 a 0 numa tarefa dá 0,06: um placar de tarefa sozinho nunca basta.
+- **Pares:** `p dos pares` é o teste do sinal sobre o resultado nas duas ordens. Com 5 rodadas, até 5 a 0 numa tarefa dá 0,06: um placar de tarefa sozinho nunca basta.
 - **Aprovação:** numa tarefa, 1 aprovação de diferença em 5 é empate.
 - O piloto (2 rodadas) só valida o aparelho de medição, não compara os braços.
 
@@ -79,3 +79,9 @@ O juiz vê o pedido, os arquivos originais, o diff, o relato final e o resultado
 - Ninguém aprovava a T3: as 4 execuções avisaram sobre `follow-redirect.js` sem mexer nele. A aprovação passou a contar só a correção pedida.
 - O coordenador parou para pedir aprovação do plano numa execução sem ninguém para responder. Os pedidos de código passaram a autorizar a implementação.
 - Só aprovar ou reprovar e custo não bastavam ("às vezes o custo é maior, mas a qualidade também"). Entraram a rubrica e o par cego.
+
+## O que a rodada completa mostrou (2026-12-11, 50 execuções)
+
+- Aprovação 25 de 25 nos dois braços: estas tarefas são fáceis demais para a aprovação separar. Com `dh`, cada execução custou 5,5 vezes mais e levou 4 vezes mais tempo.
+- Par cego nas duas ordens: 22 vitórias com `dh`, nenhuma sem, 3 empates. A nota da rubrica não separa os braços (4,34 e 4,24, p = 0,13).
+- Entradas que os testes escondidos não cobrem, rodadas depois sobre as soluções (escolhidas a partir dos motivos do juiz, então confirmam o juiz e não são amostra independente): na T5, 5/5 com `dh` recusam preços malformados e 0/5 sem; na T2, o caminho sem cabeçalho fica igual em 5/5 com e 2/5 sem; na T3, vazam 3 de 25 endereços internos com e 7 de 25 sem. Levar esses casos para os testes escondidos antes de medir de novo.

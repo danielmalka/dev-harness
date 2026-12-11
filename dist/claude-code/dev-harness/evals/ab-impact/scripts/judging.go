@@ -94,11 +94,11 @@ func (j *judging) rubric(score runScore) error {
 }
 
 // compare returns the winning arm according to model; found is false when it was never judged.
-func (j *judging) compare(with, without runScore, model string) (verdict pairVerdict, found bool, err error) {
+func (j *judging) compare(with, without runScore, model string, swapped bool) (verdict pairVerdict, found bool, err error) {
 	verdict = pairVerdict{Case: with.Case, Round: with.Index, WithIsA: withIsFirst(with.Case, with.Index)}
 	first, second := j.texts[with.id()], j.texts[without.id()]
 	arms := map[string]string{"A": "with", "B": "without", tie: tie}
-	if !verdict.WithIsA {
+	if verdict.WithIsA == swapped {
 		first, second = second, first
 		arms["A"], arms["B"] = "without", "with"
 	}
@@ -106,7 +106,7 @@ func (j *judging) compare(with, without runScore, model string) (verdict pairVer
 	if err != nil {
 		return verdict, false, err
 	}
-	file := fmt.Sprintf("pair-%s-%d.json", with.Case, with.Index)
+	file := fmt.Sprintf("pair-%s-%d%s.json", with.Case, with.Index, map[bool]string{true: "-swapped"}[swapped])
 	answer, found, err := j.ask(file, model, j.request(with.Case, model, j.prompts.pairwise, pairSchema, pairText(text, first, second)))
 	if err != nil || !found {
 		return verdict, found, err
@@ -123,10 +123,15 @@ func (j *judging) compare(with, without runScore, model string) (verdict pairVer
 }
 
 func (j *judging) pair(with, without runScore, model string) error {
-	verdict, found, err := j.compare(with, without, model)
+	verdict, found, err := j.compare(with, without, model, false)
 	if err != nil || !found {
 		return err
 	}
+	other, found, err := j.compare(with, without, model, true)
+	if err != nil || !found {
+		return err
+	}
+	verdict.Swapped = other.Winner
 	j.lock.Lock()
 	defer j.lock.Unlock()
 	j.data.Pairs = append(j.data.Pairs, verdict)
@@ -162,7 +167,7 @@ func (j *judging) check(byID map[string]runScore) error {
 	for _, i := range samplePairs(j.data.Pairs, j.options.Sample) {
 		pair := j.data.Pairs[i]
 		jobs = append(jobs, func() error {
-			verdict, found, err := j.compare(byID[runID(pair.Case, "with", pair.Round)], byID[runID(pair.Case, "without", pair.Round)], j.options.CheckModel)
+			verdict, found, err := j.compare(byID[runID(pair.Case, "with", pair.Round)], byID[runID(pair.Case, "without", pair.Round)], j.options.CheckModel, false)
 			if found {
 				j.data.Pairs[i].CheckedWinner = verdict.Winner // each job owns one index
 			}

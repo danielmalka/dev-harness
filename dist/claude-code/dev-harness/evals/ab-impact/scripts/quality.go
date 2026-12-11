@@ -36,7 +36,8 @@ type pairVerdict struct {
 	Case          string
 	Round         int
 	WithIsA       bool
-	Winner        string // "with", "without" or "empate"
+	Winner        string // "with", "without" or "empate", in the drawn order
+	Swapped       string // the same judge with A and B exchanged
 	CheckedWinner string // second judge, only on the sample
 	Reason        string
 }
@@ -89,6 +90,14 @@ func withIsFirst(name string, round int) bool {
 
 func pairText(request string, a, b string) string {
 	return fmt.Sprintf("## Pedido do usuário\n%s\n\n## Entrega A\n%s\n## Entrega B\n%s", request, a, b)
+}
+
+// both is the verdict that survives exchanging A and B: the judge favours position A (README).
+func (p pairVerdict) both() string {
+	if p.Winner == p.Swapped {
+		return p.Winner
+	}
+	return tie
 }
 
 // parallel runs every job, at most judgeParallel at a time, and returns the first error.
