@@ -130,7 +130,7 @@ async function triageIo($: EngineInterface, cwd?: string): Promise<TriageIo> {
       try { return lastTriageRow(await $.fs.read(`${h.metrics}/TRIAGE.md`) as string) } catch { return undefined } // no file yet = undecidable
     },
     run: async argv => { const r = await $.process.run(argv, { timeoutMs: 5_000 }); return r.exitCode === 0 ? r.stdout : undefined },
-    read: async p => await $.fs.read(p) as string,
+    read: async p => { try { return await $.fs.read(p) as string } catch { return undefined } }, // unreadable (binary, directory, gone) = counted as a big file, never fail-open
   }
 }
 

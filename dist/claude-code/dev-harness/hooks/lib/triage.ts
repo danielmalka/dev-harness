@@ -11,7 +11,7 @@ const fold = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').t
 const VETO_WORDS: [Veto, RegExp][] = [
   ['V1', /\b(seguranca|security|autentica\w*|auth|credencia\w*|credentials?|segredos?|secrets?|tokens?|senhas?|passwords?|ssrf|upload|xss|csrf|injecao|injection)\b/],
   ['V2', /\b(migra\w*|esquemas?|schemas?|banco de dados|database|persist\w*|retencao|retention)\b/],
-  ['V3', /\b(concorren\w*|concurren\w*|race condition|mutex|goroutines?|threads?|processos?|tmux|filas?|queues?|deadlock|ao mesmo tempo|paralel\w*|parallel)\b/],
+  ['V3', /\b(concorren\w*|concurren\w*|race condition|mutex(?:es)?|goroutines?|threads?|processos?|tmux|filas?|queues?|deadlock|ao mesmo tempo|paralel\w*|parallel)\b/],
   ['V4', /(?:\b(api|mcp|flags?|contrato|contract|hooks?|adr|prd|plan\.md|task\.md|skills?|formato de arquivo)\b|\.(?:agents|skills|commands)\/)/],
   ['V8', /\b(deploy\w*|dns|producao|production|infra\w*|dockerfile|docker|kubernetes|k8s|terraform|ci\/cd|publicar|release)\b/],
 ]
@@ -133,6 +133,7 @@ export function validateBlindBrief(prompt: unknown): string | undefined {
     if (!body) return `a seção "${h}" está vazia`
     bodies.push(body)
   }
+  if (briefBase(prompt) === undefined) return `a seção "## Base" precisa de uma referência simples do git (ex.: abc1234, main, HEAD~1), recebi "${(bodies[2] ?? '').split('\n')[0]}"`
   return LEAK.test(fold(lines.join('\n'))) ? 'o brief traz relato do builder, plano ou raciocínio do coordenador' : undefined
 }
 
@@ -162,8 +163,8 @@ const PATH_VETOES: [Veto, RegExp][] = [
 ]
 // Words in ADDED lines (credencial, token, exec, sql, spawn, mutex, goroutine).
 const WORD_VETOES: [Veto, RegExp][] = [
-  ['V1', /\b(credenciais?|credentials?|tokens?|sql)\b/i],
-  ['V3', /\b(exec(?:ve|file|sync)?|spawn\w*|mutex|goroutines?)\b/i],
+  ['V1', /\b(credencia(?:l|is)|credentials?|tokens?|sql)\b/i],
+  ['V3', /\b(exec(?:ve|file|sync)?|spawn\w*|mutex(?:es)?|goroutines?)\b/i],
 ]
 export const PROD_FILES = 3, TEXT_FILES = 2, MAX_LINES = 40
 

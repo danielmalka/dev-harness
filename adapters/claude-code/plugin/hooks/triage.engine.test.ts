@@ -1,4 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
+import { warnWrite } from './lib/warn'
+import { isHarnessPath } from './lib/gate'
 import { composeTriageSection, detectVetoes, lastTriageRow, levelInForce, freshTriage, lockFromDiff, parseForce, readTriageSetting, validateBlindBrief, briefBase, kindOf } from './lib/triage'
 import { parseHarness } from './lib/gate'
 
@@ -104,6 +106,15 @@ test('T10 the blind brief: four headings in order, each with a body, no builder 
   expect(briefBase(BRIEF.replace('abc1234', '--output=/x'))).toBe(undefined)
 })
 
+test('T10b a Base that is not a plain ref is an invalid brief, and the reason states the expected format', () => {
+  for (const bad of ['commit abc1234', '--output=/x', 'a b']) {
+    const why = validateBlindBrief(BRIEF.replace('abc1234\n\n## Diff', `${bad}\n\n## Diff`).replace('git diff abc1234', 'git diff x'))
+    expect(why).toContain('referência simples do git')
+    expect(why).toContain(bad)
+  }
+  for (const good of ['main', 'HEAD~1', 'origin/main', 'v1.2.0']) expect(validateBlindBrief(BRIEF.replace('abc1234\n\n## Diff', `${good}\n\n## Diff`))).toBe(undefined)
+})
+
 const sig = (files: [string, number][], added: [string, string][] = []) => ({ files: files.map(([path, lines]) => ({ path, lines, kind: kindOf(path) })), added: added.map(([path, line]) => ({ path, line })) })
 
 test('T11 post-diff lock: one entry per row of the size table', () => {
@@ -127,6 +138,13 @@ test('T13 path vetoes V2, V4, V8: inside the glob rises, outside does not', () =
     expect(lockFromDiff(sig([[p, 1]])).rises).toBe(true)
   }
   for (const p of ['src/main.go', 'docs/guia.md', 'README.md', 'internal/migrator.go']) expect(lockFromDiff(sig([[p, 1]])).rises).toBe(false)
+})
+
+test('T13b V1 reads the singular and the plural of credencial, credential, token; V3 reads mutex and mutexes', () => {
+  for (const w of ['credencial', 'credenciais', 'credential', 'credentials', 'token', 'tokens']) expect(lockFromDiff(sig([['a.go', 1]], [['a.go', `x := ${w}`]])).reasons.join()).toContain('V1')
+  for (const w of ['mutex', 'mutexes', 'goroutine', 'goroutines']) expect(lockFromDiff(sig([['a.go', 1]], [['a.go', `var ${w}`]])).reasons.join()).toContain('V3')
+  expect(detectVetoes('guarde a credencial')).toContain('V1')
+  expect(detectVetoes('dois mutexes')).toContain('V3')
 })
 
 test('T14 word vetoes read ADDED lines only, in new files too; V5, V6, V7 and V9 never rise', () => {
@@ -300,6 +318,12 @@ test('E13 untracked files are read as added lines and counted', async ($, on) =>
   expect(denied(await spawn($, 'dh:qa-verifier'))).toContain('V1')
 })
 
+test('E13b an untracked file that cannot be read still counts as a file and rises: the lock is not zeroed', async ($, on) => {
+  world(on, { triage: fresh, others: 'bin.dat\n' }) // no `files` entry: fs.read throws for it
+  await submit($, 'renomeie foo')
+  expect(denied(await spawn($, 'dh:qa-verifier'))).toContain('Subi de SIMPLES')
+})
+
 test('E14 git failing is fail open: the spawn passes', async ($, on) => {
   world(on, { triage: fresh, gitFails: true })
   await submit($, 'renomeie foo')
@@ -341,4 +365,14 @@ test('E18 a new owner prompt resets the cycle flags; a task notification does no
   expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toBe('') // still completo
   await submit($, 'renomeie bar')
   expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toContain('verificador cego') // a new cycle: simples again
+})
+
+test('M1 the coordinator TRIAGE.md under <home>/metrics/ is bookkeeping: no gate dirt, no write warning', async () => {
+  expect(isHarnessPath('/h/metrics/tp/TRIAGE.md', '/h')).toBe(true)
+  expect(isHarnessPath('/h/metrics/tp/TRIAGE.md', '')).toBe(false)
+  expect(isHarnessPath('/hx/metrics/tp/TRIAGE.md', '/h')).toBe(false)
+  const big = Array.from({ length: 12 }, (_, i) => `| ${i} |`).join('\n')
+  const w = (file_path: string) => warnWrite({ tool: 'Write', file_path, content: big }, '/h', CWD, () => true)
+  expect(await w('/h/metrics/tp/TRIAGE.md')).toBe(undefined)
+  expect(await w(`${CWD}/src/a.go`)).toBeTruthy()
 })

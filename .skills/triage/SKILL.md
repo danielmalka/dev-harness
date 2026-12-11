@@ -105,7 +105,7 @@ O `qa-verifier` do nível simples recebe só estas quatro seções, nesta ordem 
 ## Critério de aceite
 <o critério que você escreveu na triagem>
 ## Base
-<commit base>
+<commit base: só uma referência simples do git, como `abc1234`, `main` ou `HEAD~1`; o mod nega o brief com texto ou opção aqui>
 ## Diff
 <o diff, com o hash do resultado>
 ```
