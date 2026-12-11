@@ -10,10 +10,10 @@ import (
 )
 
 type hpOut struct {
-	Mode, Dir, Pdocs string
-	Defaults         map[string]string
-	LinkedWorktree   *struct{ Main, Gitdir, Commondir string } `json:"linked_worktree"`
-	raw              map[string]json.RawMessage
+	Mode, Dir, Pdocs, Metrics string
+	Defaults                  map[string]string
+	LinkedWorktree            *struct{ Main, Gitdir, Commondir string } `json:"linked_worktree"`
+	raw                       map[string]json.RawMessage
 }
 
 func hp(t *testing.T, dir string) hpOut {
