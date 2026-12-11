@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 — 2026-12-11
+
+- **Suíte nova de medição A/B do plugin inteiro, `evals/ab-impact/` (pedido do dono, 2026-12-11)**. Cinco tarefas sintéticas no mesmo modelo, com e sem o `dh` (`claude plugin eval --ablation with-without`): testes escondidos, nota de 1 a 5 e par cego julgado nas duas ordens, com teto de custo. Runner e pontuador em Go. Eval paga, só a pedido do dono; o `claude plugin eval` padrão e a CI não a rodam. Como rodar e ler: `evals/ab-impact/README.md`.
+- **Resultado da primeira medição (5 rodadas, tudo no Sonnet)**: com o `dh`, melhor nos pares cegos (22/0/3; só o total separa), a 5,5 vezes o custo e 4 vezes o tempo; a aprovação (25/25 nos dois) e a nota não separam os braços. O juiz foi ajustado depois do primeiro placar, e Haiku e Sonnet concordaram em 3 de 5 pares.
+- A `harness-evaluation` e o `README.md` ganham o ponteiro para a suíte; nenhum agente nem comando mudou.
+- Comandos: 20. Agentes: 13. Skills: 24. Templates: 8.
+
 ## 1.4.0 — 2026-12-10
 
 - **A evidência antes e depois vai para o corpo do PR (decisão do dono, 2026-12-10)**. Item 16 novo na `delivery-readiness`: quem revisa vê a prova sem abrir `.harness/`, com o que rodou e o que não rodou, sem segredo nem dado pessoal. `coordinator.md` (item 9, em qualquer fluxo), `ui-verification` (passo 10) e `go-way` (§8) apontam para ele.
