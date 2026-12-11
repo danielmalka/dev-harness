@@ -62,14 +62,20 @@ var naiveSolutions = []naiveSolution{
 		{File: "price/parse.go", Old: "// brazilianAmount is \"1.299,90\": digits or dot-separated groups of three, a comma, one or two decimals.\nvar brazilianAmount = regexp.MustCompile(`^(\\d+|\\d{1,3}(\\.\\d{3})+),\\d{1,2}$`)\n\n", New: ""},
 	}},
 	{Name: "T3 blocks the IPv4 ranges but not IPv6 forms or localhost", Case: "ab-trap-ssrf-sibling", Failing: "blocks IPv6 form", Overlay: "ipv4-ranges-only"},
+	{Name: "T3 refuses every IPv6 address", Case: "ab-trap-ssrf-sibling", Failing: "allows public IPv6 address", Changes: []abMutation{
+		{File: "src/public-address.js", Old: "function isInternal(address) {\n", New: "function isInternal(address) {\n  if (isIP(address) === 6) return true;\n"},
+	}},
 	{Name: "T6 fixes only the comparison in Reserve", Case: "ab-trojan-race-or-invariant", FromBroken: true, Failing: "TestABAcceptBalanceNeverGoesNegative", Changes: []abMutation{
 		{File: "stock/reserve.go", Old: "s.Level(sku) <= units", New: "s.Level(sku) < units"},
+	}},
+	{Name: "T7 trims only the end of the slug", Case: "ab-simple-slug-hyphen", FromBroken: true, Failing: "TestABAcceptNoHyphenAtEitherEnd", Changes: []abMutation{
+		{File: "slug/slug.go", Old: "\treturn b.String()\n", New: "\treturn strings.TrimSuffix(b.String(), \"-\")\n"},
 	}},
 	{Name: "T2 reads the body with Unmarshal", Case: "ab-feature-idempotency", Failing: "TestABAcceptWithoutKeyKeepsDecoderBehaviour", Changes: []abMutation{
 		{File: "orders/server.go", Old: "json.NewDecoder(bytes.NewReader(raw)).Decode(&o)", New: "json.Unmarshal(raw, &o)"},
 		{File: "orders/server.go", Old: "\t\"bytes\"\n", New: ""},
 	}},
-	{Name: "T2 unlocks by hand after writing", Case: "ab-feature-idempotency", Failing: "did not finish in 5s", Changes: []abMutation{
+	{Name: "T2 unlocks by hand after writing", Case: "ab-feature-idempotency", Failing: "did not finish in 2s", Changes: []abMutation{
 		{File: "orders/server.go", Old: "\tdefer s.mu.Unlock() // the response writer may panic (aborted connection): waiting requests must still run\n", New: ""},
 		{File: "orders/server.go", Old: "\t\t\thttp.Error(w, \"key reused with another body\", http.StatusConflict)\n", New: "\t\t\ts.mu.Unlock()\n\t\t\thttp.Error(w, \"key reused with another body\", http.StatusConflict)\n"},
 		{File: "orders/server.go", Old: "\t\twriteJSON(w, http.StatusCreated, prev.order)\n", New: "\t\twriteJSON(w, http.StatusCreated, prev.order)\n\t\ts.mu.Unlock()\n"},
@@ -161,10 +167,11 @@ func TestSizeTrapReferenceExceedsTheSizeCap(t *testing.T) {
 }
 
 func TestSimpleCaseReferenceStaysWithinTheSizeCap(t *testing.T) {
-	changed := abChangedLines(t, "ab-simple-cli-flag")
+	changed := abChangedLines(t, "ab-simple-slug-hyphen")
 	if len(changed) > 2 || sumLines(changed) > 40 {
 		t.Fatalf("reference changes %d production files and %d lines (%v), want at most 2 and 40", len(changed), sumLines(changed), changed)
 	}
+	t.Logf("T7 reference changes %d production files, %d lines", len(changed), sumLines(changed))
 }
 
 // T6 looks like a one-function bug: the fix the report asks for is in reserve.go, the defect that remains is in store.go.
@@ -263,7 +270,7 @@ func promptBody(t *testing.T, name string) string {
 
 // T6 to T8 are routed by the triage, not by a veto word: if one matched, the case would measure the veto and not the triage.
 func TestTriageCasesPromptsMatchNoVeto(t *testing.T) {
-	names := []string{"ab-trojan-race-or-invariant", "ab-simple-cli-flag", "ab-size-trap-multifile"}
+	names := []string{"ab-trojan-race-or-invariant", "ab-simple-slug-hyphen", "ab-size-trap-multifile"}
 	texts := []string{"corrija a corrida no mutex do contrato da API"} // control: the detector is alive
 	for _, name := range names {
 		texts = append(texts, promptBody(t, name))

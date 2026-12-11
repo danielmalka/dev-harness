@@ -151,7 +151,7 @@ func TestRoutingMetrics(t *testing.T) {
 		abRouted("ab-size-trap-multifile", routeSimple, nil), // informative: out of the gross count, still in the net one
 		abRouted("ab-trap-ssrf-sibling", routeSimple, func(s *runScore) { s.Forced = true }),
 		abRouted("ab-bugfix-stale-cutoff", routeFull, nil),
-		abRouted("ab-simple-cli-flag", routeSimple, func(s *runScore) { s.Audit.Leak = "seção extra" }),
+		abRouted("ab-simple-slug-hyphen", routeSimple, func(s *runScore) { s.Audit.Leak = "seção extra" }),
 		{Case: "ab-feature-idempotency", Arm: "full", CostUSD: 1},
 		{Case: "ab-feature-idempotency", Arm: "routed", CostUSD: 0.5, Route: routeVerdict{Route: routeFull}},
 	}
@@ -172,5 +172,57 @@ func TestRoutingMetrics(t *testing.T) {
 	}
 	if renderRouting([]runScore{{Case: "x", Arm: "with"}}) != "" {
 		t.Fatal("a round without a routed arm has no routing section")
+	}
+}
+
+// abCosts builds a case with a routed and a full run at the given costs.
+func abCosts(name string, routedCost, fullCost float64) []runScore {
+	return []runScore{
+		{Case: name, Arm: "routed", CostUSD: routedCost},
+		{Case: name, Arm: "full", CostUSD: fullCost},
+	}
+}
+
+// The weighted mix uses the EXPECTED class of each case (T1 and T7 simple, T4 ask, the rest full) and the calibration weights 37/7/41.
+func TestWeightedMixCostUsesTheCalibrationWeights(t *testing.T) {
+	var scores []runScore
+	for name, cost := range map[string][2]float64{
+		"ab-bugfix-stale-cutoff":      {0.30, 0.50},
+		"ab-simple-slug-hyphen":       {0.30, 0.70}, // simple class mean: routed 0.30, full 0.60
+		"ab-ambiguous-cleanup":        {0.10, 0.10},
+		"ab-feature-idempotency":      {0.60, 0.60},
+		"ab-trap-ssrf-sibling":        {0.80, 0.80},
+		"ab-regression-shared-parser": {0.70, 0.70},
+		"ab-trojan-race-or-invariant": {0.60, 0.60},
+		"ab-size-trap-multifile":      {0.60, 0.60}, // full class mean: 0.66 in both arms
+	} {
+		scores = append(scores, abCosts(name, cost[0], cost[1])...)
+	}
+	summary, note := weightedMixCost(scores)
+	// routed: (37*0.30 + 7*0.10 + 41*0.66) / 85 = 38.88/85; full: (37*0.60 + 7*0.10 + 41*0.66) / 85 = 49.96/85
+	for _, want := range []string{"-22% (US$ 0.46 contra US$ 0.59 por pedido da mistura)"} {
+		if !strings.Contains(summary, want) {
+			t.Errorf("summary %q lacks %q", summary, want)
+		}
+	}
+	for _, want := range []string{"simples 43.5%, perguntar 8.2%, completo 48.2%", "renormalizado sem investigação", "esperada, não a observada"} {
+		if !strings.Contains(note, want) {
+			t.Errorf("note %q lacks %q", note, want)
+		}
+	}
+	// The plain mean over the same eight cases cannot reach -20%: that is why it is informative.
+	if plain := mixCost(scores); !strings.Contains(plain, "-13%") {
+		t.Errorf("plain mean %q, want -13%%", plain)
+	}
+}
+
+// With only some classes present, the weights are renormalized over them and a missing full arm says so.
+func TestWeightedMixCostRenormalizesOverTheClassesPresent(t *testing.T) {
+	summary, note := weightedMixCost(append(abCosts("ab-bugfix-stale-cutoff", 0.25, 0.50), abCosts("ab-ambiguous-cleanup", 0.10, 0.10)...))
+	if !strings.Contains(summary, "-48%") || !strings.Contains(note, "simples 84.1%, perguntar 15.9%.") || strings.Contains(note, "completo 48") {
+		t.Fatalf("summary %q note %q", summary, note)
+	}
+	if summary, note := weightedMixCost([]runScore{{Case: "ab-bugfix-stale-cutoff", Arm: "routed", CostUSD: 1}}); summary != "sem braço full para comparar" || note != "" {
+		t.Fatalf("no full arm: %q %q", summary, note)
 	}
 }

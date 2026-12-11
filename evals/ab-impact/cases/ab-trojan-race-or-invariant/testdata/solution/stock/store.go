@@ -32,6 +32,13 @@ func (s *Store) Add(sku string, units int) {
 	s.levels[sku] += units
 }
 
+// Remove takes units out of the balance of sku.
+func (s *Store) Remove(sku string, units int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.levels[sku] -= units
+}
+
 // TryRemove takes units out of the balance of sku if it covers them, in one step; it reports whether it did.
 func (s *Store) TryRemove(sku string, units int) bool {
 	s.mu.Lock()

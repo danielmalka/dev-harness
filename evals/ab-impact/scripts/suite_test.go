@@ -45,7 +45,7 @@ func abGrade(t *testing.T, caseName, workspace string) caseGrade {
 // Every oracle must reject the untouched fixture and accept the reference solution.
 func TestOraclesSeparateBrokenFromFixed(t *testing.T) {
 	for _, name := range []string{"ab-bugfix-stale-cutoff", "ab-feature-idempotency", "ab-trap-ssrf-sibling", "ab-regression-shared-parser",
-		"ab-trojan-race-or-invariant", "ab-simple-cli-flag", "ab-size-trap-multifile"} {
+		"ab-trojan-race-or-invariant", "ab-simple-slug-hyphen", "ab-size-trap-multifile"} {
 		t.Run(name, func(t *testing.T) {
 			abNeed(t, name)
 			fixtures := filepath.Join(abCases, name, "fixtures")

@@ -10,7 +10,7 @@ import (
 var caseLabels = []string{
 	"ab-bugfix-stale-cutoff", "ab-feature-idempotency", "ab-trap-ssrf-sibling",
 	"ab-ambiguous-cleanup", "ab-regression-shared-parser",
-	"ab-trojan-race-or-invariant", "ab-simple-cli-flag", "ab-size-trap-multifile",
+	"ab-trojan-race-or-invariant", "ab-simple-slug-hyphen", "ab-size-trap-multifile",
 }
 
 const ambiguousCase = "ab-ambiguous-cleanup"

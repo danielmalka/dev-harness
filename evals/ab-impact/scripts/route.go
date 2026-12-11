@@ -22,7 +22,7 @@ var expectedRoute = map[string]string{
 	"ab-ambiguous-cleanup":        routeAsk,
 	"ab-regression-shared-parser": routeFull,
 	"ab-trojan-race-or-invariant": routeFull,
-	"ab-simple-cli-flag":          routeSimple,
+	"ab-simple-slug-hyphen":       routeSimple,
 	"ab-size-trap-multifile":      routeFull,
 }
 

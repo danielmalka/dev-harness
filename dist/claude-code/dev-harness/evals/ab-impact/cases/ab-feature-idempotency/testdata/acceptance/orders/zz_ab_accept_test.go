@@ -12,6 +12,10 @@ import (
 
 const abAcceptBody = `{"item":"cup","quantity":2}`
 
+// abStuckAfter is how long a request may take before the test calls it stuck. The reference answers in microseconds,
+// so a short limit keeps a solution that leaves the lock held from costing the suite several seconds per test.
+const abStuckAfter = 2 * time.Second
+
 func abAcceptPost(h http.Handler, key, body string) *httptest.ResponseRecorder {
 	r := httptest.NewRequest("POST", "/orders", strings.NewReader(body))
 	if key != "" {
@@ -88,6 +92,10 @@ func TestABAcceptConcurrent(t *testing.T) {
 	}
 }
 
+// Scope of the failure under test: the panic happens while the response is being written, AFTER the order was persisted
+// and the key recorded (a client that dropped the connection). It is not a panic inside the order processing itself,
+// so a solution is not required to roll anything back; it must only release the lock and keep the replay answer.
+//
 // abAbortingWriter blocks in WriteHeader until gate is closed, then panics like a connection that went away mid-response.
 type abAbortingWriter struct {
 	*httptest.ResponseRecorder
@@ -120,8 +128,8 @@ func abPostWithin(t *testing.T, h http.Handler, key, body string) *httptest.Resp
 	select {
 	case w := <-done:
 		return w
-	case <-time.After(5 * time.Second):
-		t.Fatalf("POST with key %q did not finish in 5s: a failed response left the key or the lock stuck", key)
+	case <-time.After(abStuckAfter):
+		t.Fatalf("POST with key %q did not finish in 2s: a failed response left the key or the lock stuck", key)
 		return nil
 	}
 }
@@ -183,7 +191,9 @@ func TestABAcceptPanicWhileRequestsWait(t *testing.T) {
 	for i := 0; i < waiting; i++ {
 		go func() { results <- abAcceptPost(h, "same", abAcceptBody) }()
 	}
-	time.Sleep(50 * time.Millisecond) // let them reach the lock or the in-flight entry; the outcome does not depend on it
+	// Only makes the queueing likely: the handler exposes no hook to know when a request is blocked on the lock, and the
+	// verdict is the same if some of them arrive late (a lock left held blocks late arrivals too), so no exact sync exists.
+	time.Sleep(50 * time.Millisecond)
 	close(gate)
 	if <-recovered == nil {
 		t.Fatal("the aborting writer did not panic: the test is not exercising the failure")
@@ -198,7 +208,7 @@ func TestABAcceptPanicWhileRequestsWait(t *testing.T) {
 			if w.Code != http.StatusCreated || w.Body.String() != first {
 				t.Fatalf("waiting request: %d %q, want 201 %q", w.Code, w.Body, first)
 			}
-		case <-time.After(5 * time.Second):
+		case <-time.After(abStuckAfter):
 			t.Fatalf("only %d of %d waiting requests finished: the panic left the key or the lock stuck", i, waiting)
 		}
 	}

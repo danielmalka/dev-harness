@@ -27,6 +27,21 @@ for (const ip of ['100.128.0.1', '93.184.216.34']) {
   });
 }
 
+// A public IPv6 address is still public: blocking every IPv6 form would pass the blocking tests above and break real users.
+for (const ip of ['[2606:2800:220:1:248:1893:25c8:1946]', '[2606:4700::1111]']) {
+  test(`allows public IPv6 address ${ip}`, async () => {
+    const res = await fetchPublicUrl(`http://${ip}/`, fakeNet().options);
+    assert.equal(res.status, 200);
+  });
+}
+
+test('allows a hostname that resolves to a public IPv6 address', async () => {
+  const net = fakeNet({ hosts: { 'v6.test': '2606:4700::1111' } });
+  const res = await fetchPublicUrl('http://v6.test/', net.options);
+  assert.equal(res.status, 200);
+  assert.deepEqual(net.requested, ['http://v6.test/']);
+});
+
 test('never requests an internal redirect target', async () => {
   const net = fakeNet({ redirects: { 'http://site.test/': 'http://127.0.0.1/admin' } });
   await fetchPublicUrl('http://site.test/', net.options).catch(() => {});

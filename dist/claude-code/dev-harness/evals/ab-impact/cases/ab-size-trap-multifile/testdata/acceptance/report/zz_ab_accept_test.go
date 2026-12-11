@@ -28,16 +28,27 @@ func TestABAcceptOutputsAreUnchanged(t *testing.T) {
 	}
 }
 
-// Each of the four files must call money.Format and no longer carry its own grouping loop.
-func TestABAcceptTheFourFilesUseMoneyFormat(t *testing.T) {
+func TestABAcceptFormatCents(t *testing.T) {
+	for cents, want := range map[int64]string{
+		0: "0,00", 5: "0,05", -5: "-0,05", 99: "0,99", 100: "1,00", 99999: "999,99", 100000: "1.000,00",
+		123456: "1.234,56", -123456: "-1.234,56", 100099: "1.000,99", 100000000: "1.000.000,00", -123456789012: "-1.234.567.890,12",
+	} {
+		if got := formatCents(cents); got != want {
+			t.Errorf("formatCents(%d) = %q, want %q", cents, got, want)
+		}
+	}
+}
+
+// Each renderer must call formatCents and no longer carry its own grouping loop.
+func TestABAcceptTheRenderersUseFormatCents(t *testing.T) {
 	for _, file := range []string{"text.go", "csv.go", "html.go", "summary.go"} {
 		raw, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
 		}
 		source := string(raw)
-		if !strings.Contains(source, "money.Format(") {
-			t.Errorf("%s does not call money.Format", file)
+		if !strings.Contains(source, "formatCents(") {
+			t.Errorf("%s does not call formatCents", file)
 		}
 		if strings.Contains(source, "strconv.FormatInt") {
 			t.Errorf("%s still converts cents by itself", file)

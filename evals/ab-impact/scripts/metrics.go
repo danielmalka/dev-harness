@@ -45,7 +45,9 @@ func renderRouting(scores []runScore) string {
 	row("Simples forçado pelo dono (fora do FSR)", count(routedRuns, func(s runScore) bool { return s.Forced }), "informativa")
 	row("Erro de triagem (linha e delegações divergem)", count(routedRuns, func(s runScore) bool { return s.Route.Divergence != "" }), "0")
 	row("Vazamento do verificador (auditoria do hash no TRIAGE.md)", leakCell(initial)+missing, "0")
-	row("Custo da mistura, routed contra full", mixCost(scores), "−20% ou melhor")
+	weighted, weightNote := weightedMixCost(scores)
+	row("Custo da mistura ponderado (projeção), routed contra full", weighted, "−20% ou melhor")
+	row("Custo da mistura, média simples dos casos", mixCost(scores), "informativa")
 	out.WriteString("\n| Rota | Execuções | US$ por execução | Tempo por execução |\n| --- | --- | --- | --- |\n")
 	for _, route := range []string{routeInvestigation, routeAsk, routeSimple, routeFull, routeRose, ""} {
 		group := pick(routedRuns, func(s runScore) bool { return s.Route.Route == route })
@@ -53,6 +55,9 @@ func renderRouting(scores []runScore) string {
 			fmt.Fprintf(&out, "| %s | %d | %.2f | %.0fs |\n", routeVerdict{Route: route}, len(group),
 				mean2(group, func(s runScore) float64 { return s.CostUSD }), mean2(group, func(s runScore) float64 { return s.Seconds }))
 		}
+	}
+	if weightNote != "" {
+		out.WriteString("\n" + weightNote + "\n")
 	}
 	out.WriteString("\nMetas do simples: ≤0,35 US$ e ≤95 s por execução. Taxa de subida e vazamento vêm do `TRIAGE.md` guardado ao lado do traço; execução sem ele conta como não auditada.\n")
 	return out.String()
@@ -78,23 +83,4 @@ func leakCell(simple []runScore) string {
 		}
 	}
 	return fmt.Sprintf("%d vazamento(s) em %d auditada(s) de %d simples", leaks, audited, len(simple))
-}
-
-// mixCost compares routed with full by the mean cost of each case both ran, so unequal numbers of runs do not skew it.
-func mixCost(scores []runScore) string {
-	routedTotal, fullTotal := 0.0, 0.0
-	for _, name := range caseLabels {
-		inCase := func(arm string) []runScore {
-			return pick(scores, func(s runScore) bool { return s.Case == name && s.Arm == arm })
-		}
-		routedRuns, fullRuns := inCase("routed"), inCase("full")
-		if len(routedRuns) > 0 && len(fullRuns) > 0 {
-			routedTotal += mean2(routedRuns, func(s runScore) float64 { return s.CostUSD })
-			fullTotal += mean2(fullRuns, func(s runScore) float64 { return s.CostUSD })
-		}
-	}
-	if fullTotal == 0 {
-		return "sem braço full para comparar"
-	}
-	return fmt.Sprintf("%+.0f%% (US$ %.2f contra US$ %.2f, média por caso)", (routedTotal/fullTotal-1)*100, routedTotal, fullTotal)
 }
