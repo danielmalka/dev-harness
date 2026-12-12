@@ -108,7 +108,7 @@ O `qa-verifier` do nível simples recebe só estas quatro seções, nesta ordem 
 ## Base
 <commit base: só uma referência simples do git, como `abc1234`, `main` ou `HEAD~1`; o mod nega o brief com texto ou opção aqui>
 ## Diff
-<o diff, com o hash do resultado>
+<o diff e a referência do commit resultado (ex.: `abc1234`); este não é o hash do brief>
 ```
 
 Grave o hash do brief na coluna "hash do brief", na linha do fim do ciclo, para auditar vazamento. O valor é **só** o `sha256` do texto exato enviado ao verificador, em 64 caracteres hexadecimais minúsculos: sem prefixo, sem comentário e nunca o hash do diff ou do commit. Para obtê-lo, grave o brief num arquivo fora do repositório, calcule o hash dele e envie ao verificador o conteúdo desse mesmo arquivo, sem retocar o texto depois:
@@ -118,7 +118,7 @@ brief=$(mktemp) && cat > "$brief" <<'EOF'
 ## Pedido original
 ...
 EOF
-sha256sum "$brief" | cut -d' ' -f1
+sha256sum "$brief" | cut -d' ' -f1   # macOS: shasum -a 256 "$brief" | cut -d' ' -f1
 ```
 
 Na linha da triagem, antes de o brief existir, a coluna fica `—`. Valor ausente ou fora desse formato é erro de registro ("formato inválido"); só um hash bem formado que não bate com o brief enviado conta como vazamento. O `qa-verifier` responde passou ou falhou por critério e "caminho crítico tocado: sim ou não" (modo cego, `.agents/qa-verifier.md`).

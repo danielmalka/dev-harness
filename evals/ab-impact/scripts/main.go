@@ -40,7 +40,7 @@ func parseOptions(args []string) (abOptions, error) {
 	flags.StringVar(&o.baseline, "baseline-plugin", "", "package directory of the baseline plugin (dist/claude-code/dev-harness of the tag): adds the full arm")
 	flags.StringVar(&o.reuseFrom, "reuse-from", "", "result directory whose full and without runs stand in for the ones of unchanged cases (needs -baseline-plugin)")
 	flags.BoolVar(&o.skipWithout, "skip-without", false, "the baseline call runs one arm only: without is already measured (needs -baseline-plugin)")
-	flags.BoolVar(&o.routedOnly, "routed-only", false, "run the routed arm only (this checkout's plugin, --ablation none); excludes -baseline-plugin, -reuse-from and -skip-without")
+	flags.BoolVar(&o.routedOnly, "routed-only", false, "run the routed arm only (this checkout's plugin, --ablation none); excludes -baseline-plugin, -reuse-from and -skip-without, and needs -max-cost-usd")
 	if err := flags.Parse(args); err != nil {
 		return o, err
 	}
@@ -62,6 +62,11 @@ func (o *abOptions) checkThreeArm(flags *flag.FlagSet) error {
 	if o.routedOnly && (o.baseline != "" || o.reuseFrom != "" || o.skipWithout) {
 		return fmt.Errorf("-routed-only runs one arm and excludes -baseline-plugin %q, -reuse-from %q and -skip-without=%v", o.baseline, o.reuseFrom, o.skipWithout)
 	}
+	capSet := false
+	flags.Visit(func(f *flag.Flag) { capSet = capSet || f.Name == "max-cost-usd" })
+	if o.routedOnly && !capSet {
+		return fmt.Errorf("-routed-only needs -max-cost-usd set explicitly: the call has no baseline margin, so the default US$ %.0f would not be the US$ 3 cap of the R4 case (use -max-cost-usd 4.5)", o.maxCostUSD)
+	}
 	if o.baseline == "" {
 		if o.reuseFrom != "" || o.skipWithout {
 			return fmt.Errorf("-reuse-from %q and -skip-without=%v need -baseline-plugin <dir>", o.reuseFrom, o.skipWithout)
@@ -71,9 +76,7 @@ func (o *abOptions) checkThreeArm(flags *flag.FlagSet) error {
 	if info, err := os.Stat(o.baseline); err != nil || !info.IsDir() {
 		return fmt.Errorf("-baseline-plugin %q: expected the package directory of the baseline plugin (dist/claude-code/dev-harness of the tag)", o.baseline)
 	}
-	set := false
-	flags.Visit(func(f *flag.Flag) { set = set || f.Name == "max-cost-usd" })
-	if !set {
+	if !capSet {
 		o.maxCostUSD = threeArmCapUSD
 	}
 	return nil

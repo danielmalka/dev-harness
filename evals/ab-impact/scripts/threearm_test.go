@@ -376,10 +376,13 @@ func TestRoutedOnlyPlansOneCallAndExcludesTheBaselineFlags(t *testing.T) {
 	if fmt.Sprint(plan.Invocations) != fmt.Sprint(want) || len(plan.Imported) != 0 {
 		t.Fatalf("%+v", plan)
 	}
-	for _, args := range [][]string{{"-routed-only", "-baseline-plugin", t.TempDir()}, {"-routed-only", "-reuse-from", "x"}, {"-routed-only", "-skip-without"}} {
+	for _, args := range [][]string{{"-routed-only", "-max-cost-usd", "4.5", "-baseline-plugin", t.TempDir()}, {"-routed-only", "-max-cost-usd", "4.5", "-reuse-from", "x"}, {"-routed-only", "-max-cost-usd", "4.5", "-skip-without"}} {
 		if _, err := parseOptions(args); err == nil {
 			t.Errorf("%v must be refused", args)
 		}
+	}
+	if _, err := parseOptions([]string{"-routed-only"}); err == nil || !strings.Contains(err.Error(), "-max-cost-usd") {
+		t.Errorf("-routed-only without an explicit -max-cost-usd must be refused, got %v", err)
 	}
 	o, err := parseOptions([]string{"-routed-only", "-max-cost-usd", "4.5"})
 	if err != nil || !o.routedOnly || o.baseline != "" || o.limitUSD() != 4.5 {
