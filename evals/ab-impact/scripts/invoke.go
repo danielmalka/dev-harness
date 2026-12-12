@@ -24,7 +24,7 @@ func cliInvoker(o abOptions, tmpDir string, env []string) invoker {
 			return err
 		}
 		cmd := exec.Command("claude", evalArgs(o, staged, dir, call.Ablation, budgetUSD)...)
-		cmd.Env = env
+		cmd.Env = withPluginBin(env, staged)
 		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 		return cmd.Run()
 	}

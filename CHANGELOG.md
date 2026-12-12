@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A avaliação A/B usa o `dh` do pacote medido, não o do host (cartão 440, correção do piloto)**. O runner herdava o `PATH` do host, e o `dh` 1.5.0 instalado em `~/.claude/plugins/cache/dev-harness/` (sem o campo `metrics`) respondia dentro da avaliação, o que escondeu o `TRIAGE.md` nos dois pilotos de 12/12. `childEnv` tira esse `bin/` do `PATH` e cada chamada põe na frente o `bin/` do plugin montado nela. Testes em `evals/ab-impact/scripts/pathenv_test.go`, incluindo um que resolve o `dh` num shell e confere `metrics` no modo `none`. Nenhuma execução paga.
+
 - **Triagem abre a resposta e o `TRIAGE.md` não depende do modo do harness (cartão 440, correção do piloto)**. O coordenador passa a abrir todo pedido novo de trabalho com a linha `Triagem: <NÍVEL>.` e a carregar a skill `triage` antes de classificar; a prosa do coordenador e da skill diz que o `TRIAGE.md` vive em `metrics` de `dh harness-path --json`, que vem preenchido também no modo `none` (a forma simples só mostra o modo). No piloto pago de 12/12 o coordenador viu `mode: none`, pulou o registro e não abriu com `Triagem:`, e o runner não achou o `TRIAGE.md` em 2 de 2 execuções. Dois testes em `internal/kit/triage_levels_test.go` travam a prosa.
 
 - **Roteamento por nível de complexidade (cartão 440, fatias 2 e 3, ADR-020)**. A skill `triage` e o coordenador escolhem entre investigação, perguntar, simples (1 `builder` e 1 `qa-verifier` cego, sem revisor, selo "verificado") e completo; o "fluxo enxuto" sai. O `qa-verifier` ganha o modo cego, e `.commands/` e `AGENTS.md` falam do nível simples. O mod proíbe "simples" por palavra de veto, exige o brief cego quando o nível é indecidível e sobe para completo pelo diff; só o coordenador escreve o `TRIAGE.md`.
