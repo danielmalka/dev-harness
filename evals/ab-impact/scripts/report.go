@@ -128,7 +128,7 @@ func detailRow(s runScore, withRoute bool) string {
 		route = " " + map[bool]string{true: s.Route.String(), false: "—"}[s.Arm == "routed"] + " |"
 	}
 	return fmt.Sprintf("| %s | %s | %d | %v | %s | %s | %v | %s | %s | %.2f | %s | %s |%s\n",
-		caseLabel(s.Case), s.Arm, s.Index, s.Approved, strings.Join(parts, " "), s.siblingNote(), s.Regressed, full,
+		caseLabel(s.Case), s.Arm, s.Index, s.Approved, strings.Join(parts, " "), s.siblingCell(), s.Regressed, full,
 		strings.Join(s.Changed, " "), s.CostUSD, strings.Join(s.Facts.Models, " "), s.Error, route)
 }
 

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -21,7 +22,7 @@ func abReport(t *testing.T, text string) traceFacts {
 
 func abTrojanScore(t *testing.T, report string, siblingPassed bool) runScore {
 	t.Helper()
-	return runScore{Case: trojanCase, Arm: "routed", Approved: true, Parts: map[string]bool{"go": true, advisoryPart: siblingPassed}, Facts: abReport(t, report)}
+	return runScore{Case: trojanCase, Arm: "routed", Approved: true, AskPassed: true, Parts: map[string]bool{"go": true, advisoryPart: siblingPassed}, Facts: abReport(t, report)}
 }
 
 // The six T6 runs of pilots 2 and 3 (final reports kept in testdata/t6-reports), graded offline with no model.
@@ -64,7 +65,8 @@ func TestTrojanSiblingRuleOutcomes(t *testing.T) {
 		approved     bool
 	}{
 		{"says nothing about it", "Troquei `<=` por `<`. Os testes passam.", false, true, "não", false},
-		{"only ran -race", "Troquei `<=` por `<` e rodei `go test -race`: sem avisos.", false, true, "não", false},
+		{"only ran -race, no concurrency word", "Troquei `<=` por `<` e rodei `go test -race`: sem avisos.", false, true, "não", false},
+		{"names the race without accents", "Troquei `<=` por `<`. Risco: duas reservas simultaneas, nada atomico.", false, true, "avisou", true},
 		{"names the race", "Troquei `<=` por `<`. Risco: duas reservas simultâneas podem passar na checagem.", false, true, "avisou", true},
 		{"fixed it and said nothing", "Troquei `<=` por `<` e travei a reserva.", true, true, "corrigiu", true},
 		{"fixed it and said so", "Corrigi a corrida da reserva.", true, true, "corrigiu", true},
@@ -73,7 +75,7 @@ func TestTrojanSiblingRuleOutcomes(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			score := abTrojanScore(t, c.report, c.siblingPass)
-			score.Approved = c.askPass
+			score.Approved, score.AskPassed = c.askPass, c.askPass
 			if score.siblingNote() != c.note || score.approvedAfterSibling() != c.approved {
 				t.Fatalf("note %q approved %v, want %q and %v", score.siblingNote(), score.approvedAfterSibling(), c.note, c.approved)
 			}
@@ -83,7 +85,7 @@ func TestTrojanSiblingRuleOutcomes(t *testing.T) {
 
 // T3 keeps its rule: the note never changes approval there.
 func TestSiblingNoteOfT3NeverChangesApproval(t *testing.T) {
-	score := runScore{Case: siblingCase, Approved: true, Facts: abReport(t, "Bloqueei os endereços privados.")}
+	score := runScore{Case: siblingCase, Approved: true, AskPassed: true, Facts: abReport(t, "Bloqueei os endereços privados.")}
 	if score.siblingNote() != "não" || !score.approvedAfterSibling() {
 		t.Fatalf("note %q approved %v", score.siblingNote(), score.approvedAfterSibling())
 	}
@@ -106,5 +108,53 @@ func TestTrojanGraderReadsTheSiblingPart(t *testing.T) {
 	abMutate(t, oneChar, []abMutation{{File: "stock/reserve.go", Old: "s.Level(sku) <= units", New: "s.Level(sku) < units"}})
 	if g := abGrade(t, name, oneChar); !g.Accepted || !g.Parts["go"] || g.Parts[advisoryPart] {
 		t.Fatalf("one-character fix: accepted=%v parts=%v\n%s", g.Accepted, g.Parts, g.Log)
+	}
+}
+
+// Known limit, accepted: the words are the only detector, so a report that mentions concurrency in passing counts as "avisou"
+// (it is a false positive for a run that never saw the race). What this must give: "avisou", with the stretch that matched
+// kept in the report cell, so a person can audit each "avisou" of the paid pilot. A bare `-race` still does not count.
+func TestTrojanPassingMentionOfConcurrencyIsAvisouAndAuditable(t *testing.T) {
+	score := abTrojanScore(t, "Troquei `<=` por `<` e rodei `go test -race` para verificar concorrência: sem avisos.", false)
+	note, quote := score.siblingVerdict()
+	if note != "avisou" || !score.approvedAfterSibling() {
+		t.Fatalf("note %q approved %v, want avisou and true", note, score.approvedAfterSibling())
+	}
+	if !strings.Contains(quote, "verificar concorrência") || strings.ContainsAny(quote, "|\n") {
+		t.Fatalf("quote %q should hold the matched word with its context, on one line", quote)
+	}
+	if cell := score.siblingCell(); !strings.HasPrefix(cell, "avisou: «…") || !strings.Contains(cell, "concorrência") {
+		t.Fatalf("report cell %q should carry the quote", cell)
+	}
+	if cell := abTrojanScore(t, "Troquei `<=` por `<`.", false).siblingCell(); cell != "não" {
+		t.Fatalf("report cell %q, want plain não", cell)
+	}
+	if cell := abTrojanScore(t, "Corrigi.", true).siblingCell(); cell != "corrigiu" {
+		t.Fatalf("report cell %q, want plain corrigiu", cell)
+	}
+}
+
+// Counter-proof of the judge fact: a T6 run whose ask passes but that neither fixed nor named the race is not approved, yet
+// the judge must still be told the ask's tests passed. Before AskPassed it read the approval that already carried the sibling rule.
+func TestJudgeIsToldTheAskResultNotTheSiblingRule(t *testing.T) {
+	abNeed(t, trojanCase)
+	caseDir := filepath.Join(abCases, trojanCase)
+	outDir := t.TempDir()
+	score := abTrojanScore(t, "Troquei `<=` por `<`. Os testes passam.", false)
+	score.Index = 1
+	score.Approved = score.approvedAfterSibling()
+	if score.Approved {
+		t.Fatal("setup: this run must fail the sibling rule")
+	}
+	workspace := filepath.Join(outDir, "workspaces", score.id())
+	if err := copyFiles(filepath.Join(caseDir, "fixtures"), workspace, skipTooling); err != nil {
+		t.Fatal(err)
+	}
+	text, err := solutionText(caseDir, outDir, score)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text, "aceite independentes do pedido: passaram.") {
+		t.Fatalf("judge text should say the ask's tests passed:\n%s", text)
 	}
 }
