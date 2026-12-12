@@ -100,7 +100,7 @@ func TestBriefAuditReadsTheHashOfTriageLog(t *testing.T) {
 		{"clean", goodBrief, hash(goodBrief), true, false},
 		{"extra section", leaky, hash(leaky), true, true},
 		{"hash differs", goodBrief, hash("outro"), true, true},
-		{"no hash recorded", goodBrief, "—", true, true},
+		{"no hash recorded is a format slip, not a leak", goodBrief, "—", false, false},
 	} {
 		summary, err := readTriageSummary(abTriageLog(t, dir, "não", "—", c.logHash))
 		if err != nil || !summary.Found {

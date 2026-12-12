@@ -27,6 +27,7 @@ type planInput struct {
 	Reusable    map[string]bool // cases whose full and without arms come from -reuse-from
 	Baseline    bool
 	SkipWithout bool
+	RoutedOnly  bool // -routed-only: one call, the branch plugin with --ablation none; no full and no without arm
 }
 
 type roundPlan struct {
@@ -36,6 +37,9 @@ type roundPlan struct {
 
 // planRound decides, without side effects, which cases are imported and which calls of the CLI a round makes.
 func planRound(in planInput) roundPlan {
+	if in.RoutedOnly {
+		return roundPlan{Invocations: []invocation{{Name: "routed-only", Role: roleRoutedOnly, Ablation: "none", Cases: in.Cases}}}
+	}
 	if !in.Baseline {
 		return roundPlan{Invocations: []invocation{{Role: roleLegacy, Ablation: "with-without", Cases: in.Cases}}}
 	}

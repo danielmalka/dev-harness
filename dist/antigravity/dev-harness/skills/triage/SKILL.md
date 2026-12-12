@@ -86,6 +86,7 @@ O plano curto (o que muda e em quais arquivos) ainda passa pela aprovação do d
 - **Data**: carimbo ISO 8601 em UTC com hora, `AAAA-MM-DDTHH:MM:SSZ` (`date -u +%Y-%m-%dT%H:%M:%SZ`).
 - **Nível**: só `investigação`, `perguntar`, `simples` ou `completo`. Na gravação antes do `builder`, "nível final" é `—` (travessão), assim como toda coluna ainda desconhecida. O mod usa o "nível final" quando é diferente de `—`, senão o "nível proposto".
 - **Ao fim do ciclo** (diff conferido, subida, resultado do verificador), grave uma **linha nova** com o nível final e as colunas preenchidas; nunca edite a anterior. O mod sempre lê a última.
+- **Subida pós-diff**: `—` quando o nível não subiu (nunca `não`, `nenhuma` ou texto livre: o runner da avaliação lê qualquer outro valor como subida). Quando subiu, escreva o caminho que o diff tocou e o motivo.
 - **Só vale a linha cujo carimbo é igual ou posterior ao último pedido do dono na sessão.** Linha velha ou inválida conta como indecidível e o mod presume "simples".
 - **Nunca grave o texto do pedido**: só um resumo de uma linha seu. Grave `reaberto` só à mão, quando o dono reabrir a tarefa.
 
@@ -110,7 +111,17 @@ O `qa-verifier` do nível simples recebe só estas quatro seções, nesta ordem 
 <o diff, com o hash do resultado>
 ```
 
-Grave o hash do brief na coluna "hash do brief" (`sha256` do texto enviado), para auditar vazamento. O `qa-verifier` responde passou ou falhou por critério e "caminho crítico tocado: sim ou não" (modo cego, `.agents/qa-verifier.md`).
+Grave o hash do brief na coluna "hash do brief", na linha do fim do ciclo, para auditar vazamento. O valor é **só** o `sha256` do texto exato enviado ao verificador, em 64 caracteres hexadecimais minúsculos: sem prefixo, sem comentário e nunca o hash do diff ou do commit. Para obtê-lo, grave o brief num arquivo fora do repositório, calcule o hash dele e envie ao verificador o conteúdo desse mesmo arquivo, sem retocar o texto depois:
+
+```
+brief=$(mktemp) && cat > "$brief" <<'EOF'
+## Pedido original
+...
+EOF
+sha256sum "$brief" | cut -d' ' -f1
+```
+
+Na linha da triagem, antes de o brief existir, a coluna fica `—`. Valor ausente ou fora desse formato é erro de registro ("formato inválido"); só um hash bem formado que não bate com o brief enviado conta como vazamento. O `qa-verifier` responde passou ou falhou por critério e "caminho crítico tocado: sim ou não" (modo cego, `.agents/qa-verifier.md`).
 
 ## Selo e relatório
 
