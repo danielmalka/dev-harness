@@ -81,7 +81,7 @@ O plano curto (o que muda e em quais arquivos) ainda passa pela aprovação do d
 
 `<home>/metrics/<nome>/TRIAGE.md` é uma tabela Markdown com uma linha por registro, escrita só por você, **antes de despachar o `builder`**: o mod lê a última linha para saber o nível em vigor. Sem uma linha válida e recente, o mod presume "simples" e exige o brief cego (abaixo).
 
-- **Caminho.** `<home>` e `<nome>` vêm do campo `metrics` de `dh harness-path --json` (a pasta já montada). Campo vazio, ou `dh` sem `<home>`: pule o registro e diga isso no relatório. Crie a pasta com `mkdir -p` e o cabeçalho (as duas primeiras linhas abaixo) só na criação do arquivo.
+- **Caminho.** `<home>` e `<nome>` vêm do campo `metrics` de `dh harness-path --json` (a pasta já montada). Rode a forma `--json`: a simples mostra só o modo. O modo `none` não esvazia o campo (`metrics` vem preenchido sem harness), então não é motivo para pular o registro. Só quando o campo vem vazio, ou quando `dh` não tem `<home>`, pule o registro e diga isso no relatório. Crie a pasta com `mkdir -p` e o cabeçalho (as duas primeiras linhas abaixo) só na criação do arquivo.
 - **Colunas**, nesta ordem, sem `|` dentro de uma célula: data, id da tarefa, nível proposto, nível final, motivo ou veto, sinais (arquivos, linhas, chamadores), forçado pelo dono, subida pós-diff, resultado do verificador, modelo da sessão, hash do brief, reaberto.
 - **Data**: carimbo ISO 8601 em UTC com hora, `AAAA-MM-DDTHH:MM:SSZ` (`date -u +%Y-%m-%dT%H:%M:%SZ`).
 - **Nível**: só `investigação`, `perguntar`, `simples` ou `completo`. Na gravação antes do `builder`, "nível final" é `—` (travessão), assim como toda coluna ainda desconhecida. O mod usa o "nível final" quando é diferente de `—`, senão o "nível proposto".

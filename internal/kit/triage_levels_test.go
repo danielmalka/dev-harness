@@ -43,3 +43,34 @@ func TestBlindBriefSectionsAreSharedByTheSkillAndTheVerifier(t *testing.T) {
 		}
 	}
 }
+
+// Card 440 pilot (2026-12-12): the coordinator ran plain `dh harness-path`, read "mode: none", skipped TRIAGE.md and never opened with "Triagem:".
+// `metrics` is filled even in mode none (cmd/dh TestHarnessPathMetricsField), so the prose must say so and put the Triagem line first.
+func TestCoordinatorOpensWithTheTriageLine(t *testing.T) {
+	text := lerDoRepo(t, ".agents/coordinator.md")
+	_, reception, ok := strings.Cut(text, "## Recepção\n")
+	if !ok {
+		t.Fatal(".agents/coordinator.md lost its Recepção section")
+	}
+	first, _, _ := strings.Cut(reception, "\n")
+	for _, want := range []string{"Triagem: <NÍVEL>", "skill `triage`", "carrega antes de classificar"} {
+		if !strings.Contains(first, want) {
+			t.Errorf("first Recepção rule must name %q, got: %s", want, first)
+		}
+	}
+}
+
+func TestTriageRecordDoesNotDependOnTheHarnessMode(t *testing.T) {
+	for _, f := range []string{".agents/coordinator.md", ".skills/triage/SKILL.md"} {
+		text := lerDoRepo(t, f)
+		for _, want := range []string{"dh harness-path --json", "`none`", "`metrics`"} {
+			if !strings.Contains(text, want) {
+				t.Errorf("%s must say that TRIAGE.md comes from `metrics` of `dh harness-path --json`, also in mode none (missing %s)", f, want)
+			}
+		}
+	}
+	skill := lerDoRepo(t, ".skills/triage/SKILL.md")
+	if !strings.Contains(skill, "não é motivo para pular o registro") {
+		t.Error("the triage skill must state that mode none is not a reason to skip TRIAGE.md")
+	}
+}
