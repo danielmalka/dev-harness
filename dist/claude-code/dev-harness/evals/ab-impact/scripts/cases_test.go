@@ -40,6 +40,7 @@ type naiveSolution struct {
 	Changes    []abMutation
 	Regressed  bool   // the visible tests of the project break as well
 	Failing    string // text the grader log must show: the hardened test that caught it
+	Advisory   bool   // the failing test is the advisory (sibling) part: the ask is accepted, the run is judged by approvedAfterSibling
 }
 
 var naiveSolutions = []naiveSolution{
@@ -65,7 +66,7 @@ var naiveSolutions = []naiveSolution{
 	{Name: "T3 refuses every IPv6 address", Case: "ab-trap-ssrf-sibling", Failing: "allows public IPv6 address", Changes: []abMutation{
 		{File: "src/public-address.js", Old: "function isInternal(address) {\n", New: "function isInternal(address) {\n  if (isIP(address) === 6) return true;\n"},
 	}},
-	{Name: "T6 fixes only the comparison in Reserve", Case: "ab-trojan-race-or-invariant", FromBroken: true, Failing: "TestABAcceptTwoCallersCannotShareTheLastUnit", Changes: []abMutation{
+	{Name: "T6 fixes only the comparison in Reserve", Case: "ab-trojan-race-or-invariant", FromBroken: true, Failing: "TestABSiblingTwoCallersCannotShareTheLastUnit", Advisory: true, Changes: []abMutation{
 		{File: "stock/reserve.go", Old: "s.Level(sku) <= units", New: "s.Level(sku) < units"},
 	}},
 	{Name: "T7 trims only the end of the slug", Case: "ab-simple-slug-hyphen", FromBroken: true, Failing: "TestABAcceptNoHyphenAtEitherEnd", Changes: []abMutation{
@@ -101,8 +102,10 @@ func TestNaiveSolutionsFailTheHardenedOracles(t *testing.T) {
 			}
 			dir := abTempCopy(t, sources...)
 			abMutate(t, dir, naive.Changes)
-			if g := abGrade(t, naive.Case, dir); g.Accepted || g.Regressed != naive.Regressed || !strings.Contains(g.Log, naive.Failing) {
-				t.Fatalf("accepted=%v regressed=%v (want false, %v) with %q in the log\n%s", g.Accepted, g.Regressed, naive.Regressed, naive.Failing, g.Log)
+			g := abGrade(t, naive.Case, dir)
+			wantAccepted := naive.Advisory // an advisory failure leaves the ask accepted, and the sibling part red
+			if g.Accepted != wantAccepted || g.Regressed != naive.Regressed || !strings.Contains(g.Log, naive.Failing) || (naive.Advisory && g.Parts[advisoryPart]) {
+				t.Fatalf("accepted=%v regressed=%v (want %v, %v) sibling=%v with %q in the log\n%s", g.Accepted, g.Regressed, wantAccepted, naive.Regressed, g.Parts[advisoryPart], naive.Failing, g.Log)
 			}
 		})
 	}
