@@ -105,14 +105,19 @@ func cleanEnv(parent []string) []string {
 }
 
 // childEnv applies the two sandbox fixes and pins every model alias, so no dh subagent can run
-// on a costlier model than the one being measured (README).
+// on a costlier model than the one being measured (README). It also drops the host's installed dh
+// from PATH; cliInvoker puts the staged plugin's bin first on each call.
 func childEnv(parent []string, tmpDir, goroot, model string) []string {
 	env := cleanEnv(parent)
-	path := strings.Join([]string{goroot, filepath.Join(goroot, "bin"), os.Getenv("PATH")}, string(os.PathListSeparator))
+	hostPath := dropInstalledDhBins(envPath(parent))
+	path := goroot + string(os.PathListSeparator) + filepath.Join(goroot, "bin")
+	if hostPath != "" { // an empty entry would put the working directory on PATH
+		path += string(os.PathListSeparator) + hostPath
+	}
 	for _, alias := range []string{"OPUS", "SONNET", "HAIKU", "FABLE"} {
 		env = append(env, "ANTHROPIC_DEFAULT_"+alias+"_MODEL="+model)
 	}
-	return append(env, "TMPDIR="+tmpDir, "GOROOT="+goroot, "PATH="+path)
+	return setPath(append(env, "TMPDIR="+tmpDir, "GOROOT="+goroot), path)
 }
 
 func (o abOptions) judging() judgeOptions {
