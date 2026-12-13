@@ -40,7 +40,7 @@ func sessionDir(dir string) (abs string, made bool, err error) {
 }
 
 // SaveRequest writes one prompt of the owner to a new private file (600) of the session folder dir, which dh creates
-// private (700) outside the repo when missing. It returns the file path and its sha256.
+// private (700) outside the repo when missing, sweeping the dead session folders next to it. It returns the file path and its sha256.
 func SaveRequest(repo, dir string, text []byte) (path, sum string, err error) {
 	if len(bytes.TrimSpace(text)) == 0 || bytes.Contains(text, []byte(Separator)) {
 		return "", "", errors.New("pedido vazio ou com a linha separadora")
@@ -72,6 +72,7 @@ func SaveRequest(repo, dir string, text []byte) (path, sum string, err error) {
 		if err := os.WriteFile(filepath.Join(dir, sessionMarker), nil, 0o600); err != nil {
 			return "", "", err
 		}
+		sweepSessions(filepath.Dir(dir), time.Now()) // a new session clears the dead ones (best effort, as Start does)
 	}
 	f, err := os.CreateTemp(dir, "pedido-*.md") // CreateTemp opens with 0600
 	if err != nil {
@@ -103,7 +104,13 @@ func CleanSession(dir string, now time.Time) (int, error) {
 		}
 		n++
 	}
-	parent := filepath.Dir(dir)
+	m, err := sweepSessions(filepath.Dir(dir), now)
+	return n + m, err
+}
+
+// sweepSessions removes the session folders in parent older than MaxAge, only those with SessionPrefix and the marker.
+func sweepSessions(parent string, now time.Time) (int, error) {
+	n := 0
 	entries, err := os.ReadDir(parent)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return n, err

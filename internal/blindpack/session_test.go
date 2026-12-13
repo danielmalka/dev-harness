@@ -116,3 +116,25 @@ func TestCleanSession(t *testing.T) {
 		t.Fatal("name without the prefix accepted")
 	}
 }
+
+// The first prompt of a new session sweeps the dead sessions next to it: a crashed session never runs limpar-sessao.
+func TestSaveRequestSweeps(t *testing.T) {
+	repo, root := newRepo(t)
+	dead, live := filepath.Join(root, SessionPrefix+"dead"), filepath.Join(root, SessionPrefix+"live")
+	for _, d := range []string{dead, live} {
+		if _, _, err := SaveRequest(repo, d, []byte("x")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	old := time.Now().Add(-MaxAge - time.Hour)
+	os.Chtimes(dead, old, old)
+	if _, _, err := SaveRequest(repo, filepath.Join(root, SessionPrefix+"new"), []byte("y")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(dead); err == nil {
+		t.Error("dead session kept")
+	}
+	if _, err := os.Stat(live); err != nil {
+		t.Errorf("live session removed: %v", err)
+	}
+}
