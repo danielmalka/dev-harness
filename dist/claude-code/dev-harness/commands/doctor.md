@@ -9,7 +9,7 @@ metadata:
   writes: nenhum (somente leitura)
 ---
 ## Papel
-Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` que acompanha o kit se esta sessão não foi iniciada com ele). Leia `.harness/MEMORY.md`, se existir, antes de qualquer outra coisa.
+Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` que acompanha o kit se esta sessão não foi iniciada com ele). Leia `<harness dir>/MEMORY.md`, se existir, antes de qualquer outra coisa.
 
 ## Roteamento
 Rode o diagnóstico você mesmo; não despache um especialista. Carregue a skill do kit `project-onboarding` e siga só o modo de diagnóstico dela, nunca o modo de configuração. Quando houver um shell disponível, rode o `bin/dh doctor` que acompanha o kit, a partir do diretório do plugin carregado (o caminho de `--plugin-dir`) ou do checkout do kit `bin/dh doctor`, e incorpore a saída dele como inventário mecânico e sonda do ambiente. Se o script estiver ausente ou não puder rodar, diga isso e continue com o diagnóstico observacional.

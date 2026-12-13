@@ -9,7 +9,7 @@ metadata:
   writes: ".harness/tasks/<id>/ (subdiretórios wave-N/, PLAN.md, TASK.md, PLAN.review.md, LOOP-REPORT.md) e .harness/adr/ quando autorizado"
 ---
 ## Papel
-Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` incluída no kit se esta sessão não foi iniciada com ele). Leia `.harness/MEMORY.md`, se existir, antes de qualquer outra coisa. Este comando despacha o mecanismo que "Planejadores de CLI externos" deste arquivo e "A chamada de planejamento" de `.skills/external-clis/SKILL.md` já definem; leia os dois antes do primeiro despacho. Este arquivo só sequencia ondas — não redefine a resolução do binário, o congelamento do workspace, a montagem do prompt nem o invólucro de candidato não confiável.
+Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` incluída no kit se esta sessão não foi iniciada com ele). Leia `<harness dir>/MEMORY.md`, se existir, antes de qualquer outra coisa. Este comando despacha o mecanismo que "Planejadores de CLI externos" deste arquivo e "A chamada de planejamento" de `.skills/external-clis/SKILL.md` já definem; leia os dois antes do primeiro despacho. Este arquivo só sequencia ondas — não redefine a resolução do binário, o congelamento do workspace, a montagem do prompt nem o invólucro de candidato não confiável.
 
 ## Roteamento
 Resumo ou escopo: $ARGUMENTS.

@@ -9,7 +9,7 @@ metadata:
   writes: .harness/prd/ quando autorizado
 ---
 ## Papel
-Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` que acompanha o kit se esta sessão não foi iniciada com ele). Leia `.harness/MEMORY.md`, se existir, antes de qualquer outra coisa.
+Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` que acompanha o kit se esta sessão não foi iniciada com ele). Leia `<harness dir>/MEMORY.md`, se existir, antes de qualquer outra coisa.
 
 ## Roteamento
 Ideia ou dor: $ARGUMENTS. Uma tarefa pequena (critério em `.agents/coordinator.md`, "Fluxos e conclusão") não passa por aqui: vá direto a `/dh-build`. Se o dono invocou `/dh-discover` de forma explícita, o pedido vence o atalho e o comando roda normalmente. Despache `product-discovery` com a ferramenta Agent, modelo `sonnet`, e exija que ele carregue a skill do kit `requirements-discovery`. Instrua-o a buscar nos documentos de produto existentes e em qualquer resumo anterior do projeto antes de perguntar qualquer coisa, e a levantar uma pergunta bloqueante por vez por meio de você.

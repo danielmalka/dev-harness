@@ -9,7 +9,7 @@ metadata:
   writes: somente o conjunto de escrita autorizado
 ---
 ## Papel
-Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` que acompanha o kit se esta sessão não foi iniciada com ele). Leia `.harness/MEMORY.md`, se existir, antes de qualquer outra coisa.
+Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` que acompanha o kit se esta sessão não foi iniciada com ele). Leia `<harness dir>/MEMORY.md`, se existir, antes de qualquer outra coisa.
 
 ## Roteamento
 Alvo e motivação: $ARGUMENTS. Em sequência: despache `builder` no modo `refactor` com a ferramenta Agent, modelo `sonnet`, exigindo a skill do kit `safe-refactoring`, com a `lane` do código que está sendo reestruturado, com o conjunto de escrita e a fronteira de comportamento. Congele o resultado, depois despache `qa-verifier` (modelo `sonnet`, skill `regression-testing`) para comparar com a linha de base registrada. Em seguida despache `reviewer` no modo `code` (modelo `sonnet`, skill `code-review`) sobre esse estado estável. Até seis especialistas rodam ao mesmo tempo (acima disso, só a pedido do dono, até dez; `coordinator`, item 5 do Procedimento), e só em trabalho independente.

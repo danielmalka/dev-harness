@@ -18,13 +18,13 @@ Uma entrada por problema recorrente. Copie o bloco para cada regra nova.
 
 - Sintoma: um doc, README ou tutorial afirma uma contagem (13 agentes; 20 comandos) que não bate mais com as fontes.
 - Por que importa: o dono confia nas contagens declaradas; os pisos ficam em `internal/kit/validate.go:19-21`, e o `dh validate` confere as contagens dos docs (`internal/kit/doc_counts.go`). Um número desatualizado diz que o kit perdeu ou ganhou capacidade quando isso não aconteceu.
-- Exemplo: `docs/tutorial.html:689`
+- Exemplo: `docs/tutorial.html` (o tutorial muda com frequência; evite âncoras por linha)
 
 ### Caminho privado em um PRD, relatório de revisão ou doc
 
 - Sintoma: o texto contém um caminho de home expandido ou outro caminho concreto de máquina, em vez de `<harness dir>` ou `<home>`.
 - Por que importa: vaza a máquina do autor para um repositório compartilhado. O `dh validate` (`checkPrivatePaths`) o rejeita e bloqueia a entrega.
-- Exemplo: `internal/kit/validate.go:530` (`checkPrivatePaths`)
+- Exemplo: `internal/kit/validate.go:544` (`checkPrivatePaths`)
 
 ### Mudança deixa referências obsoletas
 

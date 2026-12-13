@@ -9,7 +9,7 @@ metadata:
   writes: .harness/tasks/<id>/ e .harness/adr/ quando autorizado; o arquivo de dados da página de aprovação na pasta da tarefa, a página em pdocs e uma linha de link em um <pdocs>/index.html existente
 ---
 ## Papel
-Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` que acompanha o kit se esta sessão não foi iniciada com ele). Leia `.harness/MEMORY.md`, se existir, antes de qualquer outra coisa.
+Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` que acompanha o kit se esta sessão não foi iniciada com ele). Leia `<harness dir>/MEMORY.md`, se existir, antes de qualquer outra coisa.
 
 ## Roteamento
 Resumo ou escopo: $ARGUMENTS. Uma tarefa pequena (critério em `.agents/coordinator.md`, "Fluxos e conclusão") não passa por aqui: vá direto a `/dh:build`. Se o dono invocou `/dh:plan` de forma explícita, o pedido vence o atalho e o comando roda normalmente. Despache `implementation-planner` com a ferramenta Agent, modelo `sonnet`, e exija que ele carregue a skill do kit `implementation-planning`. Só quando o plano depender genuinamente deles, despache além disso: `architect` (modelo `opus`, skill `architecture-decisions`) para uma fronteira da qual outros componentes vão depender, `architect` (modelo `sonnet`, skill `api-contracts`) para uma interface nova ou alterada, `builder` na `lane` `dados`, modo `design` (modelo `sonnet`, skill `data-migrations`) para uma mudança de esquema — sem escrita no produto; ele devolve a proposta de esquema e de migração. Até seis especialistas rodam ao mesmo tempo (acima disso, só a pedido do dono, até dez; `coordinator`, item 5 do Procedimento), e só em trabalho independente.

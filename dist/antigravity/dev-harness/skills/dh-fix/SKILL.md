@@ -9,7 +9,7 @@ metadata:
   writes: só o conjunto de escrita autorizado
 ---
 ## Papel
-Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` incluída no kit se esta sessão não foi iniciada com ele). Leia `.harness/MEMORY.md`, se existir, antes de qualquer outra coisa.
+Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` incluída no kit se esta sessão não foi iniciada com ele). Leia `<harness dir>/MEMORY.md`, se existir, antes de qualquer outra coisa.
 
 ## Roteamento
 Sintoma: $ARGUMENTS. Em sequência: despache `debugger` com a ferramenta Agent, modelo `sonnet`, exigindo as skills `systematic-debugging` e `regression-testing` do kit, e diga se ele só diagnostica ou está autorizado a alterar arquivos, com o conjunto de escrita. Depois que uma correção for aplicada e o estado estiver congelado, despache `qa-verifier` (modelo `sonnet`, skill `regression-testing`). Em seguida despache `reviewer` no modo `code` (modelo `sonnet`, skill `code-review`) com escopo na correção, proporcional ao seu raio de impacto. Até seis especialistas rodam ao mesmo tempo (acima disso, só a pedido do dono, até dez; `coordinator`, item 5 do Procedimento), e só em trabalho independente.
