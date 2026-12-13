@@ -593,8 +593,8 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <h1>Roadmap · Dev Harness</h1>
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
-           <span class="chip">data <b>2026-12-11</b></span>
-          <span class="chip">status <b>1.5.0 · vivo</b></span>
+           <span class="chip">data <b>2026-12-13</b></span>
+          <span class="chip">status <b>1.6.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -605,7 +605,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
   cmd/                    ponto de entrada do binário Go dh (cmd/dh)
   internal/               pacotes do binário: snapshot, validate, build, doctor
   .agents/                13 papéis — fonte canônica
-  .skills/                24 skills — fonte canônica
+  .skills/                25 skills — fonte canônica
   .commands/              20 comandos — fonte canônica
   templates/              8 templates em pt-BR, numa pasta só — fonte canônica
   profiles/               7 perfis de stack — fonte canônica
@@ -614,7 +614,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
   evals/                  cases, baselines, rubrics, fixtures de avaliação
   adapters/               guias de uso manual por outras IAs (generic), o pacote Claude Code (claude-code) e o do Antigravity (antigravity, experimental)</code></pre>
       </div>
-      <p>Contagem atual (<code>harness-manifest.json</code>): 13 agentes, 20 comandos, 24 skills, 7 perfis, 8 templates
+      <p>Contagem atual (<code>harness-manifest.json</code>): 13 agentes, 20 comandos, 25 skills, 7 perfis, 8 templates
         (numa pasta só), 5 binários pré-compilados (linux amd64/arm64, darwin amd64/arm64, windows amd64).</p>
       <pre class="mermaid">
 flowchart LR
@@ -631,6 +631,13 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>1.6.0 · Triagem e conferência cega</h3>
+        <p><strong>Status:</strong> entregue.</p>
+        <p><strong>Resumo:</strong> o coordenador classifica cada pedido por nível de complexidade (investigação, perguntar, simples ou completo) pela skill <code>triage</code>, com a linha <code>Triagem:</code> e o registro no <code>TRIAGE.md</code>. Depois de um <code>builder</code>, o <code>qa-verifier</code> do simples e o <code>reviewer</code> <code>code</code> recebem só um ponteiro de 3 linhas para o pacote cego montado por <code>dh pacote-cego</code>, conferido pelo mod do Claude Code. O runner A/B ganha os casos T6, T7 e T8 e as colunas de triagem.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 1.6.0, ADR-020, ADR-021, <code>evals/ab-impact/README.md</code>.</p>
+      </div>
 
       <div class="card">
         <h3>1.5.0 · Medição A/B do plugin inteiro</h3>
@@ -2227,7 +2234,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.5.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.6.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

@@ -38,3 +38,6 @@ review_guide: REVIEW.md
 # plan_loop:
 #   wave_cap: 6
 #   dispatch_cap: 48
+# triage: opcional, `on` ou `off`; ausente vale `on`. Com `off`, todo pedido de implementação vai ao fluxo completo.
+# O Coordenador grava o registro das decisões em <home>/metrics/<nome>/TRIAGE.md (`dh harness-path --json`, campo `metrics`).
+# triage: on

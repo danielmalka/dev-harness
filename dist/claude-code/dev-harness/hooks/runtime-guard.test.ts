@@ -407,3 +407,25 @@ test('F3 denyCuratorShell: Bash, PowerShell and Monitor are denied to the curato
   noteSpawn({ subagentType: 'dh:builder', prompt: 'x' }, 'cur-sh1')
   for (const r of await file('Bash', { command: 'ls', agentId: 'cur-sh1' })) expect(r).toBe(NEXT)
 })
+
+// Card 440 (aceite 17): `<home>/metrics/<nome>/TRIAGE.md` is written only by the Coordinator; a repo's `.harness/TRIAGE.md` is not protected.
+for (const tool of ['Write', 'Edit']) {
+  test(`T17 ${tool} <home>/metrics/x/TRIAGE.md with agentId is denied; the Coordinator and other files pass`, async () => {
+    for (const r of await file(tool, { file_path: '/h/metrics/x/TRIAGE.md', agentId: 's' }, fake({ DH_HOME: '/h' }))) expect(r.deny).toContain('/h/metrics/x/TRIAGE.md')
+    for (const r of await file(tool, { file_path: '/u/.harness/metrics/x/TRIAGE.md', agentId: 's' }, fake({ HOME: '/u' }))) expect(r.deny).toContain('só é escrito pelo Coordinator')
+    for (const r of await file(tool, { file_path: '/h/metrics/x/TRIAGE.md' }, fake({ DH_HOME: '/h' }))) expect(r).toBe(NEXT) // no agentId: the main session
+    for (const p of ['/proj/.harness/TRIAGE.md', '/h/metrics/TRIAGE.md', '/h/metrics/x/y/TRIAGE.md', '/h/metrics/x/notes.md', '/h/metrics/x/TRIAGE.md.bak', '/h/projects/x/TRIAGE.md', '/hx/metrics/x/TRIAGE.md'])
+      for (const r of await file(tool, { file_path: p, agentId: 's' }, fake({ DH_HOME: '/h' }))) expect(r).toBe(NEXT)
+  })
+  test(`T17 ${tool} metrics: relative, .. and case are normalized; an unknown home fails open`, async () => {
+    for (const r of await file(tool, { file_path: 'x/TRIAGE.md', agentId: 's' }, fake({ DH_HOME: '/h' }, '/h/metrics'))) expect(r.deny).toContain('/h/metrics/x/TRIAGE.md')
+    for (const r of await file(tool, { file_path: '/h/metrics/x/notes/../triage.MD', agentId: 's' }, fake({ DH_HOME: '/h' }))) expect(r.deny).toContain('/h/metrics/x/triage.MD')
+    for (const r of await file(tool, { file_path: '/h/metrics/x/TRIAGE.md', agentId: 's' }, fake({}))) expect(r).toBe(NEXT)
+  })
+}
+test('T17 protectedHit: metrics needs exactly two levels under <home>/metrics/', () => {
+  expect(protectedHit('/h', '/h/metrics/x/TRIAGE.md')).toBe('/h/metrics/x/TRIAGE.md')
+  expect(protectedHit('/h', '/h/metrics/x/MEMORY.md')).toBe(undefined) // the metrics branch knows only TRIAGE.md
+  expect(protectedHit('/h', '/h/projects/x/TRIAGE.md')).toBe(undefined) // and TRIAGE.md is not a FILES name
+  expect(protectedHit('', '/h/metrics/x/TRIAGE.md')).toBe(undefined)
+})

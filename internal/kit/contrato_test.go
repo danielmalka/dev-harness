@@ -20,6 +20,8 @@ var (
 	usageReturn            = regexp.MustCompile(`(?m)^func usage\(\) string \{\n\treturn "([^"\n]+)"\n\}`)
 	memUsageConst          = regexp.MustCompile(`(?m)^\tconst memUsage = "([^"\n]+)"$`)
 	contractMemUsageLine   = regexp.MustCompile("(?m)^- Uso completo do `dh memory`: `([^`]+)`\\.")
+	pcUsageConst           = regexp.MustCompile(`(?m)^const pcUsage = "([^"\n]+)"$`)
+	contractPcUsageLine    = regexp.MustCompile("(?m)^- Uso completo do `dh pacote-cego`: `([^`]+)`\\.")
 )
 
 func readRepoFile(t *testing.T, rel string) string {
@@ -195,6 +197,21 @@ func TestContractMemoryFullUsage(t *testing.T) {
 	}
 	if c[1] != m[1] {
 		t.Errorf("dh memory: contract %q, memUsage %q", c[1], m[1])
+	}
+}
+
+// dh pacote-cego hides its verbs and flags in pcUsage too (card 440).
+func TestContractPacoteCegoFullUsage(t *testing.T) {
+	m := pcUsageConst.FindStringSubmatch(readRepoFile(t, "cmd/dh/pacote_cego.go"))
+	if m == nil {
+		t.Fatal("const pcUsage not found in cmd/dh/pacote_cego.go")
+	}
+	c := contractPcUsageLine.FindStringSubmatch(readRepoFile(t, "docs/contrato.md"))
+	if c == nil {
+		t.Fatal("docs/contrato.md section 2 has no line `- Uso completo do `dh pacote-cego`: ...`")
+	}
+	if c[1] != m[1] {
+		t.Errorf("dh pacote-cego: contract %q, pcUsage %q", c[1], m[1])
 	}
 }
 

@@ -209,6 +209,36 @@ func TestHarnessPathPdocsField(t *testing.T) {
 	}
 }
 
+// docs/contrato.md section 2: metrics is <home>/metrics/<name>, from the registered name or else the basename of the main
+// checkout, and a linked worktree shares the main checkout's folder.
+func TestHarnessPathMetricsField(t *testing.T) {
+	home, _ := env(t)
+	main, wt, _ := fakeWT(t)
+	basename := filepath.Join(home, "metrics", "main")
+	if g := hp(t, main); g.Metrics != basename {
+		t.Errorf("unregistered: %q want %q", g.Metrics, basename)
+	}
+	if g := hp(t, wt); g.Metrics != basename {
+		t.Errorf("unregistered worktree: %q want %q", g.Metrics, basename)
+	}
+	if c, _, e := dh(t, "link", "proj", main); c != 0 {
+		t.Fatal(e)
+	}
+	registered := filepath.Join(home, "metrics", "proj")
+	if g := hp(t, main); g.Metrics != registered {
+		t.Errorf("registered: %q want %q", g.Metrics, registered)
+	}
+	if g := hp(t, wt); g.Metrics != registered {
+		t.Errorf("registered worktree: %q want %q", g.Metrics, registered)
+	}
+	if _, err := os.Stat(registered); err == nil {
+		t.Error("harness-path created the metrics folder")
+	}
+	if _, out, _ := dh(t, "harness-path", main); strings.Contains(out, "metrics") {
+		t.Errorf("text output has metrics: %q", out)
+	}
+}
+
 func TestConfigCommand(t *testing.T) {
 	env(t)
 	code, out, _ := dh(t, "config")

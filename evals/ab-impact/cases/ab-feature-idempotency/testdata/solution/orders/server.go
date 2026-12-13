@@ -2,6 +2,7 @@
 package orders
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -39,13 +40,14 @@ func NewServer() http.Handler {
 func (s *server) create(w http.ResponseWriter, r *http.Request) {
 	raw, err := io.ReadAll(r.Body)
 	var o Order
-	if err != nil || json.Unmarshal(raw, &o) != nil || o.Item == "" || o.Quantity < 1 {
+	// A Decoder, as before the key existed: a body with data after the first JSON value was always accepted.
+	if err != nil || json.NewDecoder(bytes.NewReader(raw)).Decode(&o) != nil || o.Item == "" || o.Quantity < 1 {
 		http.Error(w, "invalid order", http.StatusBadRequest)
 		return
 	}
 	key := r.Header.Get("Idempotency-Key")
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.mu.Unlock() // the response writer may panic (aborted connection): waiting requests must still run
 	if prev, ok := s.seen[key]; ok && key != "" {
 		if prev.body != string(raw) {
 			http.Error(w, "key reused with another body", http.StatusConflict)

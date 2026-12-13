@@ -15,9 +15,14 @@ import (
 // abScoredRuns writes the workspaces of two rounds of one case, as the scorer leaves them.
 func abScoredRuns(t *testing.T, outDir, name string) []runScore {
 	t.Helper()
+	return abScoredArms(t, outDir, name, "with", "without")
+}
+
+func abScoredArms(t *testing.T, outDir, name string, arms ...string) []runScore {
+	t.Helper()
 	scores := []runScore{}
 	for round := 1; round <= 2; round++ {
-		for _, arm := range []string{"with", "without"} {
+		for _, arm := range arms {
 			score := runScore{Case: name, Arm: arm, Index: round, Approved: true, CostUSD: 0.2, Facts: traceFacts{Report: "feito " + arm}}
 			if arm == "with" {
 				score.CostUSD = 0.9
@@ -113,8 +118,9 @@ func TestPairOrderIsMixedAndTestsAreNotScoredInTheAskingCase(t *testing.T) {
 			}
 		}
 	}
-	if first < 6 || first > 19 {
-		t.Fatalf("with is A in %d of 25 pairs", first)
+	pairs := len(caseLabels) * 5
+	if first < pairs/4 || first > pairs*3/4 {
+		t.Fatalf("with is A in %d of %d pairs", first, pairs)
 	}
 	if strings.Contains(rubricSchema(criteriaOf(ambiguousCase)), "testes") {
 		t.Fatal("the asking case must not score tests")

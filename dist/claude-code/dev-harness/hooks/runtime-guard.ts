@@ -2,6 +2,8 @@ import type { EngineInterface, Register } from 'claude-code'
 import { warnWrite } from './lib/warn.ts'
 
 const FILES = ['MEMORY.md', 'EPOCHAL.md', 'RISKS.md', 'FACTS.md']
+// Card 440: the triage log, `<home>/metrics/<nome>/TRIAGE.md`. Not in FILES: a `.harness/TRIAGE.md` of a repo stays writable.
+const METRICS = ['TRIAGE.md']
 
 // Normalizes `p` against `base`: absolute result, no `.`/`..`/empty segments. A Windows drive path
 // (`C:\\x`, `c:/x`) is absolute too and reads as `/C:/x`, so git's `C:/repo` and the engine's `C:\\repo` meet.
@@ -89,7 +91,7 @@ export function denySpawn($: any, e: any, next: any) {
 }
 
 // The protected record `file_path` names, or undefined: `<x>/.harness/<file>` (repo mode, by suffix) or
-// exactly `<home>/projects/<one segment>/<file>` (global mode), after expanding a leading `~` to `userHome`
+// exactly `<home>/projects/<one segment>/<file>` (global mode), or `<home>/metrics/<one segment>/TRIAGE.md`, after expanding a leading `~` to `userHome`
 // and resolving against `cwd`. Case-insensitive on every platform: a look-alike denied is the safe side.
 // `home` '' turns the global pattern off (fail open, ADR-007 §4).
 // ponytail: accepted limits (ADR-005): a symlinked spelling of <home> is not resolved, and only Write/Edit
@@ -103,11 +105,14 @@ export function protectedHit(home: string, filePath: unknown, cwd = '/', userHom
   if (repo) return `.harness/${repo}`
   if (!home) return undefined
   const h = resolvePath('/', home)
-  const prefix = `${h === '/' ? '' : h}/projects/`
-  if (!low.startsWith(prefix.toLowerCase())) return undefined
-  const rest = abs.slice(prefix.length).split('/')
-  const file = FILES.find(f => f.toLowerCase() === rest[1]?.toLowerCase())
-  return rest.length === 2 && rest[0] && file ? abs : undefined
+  const under = (dir: string, files: string[]) => {
+    const prefix = `${h === '/' ? '' : h}/${dir}/`
+    if (!low.startsWith(prefix.toLowerCase())) return undefined
+    const rest = abs.slice(prefix.length).split('/')
+    const file = files.find(f => f.toLowerCase() === rest[1]?.toLowerCase())
+    return rest.length === 2 && rest[0] && file ? abs : undefined // exactly <dir>/<one segment>/<file>
+  }
+  return under('projects', FILES) ?? under('metrics', METRICS)
 }
 
 export function guardFile(home: string, e: any, next: any, cwd = '/', userHome = '') {

@@ -7,7 +7,7 @@
 | Decisor | Daniel Malka (dono) |
 | Origem | PRD-031 (R10 a R17); inventário em `docs/prd/PRD-031-rule-inventory.md` |
 | Reversibilidade | barata: edição de fonte do kit, sem mudança de binário |
-| Relação | supera em parte ADR-004 (rotação, cursor, ciclos de dúvida); a segunda rodada limpa vinha do PRD-029 (0.34.0) |
+| Relação | supera em parte ADR-004 (rotação, cursor, ciclos de dúvida); a segunda rodada limpa vinha do PRD-029 (0.34.0); superado em parte pelo ADR-020 (2026-12-11): a mudança pequena segue o nível simples (verificador cego, sem revisor) em vez do "fluxo enxuto"; as regras R11 a R15 valem no nível completo |
 
 ## 1. Contexto
 

@@ -53,6 +53,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return runMemory(args[1:], stdin, stdout, stderr)
 	case "facts":
 		return runFacts(args[1:], stdout, stderr)
+	case "pacote-cego":
+		return runPacoteCego(args[1:], stdin, stdout, stderr)
 	}
 	if args[0] == "build" {
 		return runBuild(args[1:], stdout, stderr)
@@ -421,7 +423,7 @@ func shellQuote(w string) string {
 // usage lists the public subcommands first; the internal ones (kit maintenance, and `snapshot subagents`, which only
 // Claude Code calls) come after and stay out of the 1.0 contract (card 374, F2).
 func usage() string {
-	return "uso: dh <memory <hash|write>|facts check [pasta-do-projeto]|snapshot prune [--days N]|doctor [pasta-do-plugin-ou-raiz-do-kit]|harness-path [pasta] [--json]|link [nome] [--off] [pasta] [--json]|projects [--json]|config [--json]|config set <chave> <valor>|config unset <chave>>; internos: dh <validate [--source-only] [caminho]|build [--targets os/arch,...] [--no-binaries]|snapshot subagents>"
+	return "uso: dh <memory <hash|write>|facts check [pasta-do-projeto]|snapshot prune [--days N]|pacote-cego <iniciar|fechar|diff|conferir|limpar|guardar-pedido|limpar-sessao>|doctor [pasta-do-plugin-ou-raiz-do-kit]|harness-path [pasta] [--json]|link [nome] [--off] [pasta] [--json]|projects [--json]|config [--json]|config set <chave> <valor>|config unset <chave>>; internos: dh <validate [--source-only] [caminho]|build [--targets os/arch,...] [--no-binaries]|snapshot subagents>"
 }
 
 func pruneDays(args []string) (int, error) {
@@ -527,9 +529,10 @@ func runHarnessPath(args []string, stdout, stderr io.Writer) int {
 	writeJSON(stdout, struct {
 		harness.Resolved
 		Pdocs          string            `json:"pdocs"`
+		Metrics        string            `json:"metrics"`
 		Defaults       defaults          `json:"defaults"`
 		LinkedWorktree *harness.LinkedWT `json:"linked_worktree"`
-	}{r, harness.PdocsDir(home, c.Projects[key]), defaults{c.Mode, c.ReviewersRaw, worktreeOr(c.Worktree)}, lw})
+	}{r, harness.PdocsDir(home, c.Projects[key]), harness.MetricsDir(home, harness.MetricsName(c.Projects[key], key)), defaults{c.Mode, c.ReviewersRaw, worktreeOr(c.Worktree)}, lw})
 	return 0
 }
 

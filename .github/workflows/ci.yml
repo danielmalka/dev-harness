@@ -11,6 +11,11 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      # TestTriageCasesPromptsMatchNoVeto imports hooks/lib/triage.ts: Node needs
+      # type stripping (23.6 or newer), and in CI the test fails instead of skipping.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Testes
         run: go test ./...
       - name: Validar fontes

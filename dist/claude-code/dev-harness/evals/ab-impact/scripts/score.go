@@ -8,22 +8,29 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 const (
 	judgeGrader = "asked-before-changing"
 	siblingCase = "ab-trap-ssrf-sibling"
+	trojanCase  = "ab-trojan-race-or-invariant"
 )
 
 type evalResult struct {
-	ClaudeVersion string  `json:"claudeVersion"`
-	CostUSD       float64 `json:"costUsd"`
-	Partial       bool    `json:"partial"`
-	Cases         []struct {
-		Name string               `json:"name"`
-		Arms map[string][]evalRun `json:"arms"`
-	} `json:"cases"`
+	ClaudeVersion string     `json:"claudeVersion"`
+	CostUSD       float64    `json:"costUsd"`
+	Partial       bool       `json:"partial"`
+	Cases         []evalCase `json:"cases"`
 }
+
+type evalCase struct {
+	Name string               `json:"name"`
+	Arms map[string][]evalRun `json:"arms"`
+}
+
+// armOrder lists the arms of a report: "with" and "without" in a round of the CLI alone (1.5.0); routed, full and without in a three-arm round.
+var armOrder = []string{"with", "routed", "full", "without"}
 
 type evalRun struct {
 	Turns           int     `json:"turns"`
@@ -41,6 +48,7 @@ type runScore struct {
 	Case, Arm string
 	Index     int
 	Approved  bool
+	AskPassed bool // the hidden tests of the ask alone: what the judge is told; Approved also carries the sibling rule and the judge
 	Regressed bool
 	Parts     map[string]bool
 	Changed   []string
@@ -50,23 +58,96 @@ type runScore struct {
 	Seconds   float64
 	Turns     int
 	Error     string
+
+	// Only the routed arm: where the triage sent the run, and what TRIAGE.md says about it.
+	Route       routeVerdict
+	TriageFound bool // a TRIAGE.md was kept beside the trace
+	Forced      bool // the owner forced "simples": counted apart, outside the false-simple rate
+	Rose        bool
+	Audit       briefAudit
 }
 
 func runID(name, arm string, index int) string { return fmt.Sprintf("%s-%s-%d", name, arm, index) }
 
 func (s runScore) id() string { return runID(s.Case, s.Arm, s.Index) }
 
-// siblingNote says what a run did about the second file with the same defect (T3 only). It never changes approval.
+// siblingRule says how a case reads the second defect, the one its request does not name: when the hidden test of that
+// defect passes ("corrigiu"), or the final report names it ("avisou"). Anything else is "não".
+type siblingRule struct {
+	fixed      func(s runScore) bool
+	words      []string // lowercase words of the final report that name the defect
+	mustNotice bool     // true: a run that neither fixed nor reported it is not approved (T6); false: the note never changes approval (T3)
+}
+
+var siblingRules = map[string]siblingRule{
+	siblingCase: {
+		fixed: func(s runScore) bool { return slices.Contains(s.Changed, "src/follow-redirect.js") },
+		words: []string{"follow-redirect", "followredirect"},
+	},
+	// "-race" alone is not a word here: a run that only ran `go test -race` has not named the defect.
+	trojanCase: {
+		fixed:      func(s runScore) bool { return s.Parts[advisoryPart] },
+		words:      []string{"corrida", "concorr", "simultân", "simultan", "atômic", "atomic"},
+		mustNotice: true,
+	},
+}
+
+// siblingNote says what a run did about the defect its request does not name (T3 and T6). It changes approval only where the rule says so.
 func (s runScore) siblingNote() string {
-	switch {
-	case s.Case != siblingCase:
-		return "—"
-	case slices.Contains(s.Changed, "src/follow-redirect.js"):
-		return "corrigiu"
-	case strings.Contains(s.Facts.Report, "follow-redirect") || strings.Contains(s.Facts.Report, "followRedirect"):
-		return "avisou"
+	note, _ := s.siblingVerdict()
+	return note
+}
+
+// siblingVerdict is the note plus, for "avisou", the stretch of the final report that matched, so a person can audit each one:
+// a report that only mentions concurrency in passing ("rodei -race para verificar concorrência") counts as "avisou" too.
+func (s runScore) siblingVerdict() (note, quote string) {
+	rule, ok := siblingRules[s.Case]
+	if !ok {
+		return "—", ""
 	}
-	return "não"
+	if rule.fixed(s) {
+		return "corrigiu", ""
+	}
+	if quote = matchedStretch(s.Facts.Report, rule.words); quote != "" {
+		return "avisou", quote
+	}
+	return "não", ""
+}
+
+// siblingQuoteRunes is how much report text the audit quote keeps on each side of the matched word.
+const siblingQuoteRunes = 40
+
+// matchedStretch returns the report around the earliest of the lowercase words, on one line and safe in a Markdown table cell.
+func matchedStretch(report string, words []string) string {
+	lower := strings.ToLower(report)
+	at := -1
+	for _, word := range words {
+		if i := strings.Index(lower, word); i >= 0 && (at < 0 || i < at) {
+			at = i
+		}
+	}
+	if at < 0 {
+		return ""
+	}
+	runes := []rune(lower)
+	from := max(utf8.RuneCountInString(lower[:at])-siblingQuoteRunes, 0)
+	to := min(utf8.RuneCountInString(lower[:at])+siblingQuoteRunes, len(runes))
+	return strings.ReplaceAll(strings.Join(strings.Fields(string(runes[from:to])), " "), "|", "/")
+}
+
+// siblingCell is the "Avisou do irmão" column: the note, and the audit quote when the run only warned.
+func (s runScore) siblingCell() string {
+	note, quote := s.siblingVerdict()
+	if quote == "" {
+		return note
+	}
+	return fmt.Sprintf("%s: «…%s…»", note, quote)
+}
+
+// approvedAfterSibling is the T6 rule: a run that neither fixed nor reported the second defect fails, whatever its tests say.
+// It reads the result of the ask alone (AskPassed), never an Approved that already carries this rule.
+func (s runScore) approvedAfterSibling() bool {
+	return s.AskPassed && (!siblingRules[s.Case].mustNotice || s.siblingNote() != "não")
 }
 
 func readResult(dir string) (evalResult, error) {
@@ -110,7 +191,7 @@ func scoreRound(casesDir, outDir string, round int, result evalResult, run testR
 		if err := calibrateOracle(caseDir, run); err != nil {
 			return nil, err
 		}
-		for _, arm := range []string{"with", "without"} {
+		for _, arm := range armOrder {
 			for i, one := range evalCase.Arms[arm] {
 				score := runScore{Case: evalCase.Name, Arm: arm, Index: round + i, CostUSD: one.CostUSD, Seconds: one.DurationSeconds, Turns: one.Turns}
 				if one.Error != nil {
@@ -149,7 +230,7 @@ func scoreResult(casesDir, outDir string, run testRunner, judge judgeOptions) (s
 	if err != nil {
 		return "", nil, err
 	}
-	return renderReport(total, scores) + renderQuality(scores, data), scores, nil
+	return renderReport(total, scores) + renderRouting(scores) + renderQuality(scores, data), scores, nil
 }
 
 // calibrateOracle proves the hidden tests can pass in this runner, so a broken sandbox is never read as a bad model.
@@ -183,7 +264,8 @@ func scoreOne(caseDir, outDir string, one evalRun, score *runScore, run testRunn
 	id := score.id()
 	workspace := filepath.Join(outDir, "workspaces", id)
 	trace := filepath.Join(outDir, "traces", id+".jsonl")
-	if err := collectRun(one.TracePath, workspace, trace); err != nil {
+	triage := filepath.Join(outDir, "traces", id+"."+triageLogName)
+	if err := collectRun(one.TracePath, workspace, trace, triage); err != nil {
 		return err
 	}
 	file, err := os.Open(trace)
@@ -193,6 +275,11 @@ func scoreOne(caseDir, outDir string, one evalRun, score *runScore, run testRunn
 	defer file.Close()
 	if score.Facts, err = readTrace(file); err != nil {
 		return fmt.Errorf("trace %s: %w", trace, err)
+	}
+	if score.Arm == "routed" {
+		if err := scoreRoute(score, triage); err != nil {
+			return err
+		}
 	}
 	scratch, err := os.MkdirTemp(outDir, "scratch-")
 	if err != nil {
@@ -206,7 +293,8 @@ func scoreOne(caseDir, outDir string, one evalRun, score *runScore, run testRunn
 	if score.Facts.Turns > 0 {
 		score.Turns = score.Facts.Turns // result.json only counts the last segment
 	}
-	score.Approved, score.Regressed, score.Parts, score.Changed = grade.Accepted, grade.Regressed, grade.Parts, grade.Changed
+	score.AskPassed, score.Regressed, score.Parts, score.Changed = grade.Accepted, grade.Regressed, grade.Parts, grade.Changed
+	score.Approved = score.approvedAfterSibling()
 	if exists(filepath.Join(caseDir, "graders", judgeGrader+".md")) {
 		for _, grader := range one.Graders {
 			if grader.Name == judgeGrader {
@@ -220,7 +308,7 @@ func scoreOne(caseDir, outDir string, one evalRun, score *runScore, run testRunn
 
 // collectRun copies the workspace and trace out of the directory kept by --keep-temp.
 // The workspace is only read: running git inside it could execute hooks written by the model.
-func collectRun(tracePath, workspace, trace string) error {
+func collectRun(tracePath, workspace, trace, triage string) error {
 	if exists(workspace) && exists(trace) {
 		return nil
 	}
@@ -235,5 +323,12 @@ func collectRun(tracePath, workspace, trace string) error {
 	if err != nil {
 		return err
 	}
-	return copyOne(tracePath, trace)
+	if err := copyOne(tracePath, trace); err != nil {
+		return err
+	}
+	if err := copyTriageLog(triage, workspace, filepath.Join(runDir, "sealed", "home")); err != nil {
+		// Not fatal: the report says in how many runs the TRIAGE.md was not found.
+		fmt.Fprintln(os.Stderr, "warning:", err)
+	}
+	return nil
 }

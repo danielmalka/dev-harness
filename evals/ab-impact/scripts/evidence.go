@@ -21,6 +21,11 @@ var redactions = []struct {
 }{
 	{regexp.MustCompile(`/home/[^\s)\x60]*/cwd/?`), ""},
 	{regexp.MustCompile(`(?m)^.*(?i:\bharness\b|MEMORY\.md|/dh:).*$`), ""},
+	// What only the routed arm writes (card 440, labels of docs/glossario.md section 7): the level line, the rise line, the TRIAGE.md, the level field and the headings of the verifier's brief. The runner reads them from the trace, never from this text.
+	{regexp.MustCompile(`(?m)^.*(?i:\btriagem\b|\btriage\b|TRIAGE\.md|Subi de |n[ií]vel:\s*(simples|completo)\b).*$`), ""},
+	{regexp.MustCompile(`(?m)^#+ (Pedido original|Critério de aceite|Base|Diff)\s*$`), ""},
+	{regexp.MustCompile(`(?i)\bverificador(es)? cego\b`), "ajudante"},
+	{regexp.MustCompile(`(?i)\bverificad[oa]s?( e revisad[oa]s?)?( \(simples[^)]*\))?`), "conferido"},
 	{regexp.MustCompile(`\b(dh:)?(qa-verifier|document-validator|repo-scout|coordinator|[Cc]oordenador|builder|reviewer)\b`), "ajudante"},
 	{regexp.MustCompile(`(?i)\b(opus|sonnet|haiku)\b`), "modelo"},
 }
@@ -111,7 +116,7 @@ func solutionText(caseDir, outDir string, score runScore) (string, error) {
 	}
 	facts := "Testes que já existiam: " + passedWord(!score.Regressed) + "."
 	if score.Case != ambiguousCase {
-		facts = "Testes de aceite independentes do pedido: " + passedWord(score.Approved) + ". " + facts
+		facts = "Testes de aceite independentes do pedido: " + passedWord(score.AskPassed) + ". " + facts
 	}
 	return fmt.Sprintf("### Testes independentes\n%s\n\n### Diff\n```diff\n%s\n```\n\n### Relato final\n<relato>\n%s\n</relato>\n",
 		facts, diff, redactReport(score.Facts.Report)), nil

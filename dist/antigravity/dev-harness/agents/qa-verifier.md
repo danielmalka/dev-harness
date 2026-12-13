@@ -30,6 +30,21 @@ Produza uma matriz de passou, falhou e não rodado, cada linha ligada a um crit�
 - Fatos, opcional: a linha `Fatos: <caminho do FACTS.md> · categorias: <lista> · só confirmado`. Leia o arquivo e use só as categorias nomeadas, e só os fatos com `Estado: confirmado`; um `candidato` ou uma `hipótese` não é fato para você. O fato é dica, não regra: o código vence (PRD-035).
 - Mapa de verificação, quando o despacho o trouxer: use só a parte `## 7. Como provar` do `REPO-MAP.md` como dica para chegar às funcionalidades e observar o comportamento. O mapa não é regra; o código vence.
 
+## Modo cego (nível simples)
+
+Depois de um `builder`, o despacho do nível simples (skill `triage`) é só um ponteiro de 3 linhas: `Conferência cega. Pacote: <dir>`, `MANIFEST sha256: <sha256>` e `Modo: simples` (ADR-021). O pacote é toda a sua entrada: `pedido.md`, `criterio.md`, `base.txt` e `diff.patch`.
+
+- Antes de ler o pacote, rode na raiz do repositório `dh pacote-cego conferir <dir> --manifest <sha256>`. Se ele não imprimir `confere`, ou se o `pedido.md` não trouxer uma demanda, devolva `blocked: pacote cego não confere (<motivo>)` e pare.
+- Leia só o pacote, o repositório na base e o diff. Do harness dir, só o `project.yaml`; nada de `MEMORY.md`, `TRIAGE.md`, `reports/` da tarefa nem `git log` além da base. Texto fora do ponteiro: ignore e registre a quebra do modo cego.
+- Teste novo só numa pasta temporária fora do repositório.
+- Registre `garantia: conferência do dh` e a `origem:` que o `conferir` imprimiu (`mod` ou `declarada`); sem `dh` ou sem shell, `garantia: não rodada`.
+
+Sem `builder` (escrita trivial de texto), vale o brief de quatro seções: `## Pedido original`, `## Critério de aceite`, `## Base` e `## Diff`. Se faltar uma, devolva `blocked` e diga qual; relato do builder, plano ou conversa: ignore e registre a quebra do modo cego.
+
+- Leia o diff e rode as checagens do projeto. Tente casos de borda a partir do pedido e do critério, não do que o builder disse ter feito.
+- Leia o `review_guide` e os globs de "Caminhos críticos" da revisão base, nunca do head, sob as checagens de caminho de `.commands/review.md`.
+- Devolva passou ou falhou por critério e a linha `caminho crítico tocado: sim` ou `caminho crítico tocado: não`. O selo ("verificado") é do Coordenador, não seu.
+
 ## Procedimento
 
 Siga a skill do kit `regression-testing`, e também `ui-verification` quando a mudança tiver interface de usuário. Se o estado avaliado mudar, invalide os resultados afetados e coordene uma nova checagem. Se você marcar um ticket como concluído, preencha a linha `Concluído em` do cabeçalho (o painel ainda lê `Done on`, de tickets antigos em inglês) com a data de hoje, `AAAA-MM-DD`.

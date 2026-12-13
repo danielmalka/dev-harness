@@ -35,8 +35,10 @@ type runQuality struct {
 type pairVerdict struct {
 	Case          string
 	Round         int
-	WithIsA       bool
-	Winner        string // "with", "without" or "empate", in the drawn order
+	Subject       string // the arm under test: "with" (1.5.0) or "routed"
+	Rival         string // what it is compared with: "without" or "full"
+	WithIsA       bool   // the subject is entrega A in the drawn order
+	Winner        string // the name of the winning arm, or "empate", in the drawn order
 	Swapped       string // the same judge with A and B exchanged
 	CheckedWinner string // second judge, only on the sample
 	Reason        string
@@ -83,9 +85,24 @@ func readJudgePrompts(casesDir string) (judgePrompts, error) {
 	return judgePrompts{texts[0], texts[1], texts[2]}, nil
 }
 
-// withIsFirst draws the A/B order from the pair's identity: random across pairs, stable on a rerun.
+// rivalsOf says which arms each arm under test is compared with: the routed arm against both of the others.
+var rivalsOf = map[string][]string{"with": {"without"}, "routed": {"without", "full"}}
+
+// pairKey names a pair. The with/without pair keeps the key it had in 1.5.0, so its draws and saved judgements still match.
+func pairKey(name string, round int, subject, rival string) string {
+	if subject == "with" && rival == "without" {
+		return fmt.Sprintf("%s|%d", name, round)
+	}
+	return fmt.Sprintf("%s|%d|%s|%s", name, round, subject, rival)
+}
+
+func (p pairVerdict) key() string { return pairKey(p.Case, p.Round, p.Subject, p.Rival) }
+
+// subjectIsFirst draws the A/B order from the pair's identity: random across pairs, stable on a rerun.
+func subjectIsFirst(key string) bool { return sha256.Sum256([]byte("ab-order|" + key))[0]%2 == 0 }
+
 func withIsFirst(name string, round int) bool {
-	return sha256.Sum256([]byte(fmt.Sprintf("ab-order|%s|%d", name, round)))[0]%2 == 0
+	return subjectIsFirst(pairKey(name, round, "with", "without"))
 }
 
 func pairText(request string, a, b string) string {
