@@ -81,6 +81,10 @@ func auditBrief(briefs []string, summary triageSummary) briefAudit {
 		return briefAudit{Audited: true, Leak: "nenhum brief do qa-verifier no traço"}
 	}
 	for _, brief := range briefs {
+		// The blind pack pointer (card 440 phase 2) carries the hash itself: the MANIFEST sha the coordinator records.
+		if manifest, ok := pointerManifest(brief); ok && manifest == recorded {
+			return briefAudit{Audited: true}
+		}
 		if briefHashMatches(brief, recorded) {
 			return briefAudit{Audited: true, Leak: templateLeak(brief)}
 		}

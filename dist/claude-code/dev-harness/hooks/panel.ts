@@ -7,9 +7,9 @@ import {
   isHarnessPath, MSG, native, parseGateCommands, parseHarness, taskStatus,
 } from './lib/gate.ts'
 import { ASK_MSG, GH_MSG, cloneAsk, ghDenied } from './lib/gh-guard.ts'
-import { agentName, lastTriageRow, readTriageSetting } from './lib/triage.ts'
+import { lastTriageRow, readTriageSetting } from './lib/triage.ts'
 import {
-  triageError, triageNote, triageSave, triageSection, triageSessionStart, triageSpawn, triageSubmit, type DhRun, type TriageIo,
+  triageClosed, triageError, triageNote, triageSave, triageSection, triageSessionStart, triageSpawn, triageSubmit, type DhRun, type TriageIo,
 } from './lib/triage-wire.ts'
 export { commandDir, commandDirs, deniesAiMention, harnessArgv, HARNESS_SECTION, harnessText, isGateCommand, isHarnessPath, native, parseGateCommands, parseHarness, resolvePath, taskStatus }
 
@@ -150,6 +150,7 @@ async function triageIo($: EngineInterface, cwd?: string): Promise<TriageIo> {
   return {
     root: rootDir,
     dh: dhRun($, rootDir),
+    harness: Boolean(h && h.mode !== 'none'),
     sessionDir: h && h.mode !== 'none' ? await sessionDirOf($) : undefined,
     setting: async () => (await readProject($, rootDir)).triage,
     row: async () => {
@@ -391,8 +392,9 @@ export const register: Register = on => {
 
   on('agent.spawn', ($, e, next) => denySpawn({}, e, async (x0: typeof e) => {
     const x = forceCuratorModel(x0) // verification of F3: a curator dispatch that does not ask for sonnet or above runs on sonnet
-    // card 440: an exception passes any other dispatch but denies the verifier (fail closed)
-    const why = await triageSpawn(x.subagentType, x.prompt, () => triageIo($, x.cwd)).catch(err => agentName(x.subagentType) === 'qa-verifier' ? triageError(err) : undefined)
+    // card 440: the decision is taken before the call, since an accepted reviewer pointer turns builderVisto off
+    const closed = triageClosed(x.subagentType, x.prompt)
+    const why = await triageSpawn(x.subagentType, x.prompt, () => triageIo($, x.cwd)).catch(err => closed ? triageError(err) : undefined)
     if (why) return { deny: why }
     const r = await next(x)
     if (r.agentId) { triageNote(x.subagentType); agentTypes.set(r.agentId, String(x.subagentType)); noteSpawn(x, r.agentId, r.model); recordSpawn($, x.subagentType, r.agentId) }

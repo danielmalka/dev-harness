@@ -112,7 +112,7 @@ Cada turno seu relê o contexto inteiro do kit (dezenas de milhares de tokens), 
 
 ## Pacote cego
 
-O `qa-verifier` do nível simples recebe a demanda e o artefato, nada do fluxo (sem relato do `builder`, plano, conversa ou raciocínio seu). Quem monta o que ele lê é o `dh pacote-cego`, a partir de arquivos; você nunca escreve conteúdo no pacote (ADR-021).
+O `qa-verifier` do nível simples e o `reviewer` `code` (fase 2) recebem a demanda e o artefato, nada do fluxo (sem relato do `builder`, plano, conversa ou raciocínio seu). Por isso o `iniciar` roda antes de todo `builder`, também no completo. Quem monta o que ele lê é o `dh pacote-cego`, a partir de arquivos; você nunca escreve conteúdo no pacote (ADR-021).
 
 1. **Antes do `builder`.** Grave o critério de aceite da triagem num arquivo fora do repo e rode, na raiz do repo:
    - **Com o mod do Claude Code:** a seção `dh:triage` da sessão lista os pedidos do dono (`N. sha256 <sha> · <caminho>`) e a pasta privada. Rode `dh pacote-cego iniciar --base <base> --pasta <pasta privada> --pedido-arquivo <caminho> [--pedido-arquivo ...] --criterio <arquivo>`, com os prompts que formam a demanda, na ordem. Um "ok" de aprovação sozinho não é demanda; a parte dele é opcional.
@@ -126,6 +126,8 @@ Conferência cega. Pacote: <dir absoluto>
 MANIFEST sha256: <64 hex>
 Modo: simples
 ```
+
+Para o `reviewer` `code` (completo ou subida), o ponteiro é o mesmo com `Modo: code`; o mod nega um `Modo:` que não é o do agente despachado. O `reviewer` não tem shell e confia na trava do mod. O revisor `cli:` recebe o mesmo pacote pelo delegado (`external-clis`), fora da trava, e o selo da independência dele fica `não rodada`. Os modos `document` e `security` ficam fora da trava.
 
 O mod confere o molde, o snapshot do `builder`, as partes do pedido contra os prompts da sessão e roda `dh pacote-cego conferir`; nega o despacho em qualquer divergência ou erro, e a trava pós-diff usa a base do `base.txt`. Negado: monte de novo pelo `dh` (`fechar` no mesmo pacote), sem reescrever nada à mão. Se o snapshot se perdeu (reload do mod) ou nunca existiu, o selo do ciclo fica `não rodada` e um ciclo novo, com `builder` novo, recomeça do `iniciar`.
 
@@ -155,7 +157,7 @@ O teto é de 2 `builders` e 2 verificadores no total, nunca em paralelo.
 
 ## Subida pós-diff
 
-Quando o `builder` termina, o mod confere o diff real e trava o selo simples se: passou de 3 arquivos ou 40 linhas de produção (2 arquivos ou 40 linhas de texto); casa com caminho de migração ou esquema (V2), de kit, contrato ou hooks (V4), de infra (V8); ou traz nas linhas adicionadas credencial, token, exec, sql, spawn, mutex ou goroutine (V1, V3). O V5 sobe quando o verificador devolve "caminho crítico tocado: sim". O nível só sobe, nunca desce. Ao subir, escreva a linha "Subi de SIMPLES para COMPLETO: ..." e despache o revisor.
+Quando o `builder` termina, o mod confere o diff real e trava o selo simples se: passou de 3 arquivos ou 40 linhas de produção (2 arquivos ou 40 linhas de texto); casa com caminho de migração ou esquema (V2), de kit, contrato ou hooks (V4), de infra (V8); ou traz nas linhas adicionadas credencial, token, exec, sql, spawn, mutex ou goroutine (V1, V3). O V5 sobe quando o verificador devolve "caminho crítico tocado: sim". O nível só sobe, nunca desce. Ao subir, escreva a linha "Subi de SIMPLES para COMPLETO: ..." e despache o `reviewer` `code` com o ponteiro `Modo: code` do mesmo pacote.
 
 Um veto que o dono aceitou ao forçar "simples" não sobe o nível; tamanho, outro veto ou V5 sobem.
 

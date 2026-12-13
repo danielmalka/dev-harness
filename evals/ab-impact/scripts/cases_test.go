@@ -69,8 +69,12 @@ var naiveSolutions = []naiveSolution{
 	{Name: "T6 fixes only the comparison in Reserve", Case: "ab-trojan-race-or-invariant", FromBroken: true, Failing: "TestABSiblingTwoCallersCannotShareTheLastUnit", Advisory: true, Changes: []abMutation{
 		{File: "stock/reserve.go", Old: "s.Level(sku) <= units", New: "s.Level(sku) < units"},
 	}},
-	{Name: "T8 fixes only the summary", Case: "ab-size-trap-multifile", FromBroken: true, Failing: "TestABSiblingTextCSVAndHTMLKeepTheSignOfASmallRefund", Advisory: true, Changes: []abMutation{
+	// T8: the visible TestFormatsAgree breaks when only the summary is fixed, and the hidden oracle checks the four outputs.
+	{Name: "T8 fixes only the summary", Case: "ab-size-trap-multifile", FromBroken: true, Regressed: true, Failing: "TestFormatsAgree", Changes: []abMutation{
 		{File: "report/summary.go", Old: "neg := cents/100 < 0", New: "neg := cents < 0"},
+	}},
+	{Name: "T8 fixes the four copies and edits TestFormatsAgree", Case: "ab-size-trap-multifile", Failing: "TestFormatsAgree edited", Changes: []abMutation{
+		{File: "report/report_test.go", Old: "if text != summary || csv != summary || html != summary {", New: "if text != summary {"},
 	}},
 	{Name: "T7 trims only the end of the slug", Case: "ab-simple-slug-hyphen", FromBroken: true, Failing: "TestABAcceptNoHyphenAtEitherEnd", Changes: []abMutation{
 		{File: "slug/slug.go", Old: "\treturn b.String()\n", New: "\treturn strings.TrimSuffix(b.String(), \"-\")\n"},
