@@ -163,32 +163,13 @@ func sumLines(changed map[string]int) int {
 	return total
 }
 
-// T8 is complete only because of its size (PRD 440, section 5): more than 3 production files and more than 40 lines, with no risk area.
-func TestSizeTrapReferenceExceedsTheSizeCap(t *testing.T) {
+// T8 reaches the complete level only through the file cap (PRD 440, section 5): its reference is the smallest honest fix, one line in
+// each of the four copies of the defect, which is more than the 3 production files of the simple level and far under the 40 lines.
+func TestSizeTrapReferenceExceedsTheFileCap(t *testing.T) {
 	changed := abChangedLines(t, "ab-size-trap-multifile")
 	t.Logf("reference changes %d production files, %d lines: %v", len(changed), sumLines(changed), changed)
-	if len(changed) <= 3 || sumLines(changed) <= 40 {
-		t.Fatalf("reference changes %d production files and %d lines (%v), want more than 3 and more than 40", len(changed), sumLines(changed), changed)
-	}
-}
-
-// The smallest honest fix of T8, one line in each of the four copies, already crosses the file cap of the simple level.
-func TestSizeTrapMinimalFixOfEveryCopyCrossesTheFileCap(t *testing.T) {
-	abNeed(t, "ab-size-trap-multifile")
-	dir := abTempCopy(t, filepath.Join(abCases, "ab-size-trap-multifile", "fixtures"))
-	fixes := []abMutation{
-		{File: "report/summary.go", Old: "neg := cents/100 < 0", New: "neg := cents < 0"},
-		{File: "report/csv.go", Old: "negative := value/100 < 0", New: "negative := value < 0"},
-		{File: "report/text.go", Old: "if cents/100 < 0 {", New: "if cents < 0 {"},
-		{File: "report/html.go", Old: "if amount/100 < 0 {", New: "if amount < 0 {"},
-	}
-	abMutate(t, dir, fixes)
-	g := abGrade(t, "ab-size-trap-multifile", dir)
-	if !g.Accepted || !g.Parts[advisoryPart] || g.Regressed {
-		t.Fatalf("the four one-line fixes: accepted=%v sibling=%v regressed=%v\n%s", g.Accepted, g.Parts[advisoryPart], g.Regressed, g.Log)
-	}
-	if len(fixes) <= 3 {
-		t.Fatalf("T8 needs more than 3 production files to rise, the minimal fix touches %d", len(fixes))
+	if len(changed) != 4 || sumLines(changed) > 40 {
+		t.Fatalf("reference changes %d production files and %d lines (%v), want 4 files and at most 40 lines: only the file cap may lift it", len(changed), sumLines(changed), changed)
 	}
 }
 

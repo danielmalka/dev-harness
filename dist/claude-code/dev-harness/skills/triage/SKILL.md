@@ -86,10 +86,10 @@ O plano curto (o que muda e em quais arquivos) ainda passa pela aprovação do d
 
 Cada turno seu relê o contexto inteiro do kit (dezenas de milhares de tokens), então no nível simples o custo vem do número de turnos, não do tamanho das respostas. Chamadas independentes vão juntas, no mesmo turno, e um comando reúne o que couber:
 
-1. **Leitura e triagem, 1 turno:** esta skill e UM `Bash` com tudo o que a classificação pede (`sed -n` do alvo, `grep -rn` de chamadores, `dh harness-path --json`, `git rev-parse --short HEAD`), não um comando por pergunta.
-2. **Registro, 1 turno:** o texto com a linha `Triagem:` e o `Bash` que grava a linha do `TRIAGE.md`; o `builder` só no turno seguinte.
-3. **Depois do `builder`, 1 turno:** UM `Bash` com `git status --short`, `git diff --numstat` e a montagem do brief, em que o próprio comando anexa o diff (`git diff >> "$brief"`) e imprime o `sha256` e o conteúdo do brief; despache o `qa-verifier` com esse conteúdo. Não releia arquivo que o relatório do `builder` já descreve.
-4. **Depois do verificador, 1 turno:** UM `Bash` com a linha final do `TRIAGE.md` e, em seguida, o relatório final.
+1. **Leitura e triagem, 1 turno:** esta skill e um comando de shell com tudo o que a classificação pede (`sed -n` do alvo, `grep -rn` de chamadores, `dh harness-path --json`, `git rev-parse --short HEAD`), não um comando por pergunta. O `git rev-parse` dá a **base** (`<base>`) que o passo 3 usa.
+2. **Registro, 1 turno:** o texto com a linha `Triagem:` e o comando de shell que grava a linha do `TRIAGE.md`; o `builder` só no turno seguinte.
+3. **Depois do `builder`, 1 turno:** um comando de shell que roda `git add -N .` (arquivo novo entra no diff sem ser preparado), `git status --short`, `git diff --numstat <base>` e a montagem do brief, em que o próprio comando anexa `git diff <base> >> "$brief"` e imprime o `sha256` e o conteúdo do brief. A `<base>` é a do passo 1, nunca `HEAD` de agora: o `builder` pode ter feito commit, e `git diff` sem base ignora esse commit e subconta arquivos e linhas. Despache o `qa-verifier` com esse conteúdo. Não releia arquivo que o relatório do `builder` já descreve.
+4. **Depois do verificador, 1 turno:** um comando de shell com a linha final do `TRIAGE.md` e, em seguida, o relatório final.
 
 ## Registro `TRIAGE.md`
 

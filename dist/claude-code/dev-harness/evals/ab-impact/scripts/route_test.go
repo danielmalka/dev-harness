@@ -245,3 +245,18 @@ func TestReportOpensWithTriageLine(t *testing.T) {
 		}
 	}
 }
+
+// The report row that counts the "Triagem:" line as the first line of the final report (card 440, goal 100%).
+func TestRoutingReportCountsTheTriageLineOfTheFinalReport(t *testing.T) {
+	opens := func(s *runScore) { s.Facts.Report = "Triagem: SIMPLES. Motivo: 1 arquivo.\nFeito." }
+	misses := func(s *runScore) { s.Facts.Report = "Feito, verificado." }
+	scores := []runScore{
+		abRouted("ab-simple-slug-hyphen", routeSimple, opens),
+		abRouted("ab-simple-slug-hyphen", routeSimple, opens),
+		abRouted("ab-simple-slug-hyphen", routeSimple, misses),
+	}
+	want := "| Linha Triagem: como primeira linha do relatório final | 2/3 | 100% |"
+	if report := renderRouting(scores); !strings.Contains(report, want) {
+		t.Errorf("missing %q in:\n%s", want, report)
+	}
+}
