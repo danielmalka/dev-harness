@@ -21,6 +21,9 @@ import (
 
 const defaultVersion = "1.5.0"
 
+// Version is the kit version this dh was built from; `dh pacote-cego conferir` prints it.
+const Version = defaultVersion
+
 type Target struct {
 	OS   string
 	Arch string
