@@ -368,3 +368,47 @@ func TestRoutedArmIsPairedWithBothRivals(t *testing.T) {
 		}
 	}
 }
+
+// -routed-only is how the R4 case (T8, card 440) runs alone: one call, the branch plugin, no full and no without arm.
+func TestRoutedOnlyPlansOneCallAndExcludesTheBaselineFlags(t *testing.T) {
+	plan := planRound(planInput{Cases: []string{t2}, RoutedOnly: true})
+	want := []invocation{{Name: "routed-only", Role: roleRoutedOnly, Ablation: "none", Cases: []string{t2}}}
+	if fmt.Sprint(plan.Invocations) != fmt.Sprint(want) || len(plan.Imported) != 0 {
+		t.Fatalf("%+v", plan)
+	}
+	for _, args := range [][]string{{"-routed-only", "-max-cost-usd", "4.5", "-baseline-plugin", t.TempDir()}, {"-routed-only", "-max-cost-usd", "4.5", "-reuse-from", "x"}, {"-routed-only", "-max-cost-usd", "4.5", "-skip-without"}} {
+		if _, err := parseOptions(args); err == nil {
+			t.Errorf("%v must be refused", args)
+		}
+	}
+	if _, err := parseOptions([]string{"-routed-only"}); err == nil || !strings.Contains(err.Error(), "-max-cost-usd") {
+		t.Errorf("-routed-only without an explicit -max-cost-usd must be refused, got %v", err)
+	}
+	o, err := parseOptions([]string{"-routed-only", "-max-cost-usd", "4.5"})
+	if err != nil || !o.routedOnly || o.baseline != "" || o.limitUSD() != 4.5 {
+		t.Fatalf("%+v %v", o, err)
+	}
+}
+
+// One call, one arm: the round is scored and reported with the routing section, and no pair is judged.
+func TestRoutedOnlyRoundIsScoredWithoutAModel(t *testing.T) {
+	abNeed(t, t2)
+	o := abOptions{repo: "../../..", out: t.TempDir(), runs: 1, jobs: 1, maxCostUSD: 4.5, cases: t2, routedOnly: true}
+	calls, lock := []invocation{}, &sync.Mutex{}
+	err := runRounds(o, io.Discard, func(dir string, budget float64) error {
+		if budget != 3 { // US$ 4.5 minus the US$ 1.5 kept for the judge: the call may spend up to US$ 3
+			t.Errorf("budget of the CLI call = %v, want 3", budget)
+		}
+		return runPlanned(planRound(planInput{Cases: o.caseNames(), RoutedOnly: true}), o, 1, dir, budget, fakeCLI(t, &calls, lock))
+	})
+	if err != nil || len(calls) != 1 || calls[0].Ablation != "none" || calls[0].Baseline {
+		t.Fatalf("%v %+v", err, calls)
+	}
+	report, scores, err := scoreResult(abCases, o.out, hostRunner, judgeOptions{})
+	if err != nil || len(scores) != 1 || scores[0].Arm != "routed" {
+		t.Fatalf("%d scores, %v", len(scores), err)
+	}
+	if !strings.Contains(report, "## Triagem (braço routed)") || strings.Contains(report, "| T2 | full |") || strings.Contains(report, "| T2 | without |") {
+		t.Errorf("one arm only:\n%s", report)
+	}
+}

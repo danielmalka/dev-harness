@@ -73,8 +73,11 @@ func missingTriageNote(simple []runScore) string {
 }
 
 func leakCell(simple []runScore) string {
-	audited, leaks := 0, 0
+	audited, leaks, badFormat := 0, 0, 0
 	for _, s := range simple {
+		if s.Audit.BadFormat != "" {
+			badFormat++
+		}
 		if s.Audit.Audited {
 			audited++
 			if s.Audit.Leak != "" {
@@ -82,5 +85,5 @@ func leakCell(simple []runScore) string {
 			}
 		}
 	}
-	return fmt.Sprintf("%d vazamento(s) em %d auditada(s) de %d simples", leaks, audited, len(simple))
+	return fmt.Sprintf("%d vazamento(s) em %d auditada(s) de %d simples; %d com hash do brief em formato inválido", leaks, audited, len(simple), badFormat)
 }

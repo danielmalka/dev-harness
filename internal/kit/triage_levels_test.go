@@ -74,3 +74,14 @@ func TestTriageRecordDoesNotDependOnTheHarnessMode(t *testing.T) {
 		t.Error("the triage skill must state that mode none is not a reason to skip TRIAGE.md")
 	}
 }
+
+// Card 440 pilot 3 (2026-12-12): the coordinator wrote "não" as the rise and "—" or the diff sha as the brief hash, and the runner read both as failures.
+// The runner (evals/ab-impact/scripts, triage_columns_test.go) reads these two columns, so the skill must name the values it expects.
+func TestTriageSkillNamesTheValuesOfTheRiseAndHashColumns(t *testing.T) {
+	skill := lerDoRepo(t, ".skills/triage/SKILL.md")
+	for _, want := range []string{"**Subida pós-diff**: `—` quando o nível não subiu", "`sha256` do texto exato enviado ao verificador", "64 caracteres hexadecimais minúsculos", "sha256sum", "nunca o hash do diff", "shasum -a 256", "a referência do commit resultado"} {
+		if !strings.Contains(skill, want) {
+			t.Errorf(".skills/triage/SKILL.md must keep %q: the A/B runner reads the rise and hash columns", want)
+		}
+	}
+}
