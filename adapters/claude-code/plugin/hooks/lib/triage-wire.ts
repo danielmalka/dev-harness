@@ -66,12 +66,19 @@ const rise = (reasons: string[]) =>
   'Escreva a linha "Subi de SIMPLES para COMPLETO: ..." para o dono, despache o reviewer e depois o qa-verifier do fluxo completo.'
 
 const SEAL = 'O selo da conferência fica `não rodada` com este motivo; nunca vira "verificado".'
-const needPointer = (who: string) => `dev-harness: houve builder nesta sessão: ${who} recebe só o ponteiro de 3 linhas do pacote cego ` +
-  '(`dh pacote-cego iniciar` antes do builder, `fechar` depois; skill `triage`), nunca um brief digitado. ' + SEAL
+// Without the session folder (no harness, or a session without id) no pointer can check out; it still denies, as a lost snapshot does.
+const needPointer = (who: string, sessionDir: string | undefined) => `dev-harness: houve builder nesta sessão: ${who} recebe só o ponteiro de 3 linhas do pacote cego ` +
+  '(`dh pacote-cego iniciar` antes do builder, `fechar` depois; skill `triage`), nunca um brief digitado. ' +
+  (sessionDir ? '' : 'Falta a pasta da sessão do mod (sem harness ou sessão sem id): nenhum ponteiro confere; configure com `/dh:setup` e recomece com um builder novo. ') + SEAL
 const MODE: Record<string, 'simples' | 'code'> = { 'qa-verifier': 'simples', reviewer: 'code' }
 // The reviewer in mode document or security reviews no builder diff (phase 2). shortcut: a word match, so a code prompt that cites
 // "security" in passing passes; upgrade if the pilot shows it.
 const notCode = (prompt: unknown) => /\b(document|security)\b/i.test(String(prompt ?? ''))
+// An exception in the check denies (fail closed): the verifier, a pointer, and the reviewer code after a builder; any other passes.
+export const triageClosed = (subagentType: unknown, prompt: unknown) => {
+  const name = agentName(subagentType)
+  return name === 'qa-verifier' || (name === 'reviewer' && (looksPointer(prompt) || (blind.builderSeen && !notCode(prompt))))
+}
 const packBad = (why: string) => `dev-harness: o pacote cego não confere: ${why}. ${SEAL} ` +
   'Monte de novo pelo dh (`dh pacote-cego fechar <dir>` no mesmo pacote), sem reescrever nada à mão; sem snapshot, um ciclo novo com builder novo recomeça do `iniciar`.'
 // panel.ts turns any exception of the check into this deny for the verifier (fail closed, card 440).
@@ -118,12 +125,11 @@ export async function triageSpawn(subagentType: unknown, prompt: unknown, io: ()
     const lvl = levelInForce(state, await t.row())
     return lvl.level === 'simples' ? rises(v.base, t, lvl.accepted, true) : undefined
   }
-  // Without a session folder (no harness) the mod saves no prompt, so no pointer could pass: no lock, and the seal stays `não rodada`.
-  if (name === 'reviewer') return t.sessionDir ? needPointer('o reviewer `code`') : undefined
+  if (name === 'reviewer') return needPointer('o reviewer `code`', t.sessionDir)
   state.setting = await t.setting()
   const lvl = levelInForce(state, await t.row())
   if (lvl.level !== 'simples') return undefined
-  if (blind.builderSeen && t.sessionDir) return needPointer('o qa-verifier da tarefa SIMPLES')
+  if (blind.builderSeen) return needPointer('o qa-verifier da tarefa SIMPLES', t.sessionDir)
   const bad = validateBlindBrief(prompt)
   if (bad) return brief(bad, lvl.presumed)
   return rises(briefBase(prompt), t, lvl.accepted)

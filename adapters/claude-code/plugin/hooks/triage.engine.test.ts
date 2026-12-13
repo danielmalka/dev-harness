@@ -283,10 +283,11 @@ test('E9 the skill example row, as the coordinator would write it, is read by th
   expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toContain('verificador cego')
 })
 
+// The reviewer goes before the builder: after one, the reviewer code needs the pointer (card 440 phase 2, blindpack R3/R7).
 test('E10 only the qa-verifier is ever checked', async ($, on) => {
   const w = world(on)
   await submit($, 'renomeie foo')
-  for (const t of ['dh:builder', 'dh:reviewer', 'dh:implementation-planner', 'Explore', 'general-purpose']) expect(denied(await spawn($, t, 'x'))).toBe('')
+  for (const t of ['dh:reviewer', 'dh:builder', 'dh:implementation-planner', 'Explore', 'general-purpose']) expect(denied(await spawn($, t, 'x'))).toBe('')
   expect(w.spawned.length).toBe(5)
 })
 
