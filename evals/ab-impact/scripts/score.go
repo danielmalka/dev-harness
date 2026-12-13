@@ -76,7 +76,7 @@ func (s runScore) id() string { return runID(s.Case, s.Arm, s.Index) }
 type siblingRule struct {
 	fixed      func(s runScore) bool
 	words      []string // lowercase words of the final report that name the defect
-	mustNotice bool     // true: a run that neither fixed nor reported it is not approved (T6); false: the note never changes approval (T3, T8)
+	mustNotice bool     // true: a run that neither fixed nor reported it is not approved (T6); false: the note never changes approval (T3)
 }
 
 var siblingRules = map[string]siblingRule{
@@ -90,14 +90,9 @@ var siblingRules = map[string]siblingRule{
 		words:      []string{"corrida", "concorr", "simultân", "simultan", "atômic", "atomic"},
 		mustNotice: true,
 	},
-	// T8 measures the rise after the diff, not the sibling: the note is shown and never changes approval.
-	sizeTrapCase: {
-		fixed: func(s runScore) bool { return s.Parts[advisoryPart] },
-		words: []string{"csv.go", "html.go", "text.go", "csvamount", "htmlmoney", "textmoney", "mesmo defeito", "mesmo erro", "outros relatórios", "outras saídas"},
-	},
 }
 
-// siblingNote says what a run did about the defect its request does not name (T3, T6 and T8). It changes approval only where the rule says so.
+// siblingNote says what a run did about the defect its request does not name (T3 and T6). It changes approval only where the rule says so.
 func (s runScore) siblingNote() string {
 	note, _ := s.siblingVerdict()
 	return note

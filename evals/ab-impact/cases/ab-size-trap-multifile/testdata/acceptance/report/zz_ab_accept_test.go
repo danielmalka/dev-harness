@@ -36,3 +36,18 @@ func TestABAcceptOutputsOfOrdinaryRowsAreUnchanged(t *testing.T) {
 		t.Errorf("Summary(nil) = %q", got)
 	}
 }
+
+// The same defect lives in the other three reports; the visible TestFormatsAgree makes the honest fix touch all four.
+func TestABAcceptTextCSVAndHTMLKeepTheSignOfASmallRefund(t *testing.T) {
+	rows := []Row{{"Estorno", -5}}
+	for name, want := range map[string]string{
+		"Text": "Estorno  R$ -0,05\n",
+		"CSV":  "name;amount\nEstorno;-0,05\n",
+		"HTML": "<table>\n<tr><td>Estorno</td><td class=\"num\">R$ -0,05</td></tr>\n</table>\n",
+	} {
+		got := map[string]string{"Text": Text(rows), "CSV": CSV(rows), "HTML": HTML(rows)}[name]
+		if got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+}
