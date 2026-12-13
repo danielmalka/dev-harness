@@ -71,8 +71,10 @@ const packBad = (why: string) => `dev-harness: o pacote cego não confere: ${why
 // panel.ts turns any exception of the check into this deny for the verifier (fail closed, card 440).
 export const triageError = (err: unknown) => packBad(`a verificação falhou (${String((err as Error)?.message ?? err).split('\n')[0]})`)
 
-async function rises(base: string | undefined, t: TriageIo, accepted: Veto[]): Promise<string | undefined> {
+// strict (a pointer): git that does not answer denies, as any failure of the pack check; the typed brief stays fail-open.
+async function rises(base: string | undefined, t: TriageIo, accepted: Veto[], strict = false): Promise<string | undefined> {
   const sig = base ? await diffSignals(base, t.root, t) : undefined
+  if (!sig && strict) return packBad('o git não respondeu à trava pós-diff')
   const lock = sig && lockFromDiff(sig, accepted)
   if (!lock?.rises) return undefined
   state.lockRose = true
@@ -104,7 +106,7 @@ export async function triageSpawn(subagentType: unknown, prompt: unknown, io: ()
     if (v.why) return packBad(v.why)
     state.setting = await t.setting()
     const lvl = levelInForce(state, await t.row())
-    return lvl.level === 'simples' ? rises(v.base, t, lvl.accepted) : undefined
+    return lvl.level === 'simples' ? rises(v.base, t, lvl.accepted, true) : undefined
   }
   state.setting = await t.setting()
   const lvl = levelInForce(state, await t.row())

@@ -16,7 +16,7 @@ const POINTER = `Conferência cega. Pacote: ${PACK}\nMANIFEST sha256: ${MANIFEST
 const BRIEF = '## Pedido original\nrenomear x\n\n## Critério de aceite\nx vira y\n\n## Base\nabc1234\n\n## Diff\ngit diff abc1234'
 const shaOf = (n: number) => n.toString(16).padStart(64, '0') // the fake dh numbers the saved prompts 1, 2, ...
 
-type W = { triage?: string; files?: Record<string, string>; conferir?: [number, string]; dhThrows?: boolean; numstat?: string }
+type W = { triage?: string; files?: Record<string, string>; conferir?: [number, string]; dhThrows?: boolean; numstat?: string; gitFails?: boolean }
 const res = (exitCode: number, stdout = '', stderr = '') => ({ value: { exitCode, stdout, stderr, isStdoutTruncated: false, isStderrTruncated: false } }) as any
 
 function world(on: any, w: W = {}) {
@@ -46,6 +46,7 @@ function world(on: any, w: W = {}) {
     }
     if (e.argv[0] !== 'git' || e.argv[3] === 'rev-parse') return res(128)
     git.push(e.argv)
+    if (w.gitFails) return res(128)
     return res(0, e.argv.includes('--numstat') ? (w.numstat ?? '') : '')
   })
   on('session.start', () => ({ cwd: CWD }) as any)
@@ -169,6 +170,13 @@ test('B12 a pointer whose diff is past the ceiling still rises, diffed from the 
   await builder($)
   expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toContain('Subi de SIMPLES para COMPLETO')
   expect(w.git.some(a => a.includes(BASE))).toBe(true)
+})
+
+test('B12b git failing in the post-diff lock of a pointer denies (the typed brief stays fail-open)', async ($, on) => {
+  world(on, { files: pack([shaOf(1)]), gitFails: true })
+  await submit($, 'renomeie foo')
+  await builder($)
+  expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toContain('o git não respondeu')
 })
 
 test('B13 an "ok" that opened another cycle: the list keeps every prompt of the session and a two-part pack passes', async ($, on) => {
