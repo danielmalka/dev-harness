@@ -336,3 +336,69 @@ func TestStartRefuses(t *testing.T) {
 		t.Error("Start accepted a base that looks like an option")
 	}
 }
+
+func TestSweepKeepsForeignPrefixedFolder(t *testing.T) {
+	repo, root := newRepo(t)
+	foreign := filepath.Join(root, Prefix+"x") // named like a pack, but no ANTES.sha256: not ours
+	write(t, filepath.Join(foreign, "keep.txt"), "owner data")
+	past := time.Now().Add(-25 * time.Hour)
+	if err := os.Chtimes(foreign, past, past); err != nil {
+		t.Fatal(err)
+	}
+	start(t, repo, root)
+	if _, err := os.Stat(filepath.Join(foreign, "keep.txt")); err != nil {
+		t.Errorf("sweep removed a folder that is not a pack: %v", err)
+	}
+}
+
+func TestStartKeepsModeOfExistingRoot(t *testing.T) {
+	repo, root := newRepo(t)
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	start(t, repo, root)
+	if info, err := os.Stat(root); err != nil || info.Mode().Perm() != 0o755 {
+		t.Errorf("existing root mode changed: %v %v", info.Mode().Perm(), err)
+	}
+	fresh := filepath.Join(filepath.Dir(root), "fresh")
+	start(t, repo, fresh)
+	if info, err := os.Stat(fresh); err != nil || info.Mode().Perm() != 0o700 {
+		t.Errorf("new root mode = %v, want 0700 (%v)", info.Mode().Perm(), err)
+	}
+}
+
+func TestStartRefusesRootInsideRepoThroughSymlink(t *testing.T) {
+	repo, _ := newRepo(t)
+	alias := filepath.Join(filepath.Dir(repo), "alias") // alias -> repo, so alias/packs is inside the repo
+	if err := os.Symlink(repo, alias); err != nil {
+		t.Skipf("no symlinks here: %v", err)
+	}
+	inside := filepath.Join(alias, "packs")
+	if _, err := Start(repo, inside, "HEAD", [][]byte{[]byte("x")}, OriginDeclared, nil, time.Now()); err == nil {
+		t.Error("Start accepted a pack folder inside the repo through a symlink")
+	}
+	if _, err := os.Stat(filepath.Join(repo, "packs")); !os.IsNotExist(err) {
+		t.Error("Start created the pack folder inside the repo")
+	}
+}
+
+func TestCloseNamesNestedRepo(t *testing.T) {
+	repo, root := newRepo(t)
+	dir := start(t, repo, root)
+	nested := filepath.Join(repo, "vendor", "sub")
+	if err := os.MkdirAll(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	gitT(t, nested, "init", "-q")
+	write(t, filepath.Join(nested, "f.txt"), "x\n")
+	_, _, _, err := Close(repo, dir)
+	if err == nil {
+		t.Fatal("Close passed with a nested repo among the untracked")
+	}
+	if !strings.Contains(err.Error(), "vendor/sub") || !strings.Contains(err.Error(), "aninhado") {
+		t.Errorf("Close error %q does not name the path and the reason", err)
+	}
+}

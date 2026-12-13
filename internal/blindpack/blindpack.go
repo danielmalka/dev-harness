@@ -109,6 +109,9 @@ func Diff(repo, base string) ([]byte, error) {
 		if name == "" {
 			continue
 		}
+		if strings.HasSuffix(name, "/") { // ls-files lists a nested repo as a folder; diff --no-index would drop it silently
+			return nil, fmt.Errorf("não rastreado %s é um repositório git aninhado: o diff não o cobre; versione-o, ignore-o ou remova-o", name)
+		}
 		one, err := git(top, true, "diff", "--no-index", "--no-color", "--no-ext-diff", "--no-textconv", "--", os.DevNull, name)
 		if err != nil {
 			return nil, err
@@ -179,14 +182,19 @@ func Start(repo, root, base string, parts [][]byte, origin string, criterio []by
 	if root, err = filepath.Abs(root); err != nil {
 		return "", err
 	}
-	if rel, err := filepath.Rel(top, root); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("a pasta do pacote fica dentro do repo: %s", root)
-	}
-	if err := os.MkdirAll(root, 0o700); err != nil {
+	if inside, err := within(top, root); err != nil || inside {
+		if err == nil {
+			err = fmt.Errorf("a pasta do pacote fica dentro do repo: %s", root)
+		}
 		return "", err
 	}
-	if err := os.Chmod(root, 0o700); err != nil {
-		return "", err
+	if !exists(root) { // only a folder dh creates is made private; an existing one keeps the owner's mode
+		if err := os.MkdirAll(root, 0o700); err != nil {
+			return "", err
+		}
+		if err := os.Chmod(root, 0o700); err != nil {
+			return "", err
+		}
 	}
 	copyPath, err := antesCopy(top, "x")
 	if err != nil {
@@ -240,12 +248,12 @@ func Start(repo, root, base string, parts [][]byte, origin string, criterio []by
 	return dir, err
 }
 
-// sweep removes the folders of root older than MaxAge; with packsOnly, only those named with Prefix (the mod keeps the
-// owner's private prompt files next to the packs).
+// sweep removes the folders of root older than MaxAge; with packsOnly, only real packs (isPack), since the mod keeps the
+// owner's private prompt files next to the packs and a folder merely named with Prefix is not ours.
 func sweep(root string, packsOnly bool, now time.Time) {
 	entries, _ := os.ReadDir(root)
 	for _, e := range entries {
-		if !e.IsDir() || (packsOnly && !strings.HasPrefix(e.Name(), Prefix)) {
+		if !e.IsDir() || (packsOnly && isPack(filepath.Join(root, e.Name())) != nil) {
 			continue
 		}
 		if info, err := e.Info(); err == nil && now.Sub(info.ModTime()) > MaxAge {
