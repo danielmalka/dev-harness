@@ -16,7 +16,7 @@ const POINTER = `Conferência cega. Pacote: ${PACK}\nMANIFEST sha256: ${MANIFEST
 const BRIEF = '## Pedido original\nrenomear x\n\n## Critério de aceite\nx vira y\n\n## Base\nabc1234\n\n## Diff\ngit diff abc1234'
 const shaOf = (n: number) => n.toString(16).padStart(64, '0') // the fake dh numbers the saved prompts 1, 2, ...
 
-type W = { triage?: string; files?: Record<string, string>; conferir?: [number, string]; dhThrows?: boolean; numstat?: string; gitFails?: boolean }
+type W = { triage?: string; files?: Record<string, string>; conferir?: [number, string]; dhThrows?: boolean; numstat?: string; gitFails?: boolean; mode?: string }
 const res = (exitCode: number, stdout = '', stderr = '') => ({ value: { exitCode, stdout, stderr, isStdoutTruncated: false, isStderrTruncated: false } }) as any
 
 function world(on: any, w: W = {}) {
@@ -33,7 +33,7 @@ function world(on: any, w: W = {}) {
   on('fs.exists', () => ({ value: false }) as any)
   on('fs.write', () => ({ value: undefined }) as any)
   on('process.run', (_$: any, e: any) => {
-    if (e.argv[1] === 'harness-path') return res(0, JSON.stringify({ mode: 'repo', dir: `${CWD}/.harness`, metrics: '/h/metrics/tp' }))
+    if (e.argv[1] === 'harness-path') return res(0, JSON.stringify({ mode: w.mode ?? 'repo', dir: `${CWD}/.harness`, metrics: '/h/metrics/tp' }))
     if (e.argv[1] === 'pacote-cego') {
       if (w.dhThrows) throw new Error('spawn dh ENOENT')
       dh.push({ args: e.argv.slice(1), stdin: e.init?.stdin })
@@ -87,10 +87,13 @@ test('B1 the owner prompt goes to guardar-pedido on stdin; the section lists pat
   expect(s).not.toContain('renomeie foo')
 })
 
-test('B2 triage: off saves nothing', async ($, on) => {
+test('B2 triage: off still saves the prompt and lists it (the reviewer code lock holds with triage off), without the veto lines', async ($, on) => {
   const w = world(on, { files: { [`${CWD}/.harness/project.yaml`]: 'triage: off\n' } })
-  await submit($, 'renomeie foo')
-  expect(w.dh).toEqual([])
+  await submit($, 'renomeie foo e reescreva a migration')
+  expect(w.dh.map(c => c.args[1])).toEqual(['guardar-pedido'])
+  const s = await section($)
+  expect(s).toContain(`1. sha256 ${shaOf(1)}`)
+  expect(s).not.toContain('SIMPLES PROIBIDO')
 })
 
 test('B3 the happy path: builder snapshot, pointer, conferir, and the post-diff lock from the base of base.txt', async ($, on) => {
@@ -201,4 +204,73 @@ test('B15 session.end runs limpar-sessao on the private folder of the session', 
   const w = world(on)
   await $.session.end({ reason: 'other', sessionId: 'S1', resume: {} } as any)
   expect(w.dh.map(c => c.args)).toContainEqual(['pacote-cego', 'limpar-sessao', SESS])
+})
+
+// Card 440 phase 2: the reviewer in mode code gets only the pointer (`Modo: code`) after a builder; document and security stay out.
+const CODE = POINTER.replace('Modo: simples', 'Modo: code')
+const OFF = { [`${CWD}/.harness/project.yaml`]: 'triage: off\n' }
+
+test('R1 the pointer mode must match the agent: simples for the qa-verifier, code for the reviewer', async ($, on) => {
+  const w = world(on, { files: pack([shaOf(1)]) })
+  await submit($, 'renomeie foo')
+  await builder($)
+  expect(denied(await spawn($, 'dh:qa-verifier', CODE))).toContain('Modo: simples')
+  expect(denied(await spawn($, 'dh:reviewer', POINTER))).toContain('Modo: code')
+  expect(w.dh.some(c => c.args[1] === 'conferir')).toBe(false)
+})
+
+test('R2 after a builder, the reviewer code pointer is checked with conferir and passes, also with triage off', async ($, on) => {
+  const w = world(on, { files: { ...pack([shaOf(1)]), ...OFF } })
+  await submit($, 'renomeie foo')
+  await builder($)
+  expect(denied(await spawn($, 'dh:reviewer', CODE))).toBe('')
+  expect(w.dh.some(c => c.args.join(' ') === `pacote-cego conferir ${PACK} --manifest ${MANIFEST}`)).toBe(true)
+})
+
+test('R3 after a builder, a reviewer prompt that is not the pointer is denied, also with triage off', async ($, on) => {
+  world(on, { files: OFF })
+  await submit($, 'renomeie foo')
+  await builder($)
+  const r = denied(await spawn($, 'dh:reviewer', 'Revise no modo code. O builder disse que os testes passaram.'))
+  expect(r).toContain('ponteiro de 3 linhas')
+  expect(r).toContain('não rodada')
+})
+
+test('R4 document and security reviews stay out of the lock (a code prompt that cites security in passing passes: accepted limit)', async ($, on) => {
+  world(on)
+  await submit($, 'renomeie foo')
+  await builder($)
+  expect(denied(await spawn($, 'dh:reviewer', 'Modo document: valide o PRD contra as notas.'))).toBe('')
+  expect(denied(await spawn($, 'dh:reviewer', 'Modo security: a entrada do upload.'))).toBe('')
+  expect(denied(await spawn($, 'dh:reviewer', 'Modo code, sem tema de security.'))).toBe('')
+})
+
+test('R5 a reviewer pointer that does not check out, or whose check throws, is denied (fail closed)', async ($, on) => {
+  world(on, { files: pack([shaOf(1)]), conferir: [1, 'não confere: MANIFEST difere\n'] })
+  await submit($, 'renomeie foo')
+  await builder($)
+  expect(denied(await spawn($, 'dh:reviewer', CODE))).toContain('MANIFEST difere')
+})
+
+test('R5b an exception in the reviewer pointer check denies it', async ($, on) => {
+  world(on, { files: pack([shaOf(1)]), dhThrows: true })
+  await submit($, 'renomeie foo')
+  await builder($)
+  expect(denied(await spawn($, 'dh:reviewer', CODE))).toContain('a verificação falhou')
+})
+
+test('R6 an accepted reviewer code pointer ends the code cycle: builderVisto goes off', async ($, on) => {
+  world(on, { files: pack([shaOf(1)]) })
+  await submit($, 'renomeie foo')
+  await builder($)
+  expect(denied(await spawn($, 'dh:reviewer', CODE))).toBe('')
+  expect(denied(await spawn($, 'dh:reviewer', 'Revise o próximo PR no modo code.'))).toBe('')
+})
+
+test('R7 without a harness the mod cannot save the prompts: no pointer is required (the seal stays `não rodada` by the instructions)', async ($, on) => {
+  world(on, { mode: 'none' })
+  await submit($, 'renomeie foo')
+  await builder($)
+  expect(denied(await spawn($, 'dh:reviewer', 'Revise no modo code.'))).toBe('')
+  expect(denied(await spawn($, 'dh:qa-verifier', BRIEF))).toBe('')
 })

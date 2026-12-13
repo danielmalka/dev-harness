@@ -7,7 +7,7 @@ import {
   isHarnessPath, MSG, native, parseGateCommands, parseHarness, taskStatus,
 } from './lib/gate.ts'
 import { ASK_MSG, GH_MSG, cloneAsk, ghDenied } from './lib/gh-guard.ts'
-import { agentName, lastTriageRow, readTriageSetting } from './lib/triage.ts'
+import { agentName, lastTriageRow, looksPointer, readTriageSetting } from './lib/triage.ts'
 import {
   triageError, triageNote, triageSave, triageSection, triageSessionStart, triageSpawn, triageSubmit, type DhRun, type TriageIo,
 } from './lib/triage-wire.ts'
@@ -391,8 +391,9 @@ export const register: Register = on => {
 
   on('agent.spawn', ($, e, next) => denySpawn({}, e, async (x0: typeof e) => {
     const x = forceCuratorModel(x0) // verification of F3: a curator dispatch that does not ask for sonnet or above runs on sonnet
-    // card 440: an exception passes any other dispatch but denies the verifier (fail closed)
-    const why = await triageSpawn(x.subagentType, x.prompt, () => triageIo($, x.cwd)).catch(err => agentName(x.subagentType) === 'qa-verifier' ? triageError(err) : undefined)
+    // card 440: an exception denies the verifier and a reviewer pointer (fail closed) and passes any other dispatch
+    const closed = (n: string) => n === 'qa-verifier' || (n === 'reviewer' && looksPointer(x.prompt))
+    const why = await triageSpawn(x.subagentType, x.prompt, () => triageIo($, x.cwd)).catch(err => closed(agentName(x.subagentType)) ? triageError(err) : undefined)
     if (why) return { deny: why }
     const r = await next(x)
     if (r.agentId) { triageNote(x.subagentType); agentTypes.set(r.agentId, String(x.subagentType)); noteSpawn(x, r.agentId, r.model); recordSpawn($, x.subagentType, r.agentId) }
