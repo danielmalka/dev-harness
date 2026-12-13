@@ -41,7 +41,7 @@ Não há `hooks.json`, mod, `.claude-plugin/` nem `bin/` no pacote.
 ## Travas e tools
 
 - **Trava de despacho**: só o `coordinator` lista `invoke_subagent` em `tools`; nenhum outro agente do pacote o lista. A trava vem da configuração do `agy`, não de um mod (substitui aqui a trava de runtime do RISK-001).
-- **Tabela de `tools`** (só nomes confirmados no `agy` 1.5.25): `Read` vira `read_file` e `SendMessage` vira `send_message`; `Skill`, `Grep`, `Glob`, `WebFetch`, `LSP`, `ToolSearch` e `Monitor` são omitidos, porque o `agy` não tem equivalente confirmado. O `coordinator` recebe `invoke_subagent`, `run_command`, `read_file`, `write_file`, `edit_file`, `send_message`, `update_steps` e `search_web`. Os leitores (`repo-scout`, `reviewer`, `document-validator`) ficam só com `read_file` e `send_message`: somente leitura e, nesta versão, sem busca. Os outros dez agentes saem sem `tools`.
+- **Tabela de `tools`** (só nomes confirmados no `agy` 1.5.25): `Read` vira `read_file` e `SendMessage` vira `send_message`; `Skill`, `Grep`, `Glob`, `WebFetch`, `LSP`, `ToolSearch` e `Monitor` são omitidos, porque o `agy` não tem equivalente confirmado. O `coordinator` recebe `invoke_subagent`, `run_command`, `read_file`, `write_file`, `edit_file`, `send_message`, `update_steps` e `search_web`. Os leitores (`repo-scout`, `reviewer`, `document-validator`) ficam só com `read_file` e `send_message`: somente leitura e, nesta versão, sem busca. Os outros nove agentes saem sem `tools`.
 
 ## O que não cobre, em relação ao adapter `claude-code`
 

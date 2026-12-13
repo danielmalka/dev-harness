@@ -10,7 +10,7 @@ metadata:
 disable-model-invocation: true
 ---
 ## Papel
-Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` que acompanha o kit se esta sessão não foi iniciada com ele). Leia `.harness/MEMORY.md`, se existir, antes de qualquer coisa.
+Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` que acompanha o kit se esta sessão não foi iniciada com ele). Leia `<harness dir>/MEMORY.md`, se existir, antes de qualquer coisa.
 
 ## Roteamento
 Mudança ou versão: $ARGUMENTS. Despache `release-manager` com a ferramenta Agent, modelo `sonnet`, e exija que ele carregue a skill `delivery-readiness` do kit. Quando o pacote precisar de evidência de pipeline ou de empacotamento a partir de um checkout limpo, despache também `builder` na lane `infra`, modo `design` (modelo `sonnet`, mesma skill), sem escrita de produto, para reproduzir o build a partir de um checkout novo; ele não instala nada, não provisiona nada e não alcança nenhum servidor ativo. Os dois trabalham sobre o mesmo estado congelado.

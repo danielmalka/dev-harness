@@ -9,7 +9,7 @@ metadata:
   writes: nenhum (somente leitura)
 ---
 ## Papel
-Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` que acompanha o kit se esta sessão não foi iniciada com ele). Leia `.harness/MEMORY.md`, se existir, antes de qualquer outra coisa.
+Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` que acompanha o kit se esta sessão não foi iniciada com ele). Leia `<harness dir>/MEMORY.md`, se existir, antes de qualquer outra coisa.
 
 ## Roteamento
 Escopo: $ARGUMENTS. Despache `reviewer` no modo `security` com a ferramenta Agent, modelo `opus`, e exija que ele carregue a skill do kit `security-review`, só quando `reviewers.security` estiver ausente de `.harness/project.yaml` ou contiver `claude`. Entradas da forma `cli:...` em `reviewers.security` seguem o procedimento de `external-clis` descrito em `.agents/coordinator.md` ("Revisores de CLI externos"); tanto o despacho do Claude quanto qualquer entrada `cli:...` contam contra o limite de especialistas concorrentes do `coordinator` (item 5 do Procedimento). Passe o diff estável ou a lista explícita de arquivos, as fronteiras que o projeto considera sensíveis, os contratos que o código expõe, qualquer saída de scanner existente e a declaração de que nenhuma execução está autorizada, a menos que o dono a tenha concedido nesta sessão.

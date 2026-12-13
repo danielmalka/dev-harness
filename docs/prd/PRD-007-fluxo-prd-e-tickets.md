@@ -7,6 +7,8 @@
 | Criado / atualizado | 2026-09-29 / 2026-09-29 |
 | Stories | a derivar |
 
+Este PRD foi entregue em 2026-09-29. As referências a “hoje” e os alvos abaixo descrevem o estado e os critérios da época da proposta, não o estado atual do kit.
+
 ## 1. Problema
 
 Hoje um PRD do kit tem nove seções (`templates/pt-br/PRD.md`) e sua decomposição produz dois artefatos por unidade de trabalho — uma story (`templates/pt-br/STORY.md`) e uma task (`templates/pt-br/TASK.md`) — que um agente de build precisa juntar mentalmente para saber o que fazer. A proposta consolidada em `docs/novo-fluxo-prd.md` (espelho em inglês `docs/en/new-prd-flow.md`), trazida pelo dono em 2026-09-28, pede um formato mais magro — PRD com quatro seções (Problema, Solução, Regras, Docs) e um único arquivo de "ticket" por unidade de trabalho que já carrega a story, testado por `qa-verifier` (teste + evidência, loop de aprovação/reprovação com o builder). A proposta original também pedia mover `code-reviewer` de "por slice" para "uma única vez, na revisão final"; revisitando essa parte em 29/09/2026 (2a revista), o dono manteve a revisão de código por ticket como já é hoje em `.commands/build.md` e reservou a revisão final para integração entre tickets e aderência ao PRD inteiro, não uma segunda passada linha a linha. A proposta também amarra cada regra observável do PRD a um ticket de teste que a cita pelo id, e trata "Docs" como campo do ticket, não como lane separada — hoje nada no kit força essa amarração nem faz o mesmo tratamento uniforme de documentação.

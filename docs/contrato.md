@@ -2,7 +2,7 @@
 
 Esta é a lista exata do que congelou na 1.0.0 ([ADR-017](adr/ADR-017-contrato-1.0.md)). O que está aqui só muda com quebra numa versão maior (2.0). O que não está aqui é livre: agentes, skills, texto interno, mensagens de erro e o que for marcado como experimental ou interno.
 
-Cada item traz o fato (arquivo:linha) de onde vem. Base: 0.65.0.
+Cada item traz o fato (arquivo:linha) de onde vem. Base histórica do levantamento da superfície: 0.65.0, versão em que o contrato foi redigido.
 
 O teste `internal/kit/contrato_test.go` confere as seções 1 e 2 contra `.commands/` e contra o `usage()` do `dh` (`cmd/dh/main.go`). Quebra o teste: um arquivo novo, removido ou renomeado em `.commands/`; uma marca experimental além dos três; um subcomando novo, removido ou renomeado no `usage()`; e qualquer mudança no texto de uso de um subcomando no `usage()` ou no uso completo do `dh memory` (`memUsage`, com `--file`, `--expect` e `--from`) ou do `dh pacote-cego` (`pcUsage`). O teste não confere saídas, tokens, códigos de saída, campos do JSON nem chaves dos YAML. As linhas que começam com `- \`/dh:`, `- \`dh ` e `- Uso completo do` têm forma fixa, porque o teste as lê.
 
@@ -10,32 +10,32 @@ O teste `internal/kit/contrato_test.go` confere as seções 1 e 2 contra `.comma
 
 Estável congela o nome e as formas de argumento citadas. Experimental pode mudar ou sair numa versão menor. Os comandos marcados "manual" têm `disable-model-invocation: true`: só o dono os dispara.
 
-- `/dh:auto` — estável. Encadeia discover, plan, build, secure, review e release. Fato: `.commands/auto.md:5`.
-- `/dh:build` — estável. Implementa uma fatia com QA e revisão. Fato: `.commands/build.md:5`.
-- `/dh:consolidate-memory` — estável. Manual. Arquiva o `MEMORY.md` no `EPOCHAL.md`. Fato: `.commands/consolidate-memory.md:5,10`.
-- `/dh:discover` — estável. Pedido vago vira resumo com aceite. Fato: `.commands/discover.md:5`.
-- `/dh:doctor` — estável. Diagnóstico do kit, do runtime e do projeto. Fato: `.commands/doctor.md:5`.
-- `/dh:document` — estável. Docs de uso e operação, e os pdocs. Precisa de Bash e Python 3. Fato: `.commands/document.md:5`.
-- `/dh:dream` — experimental. Manual. Propõe checagens para achados repetidos; grava propostas, sem uso medido. Fato: `.commands/dream.md:5,10`.
-- `/dh:fix` — estável. Reproduz, diagnostica e corrige com evidência. Fato: `.commands/fix.md:5`.
-- `/dh:handoff` — estável. Estado para a próxima sessão. Fato: `.commands/handoff.md:5`.
-- `/dh:improve` — experimental. Manual. Melhora o próprio kit; só serve num checkout do kit. Fato: `.commands/improve.md:5,9,10`.
-- `/dh:plan` — estável. Divide o trabalho em fatias, com a página de aprovação nos pdocs (Bash e Python 3). Fato: `.commands/plan.md:5`.
-- `/dh:plan-loop` — experimental. Planos concorrentes em ondas com CLIs externas; depende de CLIs de terceiros. Fato: `.commands/plan-loop.md:5`.
-- `/dh:refactor` — estável. Muda a estrutura provando o comportamento. Fato: `.commands/refactor.md:5`.
-- `/dh:release` — estável. Manual. Pacote de prontidão de release, sem ação remota. Fato: `.commands/release.md:5,10`.
-- `/dh:resume` — estável. Reconcilia o handoff com a árvore. Fato: `.commands/resume.md:5`.
-- `/dh:review` — estável. Revisão de correção e especificação. Fato: `.commands/review.md:5`.
-- `/dh:secure` — estável. Revisão de segurança, só leitura. Fato: `.commands/secure.md:5`.
-- `/dh:setup` — estável. Manual. Perfil do projeto e registros. Fato: `.commands/setup.md:5,10`.
-- `/dh:understand` — estável. Mapeia o código de uma pergunta, só leitura. Fato: `.commands/understand.md:5`.
-- `/dh:verify` — estável. Checagens de aceite em matriz. Fato: `.commands/verify.md:5`.
+- `/dh:auto` — estável. Encadeia discover, plan, build, secure, review e release. Fato: `.commands/auto.md:3`.
+- `/dh:build` — estável. Implementa uma fatia com QA e revisão. Fato: `.commands/build.md:3`.
+- `/dh:consolidate-memory` — estável. Manual. Arquiva o `MEMORY.md` no `EPOCHAL.md`. Fato: `.commands/consolidate-memory.md:3,10`.
+- `/dh:discover` — estável. Pedido vago vira resumo com aceite. Fato: `.commands/discover.md:3`.
+- `/dh:doctor` — estável. Diagnóstico do kit, do runtime e do projeto. Fato: `.commands/doctor.md:3`.
+- `/dh:document` — estável. Docs de uso e operação, e os pdocs. Precisa de Bash e Python 3. Fato: `.commands/document.md:3`.
+- `/dh:dream` — experimental. Manual. Propõe checagens para achados repetidos; grava propostas, sem uso medido. Fato: `.commands/dream.md:3,10`.
+- `/dh:fix` — estável. Reproduz, diagnostica e corrige com evidência. Fato: `.commands/fix.md:3`.
+- `/dh:handoff` — estável. Estado para a próxima sessão. Fato: `.commands/handoff.md:3`.
+- `/dh:improve` — experimental. Manual. Melhora o próprio kit; só serve num checkout do kit. Fato: `.commands/improve.md:3,9,10`.
+- `/dh:plan` — estável. Divide o trabalho em fatias, com a página de aprovação nos pdocs (Bash e Python 3). Fato: `.commands/plan.md:3`.
+- `/dh:plan-loop` — experimental. Planos concorrentes em ondas com CLIs externas; depende de CLIs de terceiros. Fato: `.commands/plan-loop.md:3`.
+- `/dh:refactor` — estável. Muda a estrutura provando o comportamento. Fato: `.commands/refactor.md:3`.
+- `/dh:release` — estável. Manual. Pacote de prontidão de release, sem ação remota. Fato: `.commands/release.md:3,10`.
+- `/dh:resume` — estável. Reconcilia o handoff com a árvore. Fato: `.commands/resume.md:3`.
+- `/dh:review` — estável. Revisão de correção e especificação. Fato: `.commands/review.md:3`.
+- `/dh:secure` — estável. Revisão de segurança, só leitura. Fato: `.commands/secure.md:3`.
+- `/dh:setup` — estável. Manual. Perfil do projeto e registros. Fato: `.commands/setup.md:3,10`.
+- `/dh:understand` — estável. Mapeia o código de uma pergunta, só leitura. Fato: `.commands/understand.md:3`.
+- `/dh:verify` — estável. Checagens de aceite em matriz. Fato: `.commands/verify.md:3`.
 
 Formas de argumento congeladas:
 
-- `/dh:review pr <n>`: `pr` só como primeiro token exato, seguido de dígitos. Fato: `.commands/review.md:5,27`.
+- `/dh:review pr <n>`: `pr` só como primeiro token exato, seguido de dígitos. Fato: `.commands/review.md:3,27`.
 - `/dh:review feature PRD-<n>`: o argumento inteiro é exatamente `feature PRD-<dígitos>`. Fato: `.commands/review.md:19`.
-- `/dh:setup bootstrap`. Fato: `.commands/setup.md:5,26`.
+- `/dh:setup bootstrap`. Fato: `.commands/setup.md:3,26`.
 
 O resto do texto de argumento de cada comando (`argument-hint`) é orientação, não contrato.
 

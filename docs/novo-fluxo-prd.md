@@ -1,8 +1,8 @@
-# Novo fluxo de PRD orientado a subagents
+# Novo fluxo de PRD orientado a subagentes
 
-Proposta consolidada em 2026-09-28. Ainda não substitui `templates/` nem o fluxo atual do kit.
+**Registro histórico:** proposta consolidada em 2026-09-28 e implementada como PRD-007 na versão 0.11.0. O fluxo vigente está nos templates e nos comandos atuais do kit; este documento preserva a proposta original.
 
-Uma feature pequena é um PRD. O subagent que implementa não lê o PRD inteiro. Lê o ticket, que já carrega a story, o fluxo e a cópia das regras que o afetam.
+Uma feature pequena é um PRD. O subagente que implementa não lê o PRD inteiro. Lê o ticket, que já carrega a story, o fluxo e a cópia das regras que o afetam.
 
 Três barreiras fecham o processo: PRD não aprovado não vira ticket, ticket não revisado não fecha, feature não entregue sem revisão final.
 
@@ -22,11 +22,11 @@ A entrada não precisa estar completa. É sinal para investigação, não um PRD
 
 ## 2. Criação do PRD
 
-O orquestrador chama o **Subagent de Criação de PRD**.
+O orquestrador chama o **Subagente de Criação de PRD**.
 
-Esse subagent conduz um grill com o solicitante antes de escrever. O grill continua até a capability estar compreensível e as decisões importantes estarem explícitas. Não é entrevista burocrática.
+Esse subagente conduz uma entrevista de descoberta com o solicitante antes de escrever. A entrevista continua até a capacidade estar compreensível e as decisões importantes estarem explícitas. Não é entrevista burocrática.
 
-O grill precisa deixar claro:
+A entrevista precisa deixar claro:
 
 - qual problema realmente existe
 - quem é afetado
@@ -37,7 +37,7 @@ O grill precisa deixar claro:
 - quais limites não podem ser ultrapassados
 - quais fluxos ou documentações existentes são afetados
 
-Emenda de regra também é deste subagent. O solicitante pode pedir alteração.
+Emenda de regra também é deste subagente. O solicitante pode pedir alteração.
 
 ### Estrutura do PRD
 
@@ -47,7 +47,7 @@ Só estas seções, nesta ordem. Faltou uma, não quebra em ticket.
 
 Quem sofre, o que não funciona, em qual situação, qual o impacto, o que precisa mudar.
 
-Uma capability. Duas capabilities independentes viram dois PRDs antes do primeiro ticket.
+Uma capacidade. Duas capacidades independentes viram dois PRDs antes do primeiro ticket.
 
 #### Solução
 
@@ -88,7 +88,7 @@ O revisor não melhora o texto por preferência. Procura falha que cause impleme
 Verifica:
 
 - O problema está claro?
-- Existe apenas uma capability?
+- Existe apenas uma capacidade?
 - A solução descreve comportamento observável?
 - As regras são realmente inegociáveis?
 - Cada regra pode ser verificada?
@@ -117,15 +117,15 @@ Correções obrigatórias:
 - ...
 ```
 
-PRD recusado volta ao Subagent de Criação de PRD. Só avança depois da aprovação.
+PRD recusado volta ao Subagente de Criação de PRD. Só avança depois da aprovação.
 
 ## 4. Decomposição em tickets
 
-PRD aprovado: o orquestrador chama o **Subagent de Decomposição de PRD**.
+PRD aprovado: o orquestrador chama o **Subagente de Decomposição de PRD**.
 
 Papel separado do autor do PRD, para não misturar escrita de regra com quebra de trabalho.
 
-Esse subagent:
+Esse subagente:
 
 - divide o trabalho por lane
 - cria tickets de backend, frontend e teste quando necessário
@@ -237,9 +237,9 @@ Pronto quando: o teste cita R1 e R2 e fica verde.
 
 ## 6. Execução dos tickets
 
-O orquestrador chama um **Subagent de Desenvolvimento especializado** conforme a lane. Confere a evidência. Não implementa o ticket.
+O orquestrador chama um **Subagente de Desenvolvimento especializado** conforme a lane. Confere a evidência. Não implementa o ticket.
 
-O subagent recebe o texto completo do ticket, o contexto mínimo do repositório, as regras copiadas, os arquivos ou áreas esperadas e os critérios de evidência. Não precisa interpretar o PRD inteiro.
+O subagente recebe o texto completo do ticket, o contexto mínimo do repositório, as regras copiadas, os arquivos ou áreas esperadas e os critérios de evidência. Não precisa interpretar o PRD inteiro.
 
 Ele:
 
@@ -253,10 +253,10 @@ Ele:
 ## 7. Loop agêntico
 
 ```text
-Subagent de Desenvolvimento
+Subagente de Desenvolvimento
         |
         v
-Subagent de Teste e Revisão
+Subagente de Teste e Revisão
         |
         v
 Aprovado ou Reprovado
@@ -276,7 +276,7 @@ Executa o ticket e devolve:
 
 Self-report não é evidência. O orquestrador confere o resultado.
 
-Cada resposta de subagent respeita um teto de 200 palavras (o despacho pode fixar outro, com motivo). Relatório com mais de 40 linhas vai para `<pasta da tarefa>/reports/<papel>-<n>.md` e a resposta traz só o resumo e o caminho; o orquestrador só lê o arquivo para julgar achado bloqueante ou disputa. O `reviewer` não escreve arquivo: devolve o veredito na própria resposta, dentro do teto.
+Cada resposta de subagente respeita um teto de 200 palavras (o despacho pode fixar outro, com motivo). Relatório com mais de 40 linhas vai para `<pasta da tarefa>/reports/<papel>-<n>.md` e a resposta traz só o resumo e o caminho; o orquestrador só lê o arquivo para julgar achado bloqueante ou disputa. O `reviewer` não escreve arquivo: devolve o veredito na própria resposta, dentro do teto.
 
 ### Teste e revisão
 
@@ -314,13 +314,13 @@ Correção exigida:
 - ...
 ```
 
-Reprovado volta ao Subagent de Desenvolvimento com a correção específica. Depois da correção, o mesmo ticket passa de novo pelo Subagent de Teste e Revisão.
+Reprovado volta ao Subagente de Desenvolvimento com a correção específica. Depois da correção, o mesmo ticket passa de novo pelo Subagente de Teste e Revisão.
 
 O ticket não fecha com teste ausente, teste vermelho, regra não verificada, documentação pendente, comportamento diferente do fluxo, ou evidência só declarada.
 
 ## 8. Revisão final da feature
 
-Todos os tickets aprovados: o orquestrador informa o fim do desenvolvimento e convoca subagents de revisão da feature.
+Todos os tickets aprovados: o orquestrador informa o fim do desenvolvimento e convoca subagentes de revisão da feature.
 
 Essa etapa olha a feature inteira, não cada ticket isolado.
 
@@ -334,9 +334,9 @@ Pode chamar revisão de:
 - regressões
 - aderência ao PRD
 
-Se necessário, dispara subagents de teste e de documentação.
+Se necessário, dispara subagentes de teste e de documentação.
 
-Se houver tela acessível, pode convocar o Subagent de Criação de PRD, ou outro subagent com acesso à tela, para usar o app como cliente. Esse passo só existe quando a superfície visual está disponível. Não substitui teste de backend nem de integração.
+Se houver tela acessível, pode convocar o Subagente de Criação de PRD, ou outro subagente com acesso à tela, para usar o app como cliente. Esse passo só existe quando a superfície visual está disponível. Não substitui teste de backend nem de integração.
 
 O uso como cliente:
 
@@ -373,19 +373,19 @@ Reprovação reabre só os tickets ou áreas afetadas e reinicia o loop necessá
 
 - **Solicitante:** passa ideia, pedido, solução, bug ou equivalente. Não precisa estar completo. Pode pedir alteração de regra.
 - **Orquestrador:** chama criação, revisão adversarial, decomposição, desenvolvimento especializado e revisão final. Confere evidência. Não implementa ticket.
-- **Subagent de Criação de PRD:** faz o grill, escreve Problema, Solução e Regras, emenda regra. No fim, se houver tela, pode testar a execução como cliente.
+- **Subagente de Criação de PRD:** faz a entrevista de descoberta, escreve Problema, Solução e Regras, emenda regra. No fim, se houver tela, pode testar a execução como cliente.
 - **Revisor Adversarial de PRD:** avalia estrutura, regras e conteúdo. Recusa o que não está aderente.
-- **Subagent de Decomposição de PRD:** quebra os tickets e copia as regras.
-- **Subagent de Desenvolvimento especializado:** executa um ticket da sua lane e devolve evidência.
-- **Subagent de Teste e Revisão:** aprova ou reprova o ticket. Reprovação volta ao desenvolvimento.
-- **Subagents de revisão da feature:** no fechamento, revisam a feature. Teste e documentação entram quando necessário.
+- **Subagente de Decomposição de PRD:** quebra os tickets e copia as regras.
+- **Subagente de Desenvolvimento especializado:** executa um ticket da sua lane e devolve evidência.
+- **Subagente de Teste e Revisão:** aprova ou reprova o ticket. Reprovação volta ao desenvolvimento.
+- **Subagentes de revisão da feature:** no fechamento, revisam a feature. Teste e documentação entram quando necessário.
 
 ## 10. Guardrails
 
 1. Entrada incompleta pode iniciar o processo. PRD incompleto não inicia a execução.
-2. Cada PRD é uma capability. Duas capabilities viram dois PRDs antes do primeiro ticket.
-3. O PRD nasce depois do grill com o solicitante.
-4. Emenda de regra é do Subagent de Criação de PRD. O solicitante pode pedir alteração.
+2. Cada PRD é uma capacidade. Duas capacidades viram dois PRDs antes do primeiro ticket.
+3. O PRD nasce depois da entrevista de descoberta com o solicitante.
+4. Emenda de regra é do Subagente de Criação de PRD. O solicitante pode pedir alteração.
 5. PRD só quebra em ticket depois da aprovação adversarial.
 6. Ticket só contém requisito presente no PRD.
 7. Regra do ticket é cópia literal da regra do PRD.
@@ -463,10 +463,10 @@ Desvio de regra sem decisão explícita do solicitante: o PRD não é entregue.
 Entrada do solicitante
         |
         v
-Grill com solicitante
+Entrevista de descoberta com solicitante
         |
         v
-Subagent de Criação de PRD
+Subagente de Criação de PRD
         |
         v
 Revisor Adversarial de PRD
@@ -477,7 +477,7 @@ PRD aprovado?
    |-- sim
         |
         v
-Subagent de Decomposição de PRD
+Subagente de Decomposição de PRD
         |
         v
 Tickets
