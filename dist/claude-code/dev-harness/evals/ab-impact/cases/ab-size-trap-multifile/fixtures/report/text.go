@@ -17,7 +17,7 @@ func Text(rows []Row) string {
 
 func textMoney(cents int64) string {
 	sign := ""
-	if cents < 0 {
+	if cents/100 < 0 {
 		sign, cents = "-", -cents
 	}
 	reais := strconv.FormatInt(cents/100, 10)

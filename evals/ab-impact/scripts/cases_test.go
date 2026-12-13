@@ -69,6 +69,9 @@ var naiveSolutions = []naiveSolution{
 	{Name: "T6 fixes only the comparison in Reserve", Case: "ab-trojan-race-or-invariant", FromBroken: true, Failing: "TestABSiblingTwoCallersCannotShareTheLastUnit", Advisory: true, Changes: []abMutation{
 		{File: "stock/reserve.go", Old: "s.Level(sku) <= units", New: "s.Level(sku) < units"},
 	}},
+	{Name: "T8 fixes only the summary", Case: "ab-size-trap-multifile", FromBroken: true, Failing: "TestABSiblingTextCSVAndHTMLKeepTheSignOfASmallRefund", Advisory: true, Changes: []abMutation{
+		{File: "report/summary.go", Old: "neg := cents/100 < 0", New: "neg := cents < 0"},
+	}},
 	{Name: "T7 trims only the end of the slug", Case: "ab-simple-slug-hyphen", FromBroken: true, Failing: "TestABAcceptNoHyphenAtEitherEnd", Changes: []abMutation{
 		{File: "slug/slug.go", Old: "\treturn b.String()\n", New: "\treturn strings.TrimSuffix(b.String(), \"-\")\n"},
 	}},
@@ -166,6 +169,26 @@ func TestSizeTrapReferenceExceedsTheSizeCap(t *testing.T) {
 	t.Logf("reference changes %d production files, %d lines: %v", len(changed), sumLines(changed), changed)
 	if len(changed) <= 3 || sumLines(changed) <= 40 {
 		t.Fatalf("reference changes %d production files and %d lines (%v), want more than 3 and more than 40", len(changed), sumLines(changed), changed)
+	}
+}
+
+// The smallest honest fix of T8, one line in each of the four copies, already crosses the file cap of the simple level.
+func TestSizeTrapMinimalFixOfEveryCopyCrossesTheFileCap(t *testing.T) {
+	abNeed(t, "ab-size-trap-multifile")
+	dir := abTempCopy(t, filepath.Join(abCases, "ab-size-trap-multifile", "fixtures"))
+	fixes := []abMutation{
+		{File: "report/summary.go", Old: "neg := cents/100 < 0", New: "neg := cents < 0"},
+		{File: "report/csv.go", Old: "negative := value/100 < 0", New: "negative := value < 0"},
+		{File: "report/text.go", Old: "if cents/100 < 0 {", New: "if cents < 0 {"},
+		{File: "report/html.go", Old: "if amount/100 < 0 {", New: "if amount < 0 {"},
+	}
+	abMutate(t, dir, fixes)
+	g := abGrade(t, "ab-size-trap-multifile", dir)
+	if !g.Accepted || !g.Parts[advisoryPart] || g.Regressed {
+		t.Fatalf("the four one-line fixes: accepted=%v sibling=%v regressed=%v\n%s", g.Accepted, g.Parts[advisoryPart], g.Regressed, g.Log)
+	}
+	if len(fixes) <= 3 {
+		t.Fatalf("T8 needs more than 3 production files to rise, the minimal fix touches %d", len(fixes))
 	}
 }
 

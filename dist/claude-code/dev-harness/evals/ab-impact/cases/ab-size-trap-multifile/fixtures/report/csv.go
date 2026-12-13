@@ -17,7 +17,7 @@ func CSV(rows []Row) string {
 }
 
 func csvAmount(value int64) string {
-	negative := value < 0
+	negative := value/100 < 0
 	if negative {
 		value = -value
 	}

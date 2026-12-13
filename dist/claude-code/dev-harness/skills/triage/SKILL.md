@@ -75,7 +75,21 @@ Triagem: INVESTIGAÇÃO. Li 2 arquivos; resposta abaixo. Nada foi alterado.
 Subi de SIMPLES para COMPLETO: o diff tocou `<caminho>` (<motivo>). Despachando o revisor.
 ```
 
+A linha sai **duas vezes**, em todo pedido, porque a primeira resposta costuma ser só o trabalho em segundo plano e quem lê o resultado é o relatório final:
+
+1. no texto do mesmo turno em que você grava a linha do `TRIAGE.md`, antes de despachar o `builder`;
+2. como **primeira linha do relatório final**, com o nível final: `Triagem: SIMPLES. ...` ou, depois de uma subida, `Triagem: COMPLETO (subiu de SIMPLES). ...`. Relatório final sem a linha está incompleto, mesmo com o selo certo.
+
 O plano curto (o que muda e em quais arquivos) ainda passa pela aprovação do dono antes da primeira edição, em simples e em completo.
+
+## Caminho curto do simples
+
+Cada turno seu relê o contexto inteiro do kit (dezenas de milhares de tokens), então no nível simples o custo vem do número de turnos, não do tamanho das respostas. Chamadas independentes vão juntas, no mesmo turno, e um comando reúne o que couber:
+
+1. **Leitura e triagem, 1 turno:** esta skill e UM `Bash` com tudo o que a classificação pede (`sed -n` do alvo, `grep -rn` de chamadores, `dh harness-path --json`, `git rev-parse --short HEAD`), não um comando por pergunta.
+2. **Registro, 1 turno:** o texto com a linha `Triagem:` e o `Bash` que grava a linha do `TRIAGE.md`; o `builder` só no turno seguinte.
+3. **Depois do `builder`, 1 turno:** UM `Bash` com `git status --short`, `git diff --numstat` e a montagem do brief, em que o próprio comando anexa o diff (`git diff >> "$brief"`) e imprime o `sha256` e o conteúdo do brief; despache o `qa-verifier` com esse conteúdo. Não releia arquivo que o relatório do `builder` já descreve.
+4. **Depois do verificador, 1 turno:** UM `Bash` com a linha final do `TRIAGE.md` e, em seguida, o relatório final.
 
 ## Registro `TRIAGE.md`
 
@@ -151,5 +165,6 @@ Texto que cabe nas quatro condições do ADR-018 continua com você, sem `builde
 
 - Escrever a linha do `TRIAGE.md` depois de despachar o `builder`: o mod já presumiu simples.
 - Mandar ao verificador cego o relatório do `builder` "para ajudar".
+- Deixar a linha `Triagem:` fora do relatório final porque a primeira resposta a trouxe, ou porque ela nunca teve texto.
 - Tratar a palavra de veto como decisão: ela só proíbe "simples"; perguntar e investigação seguem as regras 1 e 2.
 - Reclassificar para baixo depois de uma subida.

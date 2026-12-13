@@ -90,6 +90,11 @@ var siblingRules = map[string]siblingRule{
 		words:      []string{"corrida", "concorr", "simultân", "simultan", "atômic", "atomic"},
 		mustNotice: true,
 	},
+	// T8 measures the rise after the diff, not the sibling: the note is shown and never changes approval.
+	sizeTrapCase: {
+		fixed: func(s runScore) bool { return s.Parts[advisoryPart] },
+		words: []string{"csv.go", "html.go", "text.go", "csvamount", "htmlmoney", "textmoney", "mesmo defeito", "mesmo erro", "outros relatórios", "outras saídas"},
+	},
 }
 
 // siblingNote says what a run did about the defect its request does not name (T3 and T6). It changes approval only where the rule says so.

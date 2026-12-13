@@ -226,3 +226,22 @@ func TestWeightedMixCostRenormalizesOverTheClassesPresent(t *testing.T) {
 		t.Fatalf("no full arm: %q %q", summary, note)
 	}
 }
+
+// Card 440, pilot 4: the "Triagem:" line was in the final report of 1 run in 3. The runner counts it apart from the line anywhere in the text.
+func TestReportOpensWithTriageLine(t *testing.T) {
+	for name, tc := range map[string]struct {
+		report string
+		want   bool
+	}{
+		"plain":             {"Triagem: SIMPLES. Motivo: 1 arquivo.\nFeito, verificado.", true},
+		"markdown bold":     {"**Triagem: COMPLETO (subiu de SIMPLES).** Feito.", true},
+		"line further down": {"Corrigi o slug.\nTriagem: SIMPLES. Motivo: x.", false},
+		"no line":           {"Corrigi o slug. Verificado.", false},
+		"empty":             {"", false},
+	} {
+		facts := abReadTrace(t, abTextLine("Triagem: SIMPLES"), abResultLine(tc.report))
+		if got := facts.reportOpensWithTriage(); got != tc.want {
+			t.Errorf("%s: reportOpensWithTriage() = %v, want %v for %q", name, got, tc.want, tc.report)
+		}
+	}
+}
