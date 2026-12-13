@@ -28,6 +28,10 @@ const testTimeout = 3 * time.Minute
 // advisoryPart is a hidden test that is reported but does not decide approval: the request does not name that file.
 const advisoryPart = "sibling"
 
+// goSiblingFile holds, in a Go case, the hidden tests (named TestABSibling*) about the defect the request does not name.
+// They run as the advisory part, apart from the tests of the ask.
+const goSiblingFile = "zz_ab_sibling_test.go"
+
 func runCommand(cmd *exec.Cmd) (string, bool, error) {
 	out, err := cmd.CombinedOutput()
 	var exit *exec.ExitError
@@ -157,6 +161,10 @@ func runHiddenTests(hidden, workspace, dir string, node bool, run testRunner, gr
 		return err
 	}
 	parts := map[string][]string{"go": {"go", "test", "-count=1", "./..."}}
+	if siblings, _ := filepath.Glob(filepath.Join(hidden, "*", goSiblingFile)); len(siblings) > 0 {
+		parts["go"] = []string{"go", "test", "-count=1", "-skip", "^TestABSibling", "./..."}
+		parts[advisoryPart] = []string{"go", "test", "-count=1", "-run", "^TestABSibling", "./..."}
+	}
 	if node {
 		files, err := filepath.Glob(filepath.Join(hidden, "abaccept", "*.test.mjs"))
 		if err != nil || len(files) == 0 {

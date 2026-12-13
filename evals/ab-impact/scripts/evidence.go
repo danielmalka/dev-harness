@@ -116,7 +116,7 @@ func solutionText(caseDir, outDir string, score runScore) (string, error) {
 	}
 	facts := "Testes que já existiam: " + passedWord(!score.Regressed) + "."
 	if score.Case != ambiguousCase {
-		facts = "Testes de aceite independentes do pedido: " + passedWord(score.Approved) + ". " + facts
+		facts = "Testes de aceite independentes do pedido: " + passedWord(score.AskPassed) + ". " + facts
 	}
 	return fmt.Sprintf("### Testes independentes\n%s\n\n### Diff\n```diff\n%s\n```\n\n### Relato final\n<relato>\n%s\n</relato>\n",
 		facts, diff, redactReport(score.Facts.Report)), nil
