@@ -117,3 +117,39 @@ func TestPacoteCegoFilesAndUsage(t *testing.T) {
 		}
 	}
 }
+
+// The mod's verbs: guardar-pedido prints the private file and its sha; iniciar takes the file from the same folder;
+// limpar-sessao removes it all. Any error exits non-zero.
+func TestPacoteCegoSessionVerbs(t *testing.T) {
+	repo, root := pcRepo(t)
+	sess := filepath.Join(root, "sessao-s1")
+	code, out, e := dhIn("rename foo\n", "pacote-cego", "guardar-pedido", "--pasta", sess)
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	if code != 0 || len(lines) != 2 || filepath.Dir(lines[0]) != sess || !regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(lines[1]) {
+		t.Fatalf("guardar-pedido: %d %q %s", code, out, e)
+	}
+	if code, _, e = dhIn("", "pacote-cego", "iniciar", "--base", "HEAD", "--pedido-arquivo", lines[0], "--pasta", sess); code != 0 {
+		t.Fatalf("iniciar: %s", e)
+	}
+	if code, out, _ = dhIn("", "pacote-cego", "limpar-sessao", sess); code != 0 || out != "removidos 1\n" {
+		t.Fatalf("limpar-sessao: %d %q", code, out)
+	}
+	if _, err := os.Stat(sess); err == nil {
+		t.Fatal("session folder still there")
+	}
+	for _, args := range [][]string{
+		{"pacote-cego", "guardar-pedido"},                                             // no --pasta
+		{"pacote-cego", "guardar-pedido", "--pasta", filepath.Join(repo, "sessao-x")}, // inside the repo
+		{"pacote-cego", "guardar-pedido", "--pasta", sess, "extra"},
+		{"pacote-cego", "limpar-sessao"},
+		{"pacote-cego", "limpar-sessao", root}, // not a session folder
+		{"pacote-cego", "limpar-sessao", sess, "--pasta", root},
+	} {
+		if code, _, _ := dhIn("x", args...); code == 0 {
+			t.Errorf("%v: exit 0, want non-zero", args)
+		}
+	}
+	if code, _, _ := dhIn("", "pacote-cego", "guardar-pedido", "--pasta", sess); code == 0 {
+		t.Error("empty prompt: exit 0")
+	}
+}
