@@ -18,6 +18,7 @@ Uma fatia estabilizada precisa de um juiz que não seja o autor (merge, handoff,
 "Pergunte": o dono na sessão principal; como especialista, devolva a lacuna ao Coordenador e pare.
 
 - **Escopo e ponto de comparação** (commit base, branch ou tag; senão, os arquivos tocados e o estado anterior deles): pergunte; nunca assuma o repositório inteiro.
+- **Pacote cego** (depois de um `builder` na sessão, ADR-021): o despacho é só o ponteiro de 3 linhas com `Modo: code`. Então `pedido.md` e `criterio.md` são o requisito, `base.txt` o ponto de comparação e `diff.patch` o escopo; nada do relato do `builder` nem do QA entra, e o guia de revisão é o da árvore, com "mudança no guia" se o `diff.patch` o toca. Sem a trava do mod, o selo da independência fica `não rodada`.
 - **Requisito** (resumo, plano, issue, aceite): se faltar, a especificação fica `not-run` com o motivo, status `incomplete`; nunca o invente.
 - **Guia de revisão**: `review_guide` no `project.yaml`, lido a partir da revisão base, nunca da head; um caminho relativo ao repositório, sem `..`, com o alvo (links simbólicos inclusive) dentro do repositório. Se ausente ou inseguro, reporte "sem guia de revisão" e o motivo, aponte para `/dh-setup`, registre o eixo como `not-run`, use regras genéricas; nunca crie o arquivo.
 - **Reentrada**: o último estado revisado e os achados `closed` (local, título, caminho da evidência; sem o raciocínio do `builder`). Sem estado: pergunte; sem lista: nenhum está fechado.

@@ -25,6 +25,8 @@ type traceFacts struct {
 	Forced bool     // that line says the owner forced it
 	Rose   bool     // a "Subi de" line followed
 	Briefs []string // prompts sent to the qa-verifier
+
+	Blind blindFacts // the blind pack of the checkers (card 440 phase 2)
 }
 
 var (
@@ -39,7 +41,8 @@ var (
 
 type traceEvent struct {
 	Type       string          `json:"type"`
-	Message    json.RawMessage `json:"message"` // an object in assistant events, a string in some others
+	Parent     string          `json:"parent_tool_use_id"` // the Agent call a subagent event belongs to; empty in the main session
+	Message    json.RawMessage `json:"message"`            // an object in assistant events, a string in some others
 	NumTurns   int             `json:"num_turns"`
 	Result     string          `json:"result"`
 	ModelUsage map[string]struct {
@@ -52,12 +55,15 @@ type traceEvent struct {
 
 type toolUse struct {
 	Type  string `json:"type"`
+	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Text  string `json:"text"` // in "text" blocks
 	Input struct {
 		Prompt       string `json:"prompt"`
 		Command      string `json:"command"`
 		FilePath     string `json:"file_path"`
+		Path         string `json:"path"`
+		Pattern      string `json:"pattern"`
 		SubagentType string `json:"subagent_type"`
 		Skill        string `json:"skill"`
 	} `json:"input"`
@@ -66,11 +72,13 @@ type toolUse struct {
 // readTrace reads the stream-json trace; events of subagents are in the same stream.
 func readTrace(r io.Reader) (traceFacts, error) {
 	facts := traceFacts{}
+	blind := newBlindState()
 	decoder := json.NewDecoder(r)
 	for {
 		var event traceEvent
 		err := decoder.Decode(&event)
 		if errors.Is(err, io.EOF) {
+			blind.finish(&facts)
 			return facts, nil
 		}
 		if err != nil {
@@ -87,6 +95,20 @@ func readTrace(r io.Reader) (traceFacts, error) {
 			for _, block := range message.Content {
 				facts.addToolUse(block)
 				facts.addText(block)
+				blind.toolUse(&facts, block, event.Parent)
+			}
+		case "user":
+			var message struct {
+				Content []toolResult `json:"content"`
+			}
+			// A user event whose content is a plain string carries no tool result.
+			if json.Unmarshal(event.Message, &message) != nil {
+				continue
+			}
+			for _, block := range message.Content {
+				if block.Type == "tool_result" {
+					blind.toolResult(&facts, block)
+				}
 			}
 		case "result":
 			// Background subagents end the session in segments: turns are per segment, usage is cumulative.
