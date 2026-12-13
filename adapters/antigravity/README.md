@@ -52,6 +52,7 @@ Sem hooks nem mod, nada disto existe aqui; as regras valem só em prosa:
 - **Trava de escrita remota**: um especialista pode rodar o GitHub CLI de escrita e `git push`; só a regra em prosa o proíbe.
 - **Aviso de escrita grande, instantâneos de sessão e linha de status dos subagentes**.
 - **Harness dir na sessão**: o modo e a pasta não entram no prompt; resolva à mão com `dh harness-path --json`.
+- **Trava da conferência cega** (ADR-021): o pacote não traz `hooks.json`, então nada congela o `ANTES` no despacho do `builder` nem confere o ponteiro no despacho do `qa-verifier`. O selo é graduado (decisão 8): `verificado (garantia: conferência do dh; origem do pedido declarada)` só quando o `qa-verifier` tem shell e rodou `dh pacote-cego conferir`; sem `dh` ou sem shell, `não rodada`. Um hook `PreToolUse` em `invoke_subagent` que chame o `conferir` é proposta do cartão 457, não provada.
 
 Travas de memória e de commit, se vierem, serão hooks de comando que chamam o `dh` (ADR-019), em outro ADR.
 

@@ -56,6 +56,7 @@ Todas as regras são finais. O dono decidiu D1, D2 e D3 em 2026-10-28. As decis�
 - R4 Quando um revisor de CLI de qualquer etapa (`document`, `code`, `security`) é chamado, o pacote de contexto dele não tem nenhuma parte da conversa do Coordenador.
 - R5 O pedido do dono só pode entrar num pacote de contexto em uma de duas formas. A primeira forma é uma citação literal rotulada `owner's words`. A segunda forma é o caminho de um arquivo que contém o pedido. O Coordenador não acrescenta paráfrase.
 - R6 Os resultados de checagem do builder e do QA podem ficar num pacote de contexto da etapa de código como dados citados rotulados `unverified`. O `.commands/review.md` (Roteamento, linha 15) já permite isso. R2 não o proíbe.
+  - Nota de 2026-12-13 (ADR-021): o dono reverteu o R6. Depois de um `builder`, o conferente não recebe o relato dele; recebe só o ponteiro do pacote cego. Sem a trava do mod, o conferente ainda julga, mas o selo fica `não rodada` no Claude Code; fora dele vale o selo graduado do ADR-021 (decisão 8).
 - R7 O Coordenador lista os elementos de cada pacote de contexto na entrada de Despachos do `MEMORY.md`. Cada elemento é um caminho ou um rótulo. Um leitor posterior pode conferir R3 e R4 por essa lista.
 - R8 A regra de R1 a R7 aparece com o mesmo sentido em quatro arquivos.
   - `.agents/coordinator.md` (Procedimento, item 6).
@@ -208,6 +209,8 @@ Notas sobre esta lista.
 | Um agente novo para a comparação de deriva | O dono escolheu nenhum agente novo. A contagem continua 13. |
 | Uma regra de parada quando o host não tem subagente novo | O dono escolheu só a regra do pacote de contexto (R9). |
 | O bloco de compreensão em todo modo de revisão | O dono escolheu só o validador de documentos (R18). |
+
+Nota de 2026-12-13 (ADR-021): a regra de parada continua não adotada. O que mudou é o selo: sem a trava do mod, a conferência cega fica `não rodada` no Claude Code (fora dele, o selo graduado do ADR-021).
 
 ### Premissas que o dono pode derrubar
 

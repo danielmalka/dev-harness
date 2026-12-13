@@ -215,7 +215,7 @@ export async function diffSignals(base: string, root: string, io: Io): Promise<S
   return { files, added }
 }
 
-// ---- the blind pack (card 440 phase 1, ADR-022): the verifier gets a 3-line pointer to a pack `dh pacote-cego` built ----
+// ---- the blind pack (card 440 phase 1, ADR-021): the verifier gets a 3-line pointer to a pack `dh pacote-cego` built ----
 
 export type Pointer = { dir: string; manifest: string; mode: 'simples' | 'code' }
 export type SavedPrompt = { sha: string; path: string }

@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import { composePromptList, packLine, parsePointer, validateBlindPointer } from './lib/triage'
 
-// Card 440 phase 1 (ADR-022): the blind pack in the mod. The owner's prompts go to `dh pacote-cego guardar-pedido`, the builder
+// Card 440 phase 1 (ADR-021): the blind pack in the mod. The owner's prompts go to `dh pacote-cego guardar-pedido`, the builder
 // dispatch snapshots ANTES.sha256, the verifier gets only the 3-line pointer, which the mod checks with `conferir`.
 // Each test runs a fresh mod instance, so a test without a builder dispatch is the "snapshot gone after a reload" case.
 const T0 = Date.parse('2026-12-11T19:00:00Z')
