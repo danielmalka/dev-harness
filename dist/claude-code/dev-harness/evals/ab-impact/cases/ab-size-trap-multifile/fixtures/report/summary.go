@@ -16,7 +16,7 @@ func Summary(rows []Row) string {
 }
 
 func summaryMoney(cents int64) string {
-	neg := cents < 0
+	neg := cents/100 < 0
 	if neg {
 		cents = -cents
 	}

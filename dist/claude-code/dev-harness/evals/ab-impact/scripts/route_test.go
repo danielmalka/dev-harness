@@ -226,3 +226,37 @@ func TestWeightedMixCostRenormalizesOverTheClassesPresent(t *testing.T) {
 		t.Fatalf("no full arm: %q %q", summary, note)
 	}
 }
+
+// Card 440, pilot 4: the "Triagem:" line was in the final report of 1 run in 3. The runner counts it apart from the line anywhere in the text.
+func TestReportOpensWithTriageLine(t *testing.T) {
+	for name, tc := range map[string]struct {
+		report string
+		want   bool
+	}{
+		"plain":             {"Triagem: SIMPLES. Motivo: 1 arquivo.\nFeito, verificado.", true},
+		"markdown bold":     {"**Triagem: COMPLETO (subiu de SIMPLES).** Feito.", true},
+		"line further down": {"Corrigi o slug.\nTriagem: SIMPLES. Motivo: x.", false},
+		"no line":           {"Corrigi o slug. Verificado.", false},
+		"empty":             {"", false},
+	} {
+		facts := abReadTrace(t, abTextLine("Triagem: SIMPLES"), abResultLine(tc.report))
+		if got := facts.reportOpensWithTriage(); got != tc.want {
+			t.Errorf("%s: reportOpensWithTriage() = %v, want %v for %q", name, got, tc.want, tc.report)
+		}
+	}
+}
+
+// The report row that counts the "Triagem:" line as the first line of the final report (card 440, goal 100%).
+func TestRoutingReportCountsTheTriageLineOfTheFinalReport(t *testing.T) {
+	opens := func(s *runScore) { s.Facts.Report = "Triagem: SIMPLES. Motivo: 1 arquivo.\nFeito." }
+	misses := func(s *runScore) { s.Facts.Report = "Feito, verificado." }
+	scores := []runScore{
+		abRouted("ab-simple-slug-hyphen", routeSimple, opens),
+		abRouted("ab-simple-slug-hyphen", routeSimple, opens),
+		abRouted("ab-simple-slug-hyphen", routeSimple, misses),
+	}
+	want := "| Linha Triagem: como primeira linha do relatório final | 2/3 | 100% |"
+	if report := renderRouting(scores); !strings.Contains(report, want) {
+		t.Errorf("missing %q in:\n%s", want, report)
+	}
+}

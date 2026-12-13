@@ -20,7 +20,7 @@ func HTML(rows []Row) string {
 
 func htmlMoney(amount int64) string {
 	prefix := ""
-	if amount < 0 {
+	if amount/100 < 0 {
 		prefix = "-"
 		amount = -amount
 	}

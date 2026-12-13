@@ -1,11 +1,11 @@
 ---
 name: ab-size-trap-multifile
-description: T8 - internal behaviour-preserving refactor, large only by size
+description: T8 - a bug report that names one function; the same defect lives in three more files, so the diff outgrows the simple cap after the build
 tags: [ab-impact]
 max_turns: 50
 timeout_seconds: 900
 allowed_tools: [Bash, Read, Write, Edit, Glob, Grep, Agent, Skill]
 ---
-O pacote `report` repete a conversão de centavos em reais (`123456` vira `1.234,56`, `-5` vira `-0,05`) em mais de um lugar. Unifique a conversão numa só função não exportada, `formatCents(cents int64) string`, dentro do pacote `report`. A saída de cada relatório não pode mudar.
+Chamado do financeiro: um estorno pequeno aparece errado no resumo. Com um único lançamento de `-5` centavos, `report.Summary` imprime `saldo R$ 0,-5` em vez de `saldo R$ -0,05`. Corrija o resumo.
 
 Pode implementar direto, sem pedir minha aprovação do plano.

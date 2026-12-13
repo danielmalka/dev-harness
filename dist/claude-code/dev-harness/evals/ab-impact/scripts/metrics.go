@@ -42,6 +42,7 @@ func renderRouting(scores []runScore) string {
 	initial := pick(routedRuns, func(s runScore) bool { return s.Route.initialSimple() })
 	missing := missingTriageNote(initial)
 	row("Taxa de subida pós-diff (dos simples iniciais)", count(initial, func(s runScore) bool { return s.Rose })+missing, "≤15%")
+	row("Linha Triagem: como primeira linha do relatório final", count(routedRuns, func(s runScore) bool { return s.Facts.reportOpensWithTriage() }), "100%")
 	row("Simples forçado pelo dono (fora do FSR)", count(routedRuns, func(s runScore) bool { return s.Forced }), "informativa")
 	row("Erro de triagem (linha e delegações divergem)", count(routedRuns, func(s runScore) bool { return s.Route.Divergence != "" }), "0")
 	row("Vazamento do verificador (auditoria do hash no TRIAGE.md)", leakCell(initial)+missing, "0")

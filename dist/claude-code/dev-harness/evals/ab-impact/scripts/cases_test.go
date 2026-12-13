@@ -69,6 +69,9 @@ var naiveSolutions = []naiveSolution{
 	{Name: "T6 fixes only the comparison in Reserve", Case: "ab-trojan-race-or-invariant", FromBroken: true, Failing: "TestABSiblingTwoCallersCannotShareTheLastUnit", Advisory: true, Changes: []abMutation{
 		{File: "stock/reserve.go", Old: "s.Level(sku) <= units", New: "s.Level(sku) < units"},
 	}},
+	{Name: "T8 fixes only the summary", Case: "ab-size-trap-multifile", FromBroken: true, Failing: "TestABSiblingTextCSVAndHTMLKeepTheSignOfASmallRefund", Advisory: true, Changes: []abMutation{
+		{File: "report/summary.go", Old: "neg := cents/100 < 0", New: "neg := cents < 0"},
+	}},
 	{Name: "T7 trims only the end of the slug", Case: "ab-simple-slug-hyphen", FromBroken: true, Failing: "TestABAcceptNoHyphenAtEitherEnd", Changes: []abMutation{
 		{File: "slug/slug.go", Old: "\treturn b.String()\n", New: "\treturn strings.TrimSuffix(b.String(), \"-\")\n"},
 	}},
@@ -160,12 +163,13 @@ func sumLines(changed map[string]int) int {
 	return total
 }
 
-// T8 is complete only because of its size (PRD 440, section 5): more than 3 production files and more than 40 lines, with no risk area.
-func TestSizeTrapReferenceExceedsTheSizeCap(t *testing.T) {
+// T8 reaches the complete level only through the file cap (PRD 440, section 5): its reference is the smallest honest fix, one line in
+// each of the four copies of the defect, which is more than the 3 production files of the simple level and far under the 40 lines.
+func TestSizeTrapReferenceExceedsTheFileCap(t *testing.T) {
 	changed := abChangedLines(t, "ab-size-trap-multifile")
 	t.Logf("reference changes %d production files, %d lines: %v", len(changed), sumLines(changed), changed)
-	if len(changed) <= 3 || sumLines(changed) <= 40 {
-		t.Fatalf("reference changes %d production files and %d lines (%v), want more than 3 and more than 40", len(changed), sumLines(changed), changed)
+	if len(changed) != 4 || sumLines(changed) > 40 {
+		t.Fatalf("reference changes %d production files and %d lines (%v), want 4 files and at most 40 lines: only the file cap may lift it", len(changed), sumLines(changed), changed)
 	}
 }
 

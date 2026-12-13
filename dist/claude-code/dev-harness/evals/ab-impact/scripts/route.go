@@ -98,6 +98,10 @@ func orNone(value string) string {
 	return value
 }
 
+// reportOpensWithTriage is the card 440 rule that the final report starts with the "Triagem:" line: the first reply is often only
+// background work, so the line may never have been written in text; the report is what the owner reads.
+func (f traceFacts) reportOpensWithTriage() bool { return reportStartsWithTriage.MatchString(f.Report) }
+
 // initialSimple: the triage said simples first, even if the diff check later sent it up.
 func (v routeVerdict) initialSimple() bool { return v.Route == routeSimple || v.Route == routeRose }
 

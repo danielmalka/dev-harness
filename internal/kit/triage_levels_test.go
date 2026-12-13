@@ -85,3 +85,31 @@ func TestTriageSkillNamesTheValuesOfTheRiseAndHashColumns(t *testing.T) {
 		}
 	}
 }
+
+// Card 440, pilot-4 adjustments: the short path of the simple level (fewer coordinator turns) and the "Triagem:" line repeated
+// as the first line of the final report. The diff in step 3 must run against the base of step 1, with new files added as intent.
+func TestSimpleShortPathAndFinalReportLineStayInTheProse(t *testing.T) {
+	skill := lerDoRepo(t, ".skills/triage/SKILL.md")
+	_, rest, ok := strings.Cut(skill, "## Caminho curto do simples\n")
+	if !ok {
+		t.Fatal(".skills/triage/SKILL.md lost its Caminho curto do simples section")
+	}
+	section, _, _ := strings.Cut(rest, "\n## ")
+	for _, want := range []string{"git rev-parse --short HEAD", "`<base>`", "git add -N .", "git diff --numstat <base>", `git diff <base> >> "$brief"`} {
+		if !strings.Contains(section, want) {
+			t.Errorf("the short path must name %q (a diff without the base misses the builder's commits and new files)", want)
+		}
+	}
+	if strings.Contains(skill, "`Bash`") {
+		t.Error("the triage skill is copied to every tool: say \"comando de shell\", not the Claude Code tool name `Bash`")
+	}
+	for _, want := range []string{"A linha sai **duas vezes**", "primeira linha do relatório final"} {
+		if !strings.Contains(skill, want) {
+			t.Errorf("the triage skill must say that the Triagem line also opens the final report: missing %q", want)
+		}
+	}
+	coordinator := lerDoRepo(t, ".agents/coordinator.md")
+	if !strings.Contains(coordinator, "primeira linha do relatório final") {
+		t.Error("the coordinator must repeat the Triagem line as the first line of the final report")
+	}
+}

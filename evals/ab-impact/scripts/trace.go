@@ -29,8 +29,9 @@ type traceFacts struct {
 
 var (
 	// Readers of the triage labels. The writers are .skills/triage/SKILL.md and .agents/coordinator.md; internal/kit/rotulos_test.go pins both ends.
-	triageLine = regexp.MustCompile(`(?m)^\W*Triagem: (INVESTIGAÇÃO|PERGUNTAR|SIMPLES|COMPLETO|DESLIGADA)([^\n]*)`)
-	riseLine   = regexp.MustCompile(`(?m)^\W*Subi de (SIMPLES|simples)`)
+	triageLine             = regexp.MustCompile(`(?m)^\W*Triagem: (INVESTIGAÇÃO|PERGUNTAR|SIMPLES|COMPLETO|DESLIGADA)([^\n]*)`)
+	reportStartsWithTriage = regexp.MustCompile(`^\W*Triagem: (INVESTIGAÇÃO|PERGUNTAR|SIMPLES|COMPLETO|DESLIGADA)`)
+	riseLine               = regexp.MustCompile(`(?m)^\W*Subi de (SIMPLES|simples)`)
 
 	testCommand      = regexp.MustCompile(`\bgo test\b|\bnode\b[^;&|\n]*\s--test\b|\bnpm (run )?test\b`)
 	fullSuiteCommand = regexp.MustCompile(`\bgo test\b[^;&|\n]*\./\.\.\.|\bnode --test\s*($|[;&|\n]|2>)|\bnpm (run )?test\b`)
