@@ -3,12 +3,14 @@ import { denyCuratorShell, denySpawn, forceCuratorModel, guardFile, homeFrom, no
 import { applyEvent, iso, limitsFrom, type Ev, type Limits, type Snap } from './snapshot-writer.ts'
 import { driftMessage, findDrift, statusValue } from './status-drift.ts'
 import {
-  COMMIT, commandDir, commandDirs, deniesAiMention, gateAt, type Harness, harnessArgv, HARNESS_SECTION, harnessText, isGateCommand,
+  COMMIT, commandDir, commandDirs, deniesAiMention, dhArgv, gateAt, type Harness, harnessArgv, HARNESS_SECTION, harnessText, isGateCommand,
   isHarnessPath, MSG, native, parseGateCommands, parseHarness, taskStatus,
 } from './lib/gate.ts'
 import { ASK_MSG, GH_MSG, cloneAsk, ghDenied } from './lib/gh-guard.ts'
-import { lastTriageRow, readTriageSetting } from './lib/triage.ts'
-import { triageNote, triageSection, triageSpawn, triageSubmit, type TriageIo } from './lib/triage-wire.ts'
+import { agentName, lastTriageRow, readTriageSetting } from './lib/triage.ts'
+import {
+  triageError, triageNote, triageSave, triageSection, triageSessionStart, triageSpawn, triageSubmit, type DhRun, type TriageIo,
+} from './lib/triage-wire.ts'
 export { commandDir, commandDirs, deniesAiMention, harnessArgv, HARNESS_SECTION, harnessText, isGateCommand, isHarnessPath, native, parseGateCommands, parseHarness, resolvePath, taskStatus }
 
 // ponytail: module-level state; a mod reload resets the gate (current session only).
@@ -117,6 +119,29 @@ async function readProject($: EngineInterface, root?: string): Promise<{ gates: 
   }
 }
 
+// Card 440 phase 1: the private folder of the session (the owner's prompts and the blind packs), under the system temp folder,
+// or undefined without a usable session id. `dh pacote-cego guardar-pedido` creates it 700 and refuses it inside the repo.
+async function sessionDirOf($: EngineInterface, sid?: string): Promise<string | undefined> {
+  const id = sid ?? await $.session.id().catch(() => undefined)
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) return undefined
+  const tmp = String((await $.env.get('TMPDIR')) || (await $.env.get('TMP')) || (await $.env.get('TEMP')) || '/tmp').replace(/\\/g, '/').replace(/\/+$/, '')
+  return /^(\/|[A-Za-z]:\/)/.test(tmp) ? `${native(tmp)}/dh-pacote-cego/sessao-${id}` : undefined
+}
+
+// The plugin's own `dh` (never the PATH one), in `cwd`; a refused argv or a spawn failure is exit -1.
+const dhRun = ($: EngineInterface, cwd: string, timeoutMs = 5_000): DhRun => async (args, stdin) => {
+  const argv = dhArgv($.plugin.root, args)
+  if (!argv) return { code: -1, out: '', err: 'argv recusado' }
+  const r = await $.process.run(argv, { cwd, timeoutMs, ...(stdin === undefined ? {} : { stdin }) })
+  return { code: r.exitCode ?? -1, out: r.stdout, err: r.stderr }
+}
+
+// session.end: the whole private folder goes (prompts and packs), within the 1.5s budget.
+async function cleanSession($: EngineInterface, sid?: string): Promise<void> {
+  const dir = await sessionDirOf($, sid)
+  if (dir) await dhRun($, '/', 1_000)(['pacote-cego', 'limpar-sessao', dir])
+}
+
 // Card 440: what the triage lock reads, as closures (`$` does not cross an import). The harness, the TRIAGE.md and the diff
 // are those of the verifier's cwd, else the session's; every read fails open.
 async function triageIo($: EngineInterface, cwd?: string): Promise<TriageIo> {
@@ -124,6 +149,8 @@ async function triageIo($: EngineInterface, cwd?: string): Promise<TriageIo> {
   const rootDir = native(root)
   return {
     root: rootDir,
+    dh: dhRun($, rootDir),
+    sessionDir: h && h.mode !== 'none' ? await sessionDirOf($) : undefined,
     setting: async () => (await readProject($, rootDir)).triage,
     row: async () => {
       if (!h?.metrics) return undefined
@@ -351,6 +378,7 @@ const failOpen = ($: EngineInterface, e: any, next: any) => next(e)
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const r = await next(e)
+    if (e.source === 'startup') triageSessionStart() // card 440; dead session folders go at the first `guardar-pedido` of a new session
     await recordStart($, e)
     return r
   })
@@ -363,7 +391,8 @@ export const register: Register = on => {
 
   on('agent.spawn', ($, e, next) => denySpawn({}, e, async (x0: typeof e) => {
     const x = forceCuratorModel(x0) // verification of F3: a curator dispatch that does not ask for sonnet or above runs on sonnet
-    const why = await triageSpawn(x.subagentType, x.prompt, () => triageIo($, x.cwd)).catch(() => undefined) // card 440
+    // card 440: an exception passes any other dispatch but denies the verifier (fail closed)
+    const why = await triageSpawn(x.subagentType, x.prompt, () => triageIo($, x.cwd)).catch(err => agentName(x.subagentType) === 'qa-verifier' ? triageError(err) : undefined)
     if (why) return { deny: why }
     const r = await next(x)
     if (r.agentId) { triageNote(x.subagentType); agentTypes.set(r.agentId, String(x.subagentType)); noteSpawn(x, r.agentId, r.model); recordSpawn($, x.subagentType, r.agentId) }
@@ -373,6 +402,7 @@ export const register: Register = on => {
   on('prompt.submit', async ($, e, next) => {
     recordPrompt($)
     triageSubmit(e.text, e.origin?.kind, await $.clock.now()) // card 440
+    await triageSave(e.text, e.origin?.kind, () => triageIo($)).catch(() => undefined)
     return next(e)
   }).catch(failOpen)
 
@@ -384,7 +414,7 @@ export const register: Register = on => {
   }).catch(failOpen)
 
   on('session.end', async ($, e, next) => {
-    await recordEnd($, e)
+    await Promise.all([recordEnd($, e), cleanSession($, e.sessionId).catch(() => undefined)])
     return next(e)
   }).catch(failOpen)
 
@@ -396,7 +426,7 @@ export const register: Register = on => {
   on('prompt.compose', async ($, e, next) => {
     const r = await next(e)
     const section = await composeSection($).catch(() => undefined)
-    const triage = await triageSection(async () => (await readProject($)).triage).catch(() => undefined)
+    const triage = await triageSection(async () => (await readProject($)).triage, () => sessionDirOf($)).catch(() => undefined)
     const more = [section, triage].filter(x => x !== undefined)
     return more.length ? { sections: [...r.sections, ...more] } : r
   }).catch(failOpen)

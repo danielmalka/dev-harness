@@ -94,10 +94,14 @@ export function taskStatus(taskMd: string): 'done' | 'blocked' | 'open' {
 // The argv for `dh harness-path`, or undefined when spawning is unsafe: on Windows dhPath is a .cmd that
 // cmd.exe parses, so a directory with a cmd metacharacter is never passed (treated as a dh failure).
 export function harnessArgv(pluginRoot: string, dir: string): string[] | undefined {
+  return dhArgv(pluginRoot, ['harness-path', '--json', native(dir)])
+}
+
+// The argv for the plugin's own `dh` with `args`, under the same cmd.exe rule (card 440: `dh pacote-cego`).
+export function dhArgv(pluginRoot: string, args: string[]): string[] | undefined {
   const dh = dhPath(pluginRoot)
-  const d = native(dir)
-  if (dh.endsWith('.cmd') && /[&|<>^%!"()\r\n]/.test(d)) return undefined
-  return [dh, 'harness-path', '--json', d]
+  if (dh.endsWith('.cmd') && args.some(a => /[&|<>^%!"()\r\n]/.test(a))) return undefined
+  return [dh, ...args]
 }
 
 // What `dh harness-path --json` printed, or undefined when it is not a usable answer: the dir must be

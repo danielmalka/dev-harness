@@ -12,7 +12,7 @@ import (
 	"github.com/danielmalka/dev-harness/internal/build"
 )
 
-const pcUsage = "uso: dh pacote-cego iniciar --base <ref> (--pedido-arquivo <arquivo>... | --pedido-stdin) [--criterio <arquivo>] [--pasta <dir>] | dh pacote-cego fechar <dir> | dh pacote-cego diff <base> | dh pacote-cego conferir <dir> --manifest <sha256> | dh pacote-cego limpar <dir>"
+const pcUsage = "uso: dh pacote-cego iniciar --base <ref> (--pedido-arquivo <arquivo>... | --pedido-stdin) [--criterio <arquivo>] [--pasta <dir>] | dh pacote-cego fechar <dir> | dh pacote-cego diff <base> | dh pacote-cego conferir <dir> --manifest <sha256> | dh pacote-cego limpar <dir> | dh pacote-cego guardar-pedido --pasta <dir> | dh pacote-cego limpar-sessao <dir>"
 
 // runPacoteCego is the portable layer of the blind review pack (card 440): it works in any runtime with a shell and git,
 // with or without the Claude Code mod. Every subcommand runs in the current repo and exits 1 on any error; for conferir a
@@ -27,8 +27,14 @@ func runPacoteCego(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 		printError(stderr, pcUsage)
 		return 1
 	}
-	if args[0] != "iniciar" {
-		// fechar, diff and limpar take one positional and no flag; conferir also takes exactly one --manifest.
+	if args[0] == "guardar-pedido" {
+		// no positional, exactly one --pasta; the prompt comes on stdin.
+		if len(pos) != 0 || len(flags["--pasta"]) != 1 || len(flags) != 1 {
+			printError(stderr, pcUsage)
+			return 1
+		}
+	} else if args[0] != "iniciar" {
+		// fechar, diff, limpar and limpar-sessao take one positional and no flag; conferir also takes exactly one --manifest.
 		manifest := len(flags["--manifest"]) == 1 && len(flags) == 1
 		if len(pos) != 1 || (args[0] == "conferir") != manifest || (args[0] != "conferir" && len(flags) != 0) {
 			printError(stderr, pcUsage)
@@ -69,6 +75,24 @@ func runPacoteCego(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 	case "limpar":
 		dir := pos[0]
 		n, err := blindpack.Clean(".", dir)
+		if err != nil {
+			return fail("", err)
+		}
+		fmt.Fprintf(stdout, "removidos %d\n", n)
+		return 0
+	case "guardar-pedido":
+		text, err := io.ReadAll(stdin)
+		if err != nil {
+			return fail("", err)
+		}
+		path, sum, err := blindpack.SaveRequest(".", flags["--pasta"][0], text)
+		if err != nil {
+			return fail("", err)
+		}
+		fmt.Fprintf(stdout, "%s\n%s\n", path, sum)
+		return 0
+	case "limpar-sessao":
+		n, err := blindpack.CleanSession(pos[0], time.Now())
 		if err != nil {
 			return fail("", err)
 		}

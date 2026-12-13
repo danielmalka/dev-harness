@@ -1,6 +1,6 @@
 import {
-  agentName, briefBase, composeTriageSection, diffSignals, freshTriage, levelInForce, lockFromDiff, startCycle, validateBlindBrief,
-  type Io, type TriageRow,
+  agentName, briefBase, composePromptList, composeTriageSection, diffSignals, freshTriage, levelInForce, lockFromDiff, looksPointer, packLine,
+  parsePointer, startCycle, validateBlindBrief, validateBlindPointer, verifyPack, type Io, type SavedPrompt, type TriageRow, type Veto,
 } from './triage.ts'
 
 // Card 440 (ADR-020): the state and the decisions of the triage lock, behind panel.ts. `$` never crosses an import, so
@@ -8,8 +8,33 @@ import {
 
 // ponytail: module-level state; a mod reload resets it (current session only), like `dirty` in panel.ts.
 const state = freshTriage()
+// Card 440 phase 1 (blind pack). Session facts a new cycle does not reset: a builder was dispatched (the pointer is then required
+// in simples), the ANTES.sha256 read at each builder dispatch (one per pack folder, never replaced, never on disk: decision 6),
+// and the owner's prompts saved per private session folder.
+const blind = { builderSeen: false, snapshots: new Map<string, string>(), prompts: new Map<string, SavedPrompt[]>() }
 
-export type TriageIo = Io & { setting(): Promise<'on' | 'off'>; row(): Promise<TriageRow | undefined>; root: string }
+export type DhRun = (args: string[], stdin?: string) => Promise<{ code: number; out: string; err: string }>
+// sessionDir: the private folder of the session (prompts and packs), undefined when there is no harness or no session id.
+export type TriageIo = Io & { setting(): Promise<'on' | 'off'>; row(): Promise<TriageRow | undefined>; root: string; dh: DhRun; sessionDir?: string }
+
+// A new session in this mod instance: the session facts of the blind pack start over (snapshots stay keyed by folder).
+export function triageSessionStart(): void {
+  blind.builderSeen = false
+  blind.prompts.clear()
+}
+
+// The owner's prompt goes to a private file (600 in a 700 folder outside the repo, by `dh pacote-cego guardar-pedido`), and its
+// path and sha join the session list. Nothing is saved without a harness or with triage off. Fail open: no file, no list line.
+export async function triageSave(text: string, originKind: unknown, io: () => Promise<TriageIo>): Promise<void> {
+  if (originKind === 'task-notification') return
+  const t = await io()
+  if (!t.sessionDir || (await t.setting()) !== 'on') return
+  const r = await t.dh(['pacote-cego', 'guardar-pedido', '--pasta', t.sessionDir], text)
+  const [path = '', sha = ''] = r.out.trim().split('\n')
+  if (r.code !== 0 || !/^[0-9a-f]{64}$/.test(sha) || !path.startsWith(t.sessionDir)) return
+  const list = blind.prompts.get(t.sessionDir) ?? []
+  blind.prompts.set(t.sessionDir, [...list, { sha, path }])
+}
 
 // A prompt of the owner starts a new request cycle. A background-task notification is not a new request.
 // ponytail: an approval reply mid-cycle also starts a cycle, so a forced "simples" is forgotten with it and the diff then
@@ -18,9 +43,10 @@ export function triageSubmit(text: string, originKind: unknown, at: number): voi
   if (originKind !== 'task-notification') startCycle(state, text, at)
 }
 
-export async function triageSection(setting: () => Promise<'on' | 'off'>): Promise<{ id: string; text: string; scope: 'session' } | undefined> {
-  const text = composeTriageSection(state.vetoes, state.force)
-  return text && (await setting()) === 'on' ? { id: 'dh:triage', text, scope: 'session' } : undefined
+export async function triageSection(setting: () => Promise<'on' | 'off'>, sessionDir: () => Promise<string | undefined>): Promise<{ id: string; text: string; scope: 'session' } | undefined> {
+  const dir = blind.prompts.size ? await sessionDir() : undefined
+  const parts = [composeTriageSection(state.vetoes, state.force), dir ? composePromptList(dir, blind.prompts.get(dir) ?? []) : undefined].filter(Boolean)
+  return parts.length && (await setting()) === 'on' ? { id: 'dh:triage', text: parts.join('\n\n'), scope: 'session' } : undefined
 }
 
 // The agents only the completo flow dispatches are noted once started, so a later qa-verifier of the cycle is a completo's.
@@ -37,20 +63,56 @@ const rise = (reasons: string[]) =>
   `dev-harness: Subi de SIMPLES para COMPLETO: ${reasons.join('; ')}. O selo "verificado" do simples está bloqueado e o nível não desce. ` +
   'Escreva a linha "Subi de SIMPLES para COMPLETO: ..." para o dono, despache o reviewer e depois o qa-verifier do fluxo completo.'
 
-// A deny reason for a qa-verifier spawn, or undefined (not a qa-verifier, level completo, brief and diff fine). `io` is built only
-// for a qa-verifier, since it resolves the harness.
-export async function triageSpawn(subagentType: unknown, prompt: unknown, io: () => Promise<TriageIo>): Promise<string | undefined> {
-  if (agentName(subagentType) !== 'qa-verifier') return undefined
-  const t = await io()
-  state.setting = await t.setting()
-  const lvl = levelInForce(state, await t.row())
-  if (lvl.level !== 'simples') return undefined
-  const bad = validateBlindBrief(prompt)
-  if (bad) return brief(bad, lvl.presumed)
-  const base = briefBase(prompt)
+const SEAL = 'O selo da conferência fica `não rodada` com este motivo; nunca vira "verificado".'
+const needPointer = 'dev-harness: houve builder nesta sessão e a tarefa é SIMPLES: o qa-verifier recebe só o ponteiro de 3 linhas do pacote cego ' +
+  '(`dh pacote-cego iniciar` antes do builder, `fechar` depois; skill `triage`), nunca um brief digitado. ' + SEAL
+const packBad = (why: string) => `dev-harness: o pacote cego não confere: ${why}. ${SEAL} ` +
+  'Monte de novo pelo dh (`dh pacote-cego fechar <dir>` no mesmo pacote), sem reescrever nada à mão; sem snapshot, um ciclo novo com builder novo recomeça do `iniciar`.'
+// panel.ts turns any exception of the check into this deny for the verifier (fail closed, card 440).
+export const triageError = (err: unknown) => packBad(`a verificação falhou (${String((err as Error)?.message ?? err).split('\n')[0]})`)
+
+// strict (a pointer): git that does not answer denies, as any failure of the pack check; the typed brief stays fail-open.
+async function rises(base: string | undefined, t: TriageIo, accepted: Veto[], strict = false): Promise<string | undefined> {
   const sig = base ? await diffSignals(base, t.root, t) : undefined
-  const lock = sig && lockFromDiff(sig, lvl.accepted)
+  if (!sig && strict) return packBad('o git não respondeu à trava pós-diff')
+  const lock = sig && lockFromDiff(sig, accepted)
   if (!lock?.rises) return undefined
   state.lockRose = true
   return rise(lock.reasons)
+}
+
+// A deny reason for the spawn, or undefined. A builder dispatch is noted and its pack snapshotted; a qa-verifier gets the checks:
+// a pointer is always verified; otherwise, in simples, the pointer is required after a builder, else the four-section brief.
+// `io` is built only for these two, since it resolves the harness.
+export async function triageSpawn(subagentType: unknown, prompt: unknown, io: () => Promise<TriageIo>): Promise<string | undefined> {
+  const name = agentName(subagentType)
+  if (name === 'builder') {
+    blind.builderSeen = true
+    const dir = packLine(prompt)
+    if (dir && !blind.snapshots.has(dir)) {
+      const antes = await (await io()).read(`${dir}/ANTES.sha256`)
+      if (antes !== undefined) blind.snapshots.set(dir, antes)
+    }
+    return undefined
+  }
+  if (name !== 'qa-verifier') return undefined
+  const t = await io()
+  if (looksPointer(prompt)) {
+    const bad = validateBlindPointer(prompt)
+    const p = parsePointer(prompt)
+    if (bad || !p) return packBad(bad ?? '')
+    const session = new Set((t.sessionDir ? blind.prompts.get(t.sessionDir) ?? [] : []).map(x => x.sha))
+    const v = await verifyPack(p, blind.snapshots.get(p.dir), session, { read: t.read, dh: args => t.dh(args) })
+    if (v.why) return packBad(v.why)
+    state.setting = await t.setting()
+    const lvl = levelInForce(state, await t.row())
+    return lvl.level === 'simples' ? rises(v.base, t, lvl.accepted, true) : undefined
+  }
+  state.setting = await t.setting()
+  const lvl = levelInForce(state, await t.row())
+  if (lvl.level !== 'simples') return undefined
+  if (blind.builderSeen) return needPointer
+  const bad = validateBlindBrief(prompt)
+  if (bad) return brief(bad, lvl.presumed)
+  return rises(briefBase(prompt), t, lvl.accepted)
 }

@@ -99,6 +99,7 @@
 | Nova | Consultar riscos e fatos nos gatilhos | I | `coordinator.md`; linha `Riscos do projeto:` do `/dh:setup` |
 | Nova | Classe das regras e lista viva | I | este ADR |
 | Nova | Contrato da 1.0 | M | `docs/contrato.md`; ADR-017; `internal/kit/contrato_test.go`. A regra "o contrato muda no mesmo PR; quebra só numa 2.0" é proposta do Cinza, aceita pelo Malka em 2026-12-05 |
+| Nova | Conferência cega e portabilidade | I | ADR-021; skill `triage`; `qa-verifier.md` (Modo cego). Decisões do dono de 2026-12-13 |
 
 ## 7. Registro de mudanças
 
@@ -106,6 +107,7 @@
 |---|---|---|---|---|---|
 | 2026-12-03 | todas | — | estado inicial da §6 | classificação do cartão 313 | Daniel Malka |
 | 2026-12-05 | Contrato da 1.0 | — | M | a superfície da 1.0 congela (cartão 374, F3; ADR-017) | proposta do Cinza, aceita pelo Malka em 2026-12-05 |
+| 2026-12-13 | Conferência cega e portabilidade | — | I | pacote cego do `dh` e selo graduado (cartão 440; ADR-021) | Daniel Malka |
 
 ## 8. Referências
 

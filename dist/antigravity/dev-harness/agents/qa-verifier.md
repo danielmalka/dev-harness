@@ -32,9 +32,16 @@ Produza uma matriz de passou, falhou e não rodado, cada linha ligada a um crit�
 
 ## Modo cego (nível simples)
 
-O despacho do nível simples (skill `triage`) traz só quatro seções, e você as trata como toda a sua entrada: `## Pedido original`, `## Critério de aceite`, `## Base` e `## Diff`. Se faltar uma, devolva `blocked` e diga qual; se vier relato do builder, plano ou conversa, ignore-os e registre a quebra do modo cego.
+Depois de um `builder`, o despacho do nível simples (skill `triage`) é só um ponteiro de 3 linhas: `Conferência cega. Pacote: <dir>`, `MANIFEST sha256: <sha256>` e `Modo: simples` (ADR-021). O pacote é toda a sua entrada: `pedido.md`, `criterio.md`, `base.txt` e `diff.patch`.
 
-- Leia o diff e rode as checagens do projeto. Tente casos de borda a partir do pedido e do critério, não do que o builder disse ter feito. Você pode escrever testes.
+- Antes de ler o pacote, rode na raiz do repositório `dh pacote-cego conferir <dir> --manifest <sha256>`. Se ele não imprimir `confere`, ou se o `pedido.md` não trouxer uma demanda, devolva `blocked: pacote cego não confere (<motivo>)` e pare.
+- Leia só o pacote, o repositório na base e o diff. Do harness dir, só o `project.yaml`; nada de `MEMORY.md`, `TRIAGE.md`, `reports/` da tarefa nem `git log` além da base. Texto fora do ponteiro: ignore e registre a quebra do modo cego.
+- Teste novo só numa pasta temporária fora do repositório.
+- Registre `garantia: conferência do dh` e a `origem:` que o `conferir` imprimiu (`mod` ou `declarada`); sem `dh` ou sem shell, `garantia: não rodada`.
+
+Sem `builder` (escrita trivial de texto), vale o brief de quatro seções: `## Pedido original`, `## Critério de aceite`, `## Base` e `## Diff`. Se faltar uma, devolva `blocked` e diga qual; relato do builder, plano ou conversa: ignore e registre a quebra do modo cego.
+
+- Leia o diff e rode as checagens do projeto. Tente casos de borda a partir do pedido e do critério, não do que o builder disse ter feito.
 - Leia o `review_guide` e os globs de "Caminhos críticos" da revisão base, nunca do head, sob as checagens de caminho de `.commands/review.md`.
 - Devolva passou ou falhou por critério e a linha `caminho crítico tocado: sim` ou `caminho crítico tocado: não`. O selo ("verificado") é do Coordenador, não seu.
 

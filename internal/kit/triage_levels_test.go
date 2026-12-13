@@ -79,7 +79,7 @@ func TestTriageRecordDoesNotDependOnTheHarnessMode(t *testing.T) {
 // The runner (evals/ab-impact/scripts, triage_columns_test.go) reads these two columns, so the skill must name the values it expects.
 func TestTriageSkillNamesTheValuesOfTheRiseAndHashColumns(t *testing.T) {
 	skill := lerDoRepo(t, ".skills/triage/SKILL.md")
-	for _, want := range []string{"**Subida pós-diff**: `—` quando o nível não subiu", "`sha256` do texto exato enviado ao verificador", "64 caracteres hexadecimais minúsculos", "sha256sum", "nunca o hash do diff", "shasum -a 256", "a referência do commit resultado"} {
+	for _, want := range []string{"**Subida pós-diff**: `—` quando o nível não subiu", "Grave o sha do MANIFEST na coluna \"hash do brief\"", "64 caracteres hexadecimais minúsculos", "o hash do brief é o `sha256` do texto exato enviado"} {
 		if !strings.Contains(skill, want) {
 			t.Errorf(".skills/triage/SKILL.md must keep %q: the A/B runner reads the rise and hash columns", want)
 		}
@@ -87,7 +87,7 @@ func TestTriageSkillNamesTheValuesOfTheRiseAndHashColumns(t *testing.T) {
 }
 
 // Card 440, pilot-4 adjustments: the short path of the simple level (fewer coordinator turns) and the "Triagem:" line repeated
-// as the first line of the final report. The diff in step 3 must run against the base of step 1, with new files added as intent.
+// as the first line of the final report. The diff in step 3 comes from `dh pacote-cego fechar` and the counts run against the base of step 1 (ADR-021).
 func TestSimpleShortPathAndFinalReportLineStayInTheProse(t *testing.T) {
 	skill := lerDoRepo(t, ".skills/triage/SKILL.md")
 	_, rest, ok := strings.Cut(skill, "## Caminho curto do simples\n")
@@ -95,7 +95,7 @@ func TestSimpleShortPathAndFinalReportLineStayInTheProse(t *testing.T) {
 		t.Fatal(".skills/triage/SKILL.md lost its Caminho curto do simples section")
 	}
 	section, _, _ := strings.Cut(rest, "\n## ")
-	for _, want := range []string{"git rev-parse --short HEAD", "`<base>`", "git add -N .", "git diff --numstat <base>", `git diff <base> >> "$brief"`} {
+	for _, want := range []string{"git rev-parse --short HEAD", "`<base>`", "dh pacote-cego fechar <dir>", "git diff --numstat <base>"} {
 		if !strings.Contains(section, want) {
 			t.Errorf("the short path must name %q (a diff without the base misses the builder's commits and new files)", want)
 		}

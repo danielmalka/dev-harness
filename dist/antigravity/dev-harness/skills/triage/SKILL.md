@@ -87,13 +87,13 @@ O plano curto (o que muda e em quais arquivos) ainda passa pela aprovação do d
 Cada turno seu relê o contexto inteiro do kit (dezenas de milhares de tokens), então no nível simples o custo vem do número de turnos, não do tamanho das respostas. Chamadas independentes vão juntas, no mesmo turno, e um comando reúne o que couber:
 
 1. **Leitura e triagem, 1 turno:** esta skill e um comando de shell com tudo o que a classificação pede (`sed -n` do alvo, `grep -rn` de chamadores, `dh harness-path --json`, `git rev-parse --short HEAD`), não um comando por pergunta. O `git rev-parse` dá a **base** (`<base>`) que o passo 3 usa.
-2. **Registro, 1 turno:** o texto com a linha `Triagem:` e o comando de shell que grava a linha do `TRIAGE.md`; o `builder` só no turno seguinte.
-3. **Depois do `builder`, 1 turno:** um comando de shell que roda `git add -N .` (arquivo novo entra no diff sem ser preparado), `git status --short`, `git diff --numstat <base>` e a montagem do brief, em que o próprio comando anexa `git diff <base> >> "$brief"` e imprime o `sha256` e o conteúdo do brief. A `<base>` é a do passo 1, nunca `HEAD` de agora: o `builder` pode ter feito commit, e `git diff` sem base ignora esse commit e subconta arquivos e linhas. Despache o `qa-verifier` com esse conteúdo. Não releia arquivo que o relatório do `builder` já descreve.
-4. **Depois do verificador, 1 turno:** um comando de shell com a linha final do `TRIAGE.md` e, em seguida, o relatório final.
+2. **Registro, 1 turno:** o texto com a linha `Triagem:` e um comando de shell que grava a linha do `TRIAGE.md`, grava o critério de aceite num arquivo fora do repo e roda `dh pacote-cego iniciar` (seção "Pacote cego"); o `builder` só no turno seguinte, com a linha `Pacote cego: <dir>` no despacho.
+3. **Depois do `builder`, 1 turno:** um comando de shell com `dh pacote-cego fechar <dir>` (grava o diff e o `MANIFEST.sha256`, imprime o sha do MANIFEST e os sinais de arquivos e linhas) e `git diff --numstat <base>`. A `<base>` é a do passo 1, nunca `HEAD` de agora: o `builder` pode ter feito commit. Despache o `qa-verifier` só com o ponteiro de 3 linhas. Não releia arquivo que o relatório do `builder` já descreve.
+4. **Depois do verificador, 1 turno:** um comando de shell com a linha final do `TRIAGE.md` e `dh pacote-cego limpar <dir>` e, em seguida, o relatório final.
 
 ## Registro `TRIAGE.md`
 
-`<home>/metrics/<nome>/TRIAGE.md` é uma tabela Markdown com uma linha por registro, escrita só por você, **antes de despachar o `builder`**: o mod lê a última linha para saber o nível em vigor. Sem uma linha válida e recente, o mod presume "simples" e exige o brief cego (abaixo).
+`<home>/metrics/<nome>/TRIAGE.md` é uma tabela Markdown com uma linha por registro, escrita só por você, **antes de despachar o `builder`**: o mod lê a última linha para saber o nível em vigor. Sem uma linha válida e recente, o mod presume "simples" e exige o pacote cego (abaixo).
 
 - **Caminho.** `<home>` e `<nome>` vêm do campo `metrics` de `dh harness-path --json` (a pasta já montada). Rode a forma `--json`: a simples mostra só o modo. O modo `none` não esvazia o campo (`metrics` vem preenchido sem harness), então não é motivo para pular o registro. Só quando o campo vem vazio, ou quando `dh` não tem `<home>`, pule o registro e diga isso no relatório. Crie a pasta com `mkdir -p` e o cabeçalho (as duas primeiras linhas abaixo) só na criação do arquivo.
 - **Colunas**, nesta ordem, sem `|` dentro de uma célula: data, id da tarefa, nível proposto, nível final, motivo ou veto, sinais (arquivos, linhas, chamadores), forçado pelo dono, subida pós-diff, resultado do verificador, modelo da sessão, hash do brief, reaberto.
@@ -102,7 +102,7 @@ Cada turno seu relê o contexto inteiro do kit (dezenas de milhares de tokens), 
 - **Ao fim do ciclo** (diff conferido, subida, resultado do verificador), grave uma **linha nova** com o nível final e as colunas preenchidas; nunca edite a anterior. O mod sempre lê a última.
 - **Subida pós-diff**: `—` quando o nível não subiu (nunca `não`, `nenhuma` ou texto livre: o runner da avaliação lê qualquer outro valor como subida). Quando subiu, escreva o caminho que o diff tocou e o motivo.
 - **Só vale a linha cujo carimbo é igual ou posterior ao último pedido do dono na sessão.** Linha velha ou inválida conta como indecidível e o mod presume "simples".
-- **Nunca grave o texto do pedido**: só um resumo de uma linha seu. Grave `reaberto` só à mão, quando o dono reabrir a tarefa.
+- **Nunca grave o texto do pedido no `TRIAGE.md`**: só um resumo de uma linha seu. (O arquivo privado do pedido, que o mod grava fora do repo e o `dh` apaga, é outra coisa.) Grave `reaberto` só à mão, quando o dono reabrir a tarefa.
 
 ```
 | data | id da tarefa | nível proposto | nível final | motivo ou veto | sinais | forçado pelo dono | subida pós-diff | resultado do verificador | modelo da sessão | hash do brief | reaberto |
@@ -110,43 +110,45 @@ Cada turno seu relê o contexto inteiro do kit (dezenas de milhares de tokens), 
 | 2026-12-11T19:04:00Z | T-12 | simples | — | sem veto; 2 arquivos de produção, 15 linhas | 2 arquivos, 15 linhas, 1 chamador | não | — | — | sonnet | — | — |
 ```
 
-## Brief do verificador cego
+## Pacote cego
 
-O `qa-verifier` do nível simples recebe só estas quatro seções, nesta ordem e com estes títulos, e nada além delas (sem relato do `builder`, plano, conversa ou raciocínio seu):
+O `qa-verifier` do nível simples recebe a demanda e o artefato, nada do fluxo (sem relato do `builder`, plano, conversa ou raciocínio seu). Quem monta o que ele lê é o `dh pacote-cego`, a partir de arquivos; você nunca escreve conteúdo no pacote (ADR-021).
 
-```
-## Pedido original
-<o texto do dono, palavra por palavra>
-## Critério de aceite
-<o critério que você escreveu na triagem>
-## Base
-<commit base: só uma referência simples do git, como `abc1234`, `main` ou `HEAD~1`; o mod nega o brief com texto ou opção aqui>
-## Diff
-<o diff e a referência do commit resultado (ex.: `abc1234`); este não é o hash do brief>
-```
-
-Grave o hash do brief na coluna "hash do brief", na linha do fim do ciclo, para auditar vazamento. O valor é **só** o `sha256` do texto exato enviado ao verificador, em 64 caracteres hexadecimais minúsculos: sem prefixo, sem comentário e nunca o hash do diff ou do commit. Para obtê-lo, grave o brief num arquivo fora do repositório, calcule o hash dele e envie ao verificador o conteúdo desse mesmo arquivo, sem retocar o texto depois:
+1. **Antes do `builder`.** Grave o critério de aceite da triagem num arquivo fora do repo e rode, na raiz do repo:
+   - **Com o mod do Claude Code:** a seção `dh:triage` da sessão lista os pedidos do dono (`N. sha256 <sha> · <caminho>`) e a pasta privada. Rode `dh pacote-cego iniciar --base <base> --pasta <pasta privada> --pedido-arquivo <caminho> [--pedido-arquivo ...] --criterio <arquivo>`, com os prompts que formam a demanda, na ordem. Um "ok" de aprovação sozinho não é demanda; a parte dele é opcional.
+   - **Sem o mod** (OpenCode, Antigravity, ou o Claude Code sem a lista): `dh pacote-cego iniciar --base <base> --pedido-stdin --criterio <arquivo>`, com o texto do dono palavra por palavra no stdin. O `dh` grava `pedido.origem: declarada`.
+   - O `iniciar` imprime o caminho do pacote. Ponha-o no despacho do `builder`, numa linha `Pacote cego: <dir>`: é nesse despacho que o mod congela o `ANTES.sha256`. Sem a linha, não há como provar o "congelado antes" e a conferência é negada.
+2. **Depois do `builder`.** `dh pacote-cego fechar <dir>` grava `diff.patch` (o diff único contra a base, com os arquivos novos, sem `git add -N`) e o `MANIFEST.sha256`, e imprime o sha do MANIFEST.
+3. **Despacho.** O prompt do `qa-verifier` é exatamente este, sem nenhuma outra linha:
 
 ```
-brief=$(mktemp) && cat > "$brief" <<'EOF'
-## Pedido original
-...
-EOF
-sha256sum "$brief" | cut -d' ' -f1   # macOS: shasum -a 256 "$brief" | cut -d' ' -f1
+Conferência cega. Pacote: <dir absoluto>
+MANIFEST sha256: <64 hex>
+Modo: simples
 ```
 
-Na linha da triagem, antes de o brief existir, a coluna fica `—`. Valor ausente ou fora desse formato é erro de registro ("formato inválido"); só um hash bem formado que não bate com o brief enviado conta como vazamento. O `qa-verifier` responde passou ou falhou por critério e "caminho crítico tocado: sim ou não" (modo cego, `.agents/qa-verifier.md`).
+O mod confere o molde, o snapshot do `builder`, as partes do pedido contra os prompts da sessão e roda `dh pacote-cego conferir`; nega o despacho em qualquer divergência ou erro, e a trava pós-diff usa a base do `base.txt`. Negado: monte de novo pelo `dh` (`fechar` no mesmo pacote), sem reescrever nada à mão. Se o snapshot se perdeu (reload do mod) ou nunca existiu, o selo do ciclo fica `não rodada` e um ciclo novo, com `builder` novo, recomeça do `iniciar`.
+
+4. **Fim.** `dh pacote-cego limpar <dir>` apaga o pacote e a cópia do `ANTES`. No Claude Code, o mod também apaga a pasta privada no fim da sessão; em todo runtime, o `iniciar` varre pacotes com mais de 24 h.
+
+Grave o sha do MANIFEST na coluna "hash do brief", na linha do fim do ciclo: 64 caracteres hexadecimais minúsculos, sem prefixo. Na linha da triagem, antes do pacote fechado, a coluna fica `—`. Valor ausente ou fora desse formato é erro de registro ("formato inválido"). O `qa-verifier` responde passou ou falhou por critério, "caminho crítico tocado: sim ou não" e a linha `garantia:` (modo cego, `.agents/qa-verifier.md`).
+
+**Sem `builder` na sessão** (texto trivial do ADR-018, `/dh-review pr <n>`), não há relato a esconder: vale o brief de quatro seções, com os títulos `## Pedido original` (o texto do dono, palavra por palavra), `## Critério de aceite`, `## Base` (só uma referência simples do git, como `abc1234`) e `## Diff`, nessa ordem e nada além, e o hash do brief é o `sha256` do texto exato enviado. Depois de um `builder` na sessão, o mod nega o brief digitado e exige o ponteiro.
 
 ## Selo e relatório
 
 - Selo do simples: "verificado". Nunca escreva "revisado" num pedido simples. Um verificador independente conferiu o diff contra o pedido e o critério; ninguém revisou o código.
+- O selo diz qual garantia valeu, pela linha `garantia:` e pela `origem:` do relatório do verificador:
+  - Claude Code com o mod, que aceitou o ponteiro (`origem: mod`): "verificado".
+  - Fora do Claude Code, com o `qa-verifier` que tem shell e rodou `dh pacote-cego conferir`: "verificado (garantia: conferência do dh; origem do pedido declarada)".
+  - No Claude Code sem a trava do mod (`origem: declarada`, ou o despacho não passou pelo mod), sem `dh`, sem shell no verificador ou com `blocked: pacote cego não confere`: `não rodada`, com o motivo. Nunca transforme isso em "verificado".
 - O estado do relatório continua `verified`, com o campo `nível: simples`. Não existe estado novo.
 - Forçado pelo dono: "verificado (simples, forçado pelo dono contra V<n>)".
 
 ## Verificador que reprova
 
 1. A primeira reprovação volta ao `builder` uma vez.
-2. Um **novo** `qa-verifier` cego (outra instância, mesma entrada com o diff atualizado) faz a segunda passagem.
+2. Um **novo** `qa-verifier` cego (outra instância) faz a segunda passagem: o segundo `builder` recebe a mesma linha `Pacote cego:`, `fechar` roda de novo no mesmo pacote e o ponteiro leva o sha do MANIFEST novo. Nunca um `iniciar` novo: ele não teria snapshot.
 3. A segunda reprovação sobe a completo sem perguntar ao dono; o histórico das falhas vai para o `TRIAGE.md`.
 
 O teto é de 2 `builders` e 2 verificadores no total, nunca em paralelo.
@@ -159,12 +161,13 @@ Um veto que o dono aceitou ao forçar "simples" não sobe o nível; tamanho, out
 
 ## Texto trivial do ADR-018
 
-Texto que cabe nas quatro condições do ADR-018 continua com você, sem `builder`; a linha diz "SIMPLES (texto trivial, escrita do coordenador)". Quando esse texto entra num PR, vale a verificação simples: gate verde, `qa-verifier` cego com a conferência de caminho crítico do item 9, sem revisor, selo "verificado".
+Texto que cabe nas quatro condições do ADR-018 continua com você, sem `builder`; a linha diz "SIMPLES (texto trivial, escrita do coordenador)". Quando esse texto entra num PR, vale a verificação simples: gate verde, `qa-verifier` cego com o brief de quatro seções (sem `builder`, seção "Pacote cego") e a conferência de caminho crítico do item 9, sem revisor, selo "verificado".
 
 ## Erros comuns
 
 - Escrever a linha do `TRIAGE.md` depois de despachar o `builder`: o mod já presumiu simples.
-- Mandar ao verificador cego o relatório do `builder` "para ajudar".
+- Mandar ao verificador cego o relatório do `builder` "para ajudar", ou qualquer linha além do ponteiro.
+- Redigitar o pedido do dono com o mod ativo em vez de usar os arquivos da seção `dh:triage`.
 - Deixar a linha `Triagem:` fora do relatório final porque a primeira resposta a trouxe, ou porque ela nunca teve texto.
 - Tratar a palavra de veto como decisão: ela só proíbe "simples"; perguntar e investigação seguem as regras 1 e 2.
 - Reclassificar para baixo depois de uma subida.
