@@ -16,7 +16,7 @@ const POINTER = `Conferência cega. Pacote: ${PACK}\nMANIFEST sha256: ${MANIFEST
 const BRIEF = '## Pedido original\nrenomear x\n\n## Critério de aceite\nx vira y\n\n## Base\nabc1234\n\n## Diff\ngit diff abc1234'
 const shaOf = (n: number) => n.toString(16).padStart(64, '0') // the fake dh numbers the saved prompts 1, 2, ...
 
-type W = { triage?: string; files?: Record<string, string>; conferir?: [number, string]; dhThrows?: boolean; numstat?: string; gitFails?: boolean; mode?: string; cwdThrows?: boolean }
+type W = { triage?: string; files?: Record<string, string>; conferir?: [number, string]; dhThrows?: boolean; numstat?: string; gitFails?: boolean; mode?: string; cwdThrows?: boolean; sid?: string }
 const res = (exitCode: number, stdout = '', stderr = '') => ({ value: { exitCode, stdout, stderr, isStdoutTruncated: false, isStderrTruncated: false } }) as any
 
 function world(on: any, w: W = {}) {
@@ -25,7 +25,7 @@ function world(on: any, w: W = {}) {
   const dh: { args: string[]; stdin?: string }[] = []
   const git: string[][] = []
   const files: Record<string, string> = { '/h/metrics/tp/TRIAGE.md': w.triage ?? SIMPLES, ...w.files }
-  on('session.id', () => ({ value: 'S1' }) as any)
+  on('session.id', () => ({ value: w.sid ?? 'S1' }) as any)
   on('session.cwd', () => { if (w.cwdThrows) throw new Error('cwd gone'); return { value: CWD } as any })
   on('prompt.compose', () => ({ sections: [] }) as any)
   on('session.usage', () => ({ value: { startedAt: 0, context: { window: 100, percent: 1, tokens: 1 }, rateLimits: [] } }) as any)
@@ -267,8 +267,8 @@ test('R6 an accepted reviewer code pointer ends the code cycle: builderVisto goe
   expect(denied(await spawn($, 'dh:reviewer', 'Revise o próximo PR no modo code.'))).toBe('')
 })
 
-test('R7 builderVisto on and no session folder (no harness or lost state) denies the reviewer code and the qa-verifier', async ($, on) => {
-  world(on, { mode: 'none' })
+test('R7 a harness whose session folder is lost (session without a usable id) denies the reviewer code and the qa-verifier after a builder', async ($, on) => {
+  world(on, { sid: 'sem id valido' })
   await submit($, 'renomeie foo')
   await builder($)
   for (const [who, prompt] of [['dh:reviewer', 'Revise no modo code.'], ['dh:qa-verifier', BRIEF]]) {
@@ -276,6 +276,14 @@ test('R7 builderVisto on and no session folder (no harness or lost state) denies
     expect(r).toContain('ponteiro de 3 linhas')
     expect(r).toContain('pasta da sessão')
   }
+})
+
+test('R11 without a harness (mode none) the lock does not apply: after a builder the reviewer code and the qa-verifier pass', async ($, on) => {
+  world(on, { mode: 'none' })
+  await submit($, 'renomeie foo')
+  await builder($)
+  expect(denied(await spawn($, 'dh:reviewer', 'Revise no modo code.'))).toBe('')
+  expect(denied(await spawn($, 'dh:qa-verifier', BRIEF))).toBe('')
 })
 
 test('R8 builderVisto on: an exception on the reviewer code path denies it (fail closed)', async ($, on) => {
@@ -288,7 +296,7 @@ test('R8 builderVisto on: an exception on the reviewer code path denies it (fail
 })
 
 test('R9 builderVisto off: the reviewer code keeps today\'s flow, also when the mod would throw', async ($, on) => {
-  world(on, { mode: 'none', cwdThrows: true })
+  world(on, { cwdThrows: true })
   expect(denied(await spawn($, 'dh:reviewer', 'Revise o PR no modo code.'))).toBe('')
 })
 

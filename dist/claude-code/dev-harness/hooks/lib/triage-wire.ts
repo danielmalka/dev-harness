@@ -15,7 +15,8 @@ const blind = { builderSeen: false, snapshots: new Map<string, string>(), prompt
 
 export type DhRun = (args: string[], stdin?: string) => Promise<{ code: number; out: string; err: string }>
 // sessionDir: the private folder of the session (prompts and packs), undefined when there is no harness or no session id.
-export type TriageIo = Io & { setting(): Promise<'on' | 'off'>; row(): Promise<TriageRow | undefined>; root: string; dh: DhRun; sessionDir?: string }
+// harness: a harness is resolved (mode repo or global); without one the blind pack lock does not apply (seal `não rodada`).
+export type TriageIo = Io & { setting(): Promise<'on' | 'off'>; row(): Promise<TriageRow | undefined>; root: string; dh: DhRun; sessionDir?: string; harness: boolean }
 
 // A new session in this mod instance: the session facts of the blind pack start over (snapshots stay keyed by folder).
 export function triageSessionStart(): void {
@@ -66,10 +67,10 @@ const rise = (reasons: string[]) =>
   'Escreva a linha "Subi de SIMPLES para COMPLETO: ..." para o dono, despache o reviewer e depois o qa-verifier do fluxo completo.'
 
 const SEAL = 'O selo da conferência fica `não rodada` com este motivo; nunca vira "verificado".'
-// Without the session folder (no harness, or a session without id) no pointer can check out; it still denies, as a lost snapshot does.
+// With a harness but without the session folder (a session without id) no pointer can check out; it still denies, as a lost snapshot does.
 const needPointer = (who: string, sessionDir: string | undefined) => `dev-harness: houve builder nesta sessão: ${who} recebe só o ponteiro de 3 linhas do pacote cego ` +
   '(`dh pacote-cego iniciar` antes do builder, `fechar` depois; skill `triage`), nunca um brief digitado. ' +
-  (sessionDir ? '' : 'Falta a pasta da sessão do mod (sem harness ou sessão sem id): nenhum ponteiro confere; configure com `/dh:setup` e recomece com um builder novo. ') + SEAL
+  (sessionDir ? '' : 'Falta a pasta da sessão do mod (sessão sem id): nenhum ponteiro confere; recomece numa sessão nova com um builder novo. ') + SEAL
 const MODE: Record<string, 'simples' | 'code'> = { 'qa-verifier': 'simples', reviewer: 'code' }
 // The reviewer in mode document or security reviews no builder diff (phase 2). shortcut: a word match, so a code prompt that cites
 // "security" in passing passes; upgrade if the pilot shows it.
@@ -101,10 +102,12 @@ async function rises(base: string | undefined, t: TriageIo, accepted: Veto[], st
 export async function triageSpawn(subagentType: unknown, prompt: unknown, io: () => Promise<TriageIo>): Promise<string | undefined> {
   const name = agentName(subagentType)
   if (name === 'builder') {
-    blind.builderSeen = true
+    blind.builderSeen = true // set before io: an exception keeps the lock on (fail closed)
+    const t = await io()
+    if (!t.harness) { blind.builderSeen = false; return undefined } // no harness: no lock, the seal stays `não rodada`
     const dir = packLine(prompt)
     if (dir && !blind.snapshots.has(dir)) {
-      const antes = await (await io()).read(`${dir}/ANTES.sha256`)
+      const antes = await t.read(`${dir}/ANTES.sha256`)
       if (antes !== undefined) blind.snapshots.set(dir, antes)
     }
     return undefined

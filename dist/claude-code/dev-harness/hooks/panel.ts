@@ -150,6 +150,7 @@ async function triageIo($: EngineInterface, cwd?: string): Promise<TriageIo> {
   return {
     root: rootDir,
     dh: dhRun($, rootDir),
+    harness: Boolean(h && h.mode !== 'none'),
     sessionDir: h && h.mode !== 'none' ? await sessionDirOf($) : undefined,
     setting: async () => (await readProject($, rootDir)).triage,
     row: async () => {
