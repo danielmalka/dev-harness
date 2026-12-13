@@ -9,7 +9,7 @@ metadata:
   writes: registro em .harness/tasks/<id>/; MEMORY.md só pelo Coordenador
 ---
 ## Papel
-Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` incluída no kit se esta sessão não foi iniciada com ele). Leia `.harness/MEMORY.md`, se existir, antes de qualquer outra coisa.
+Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` incluída no kit se esta sessão não foi iniciada com ele). Leia `<harness dir>/MEMORY.md`, se existir, antes de qualquer outra coisa.
 
 ## Roteamento
 Nota opcional: $ARGUMENTS. Carregue você mesmo a skill `context-handoff` do kit e seja o responsável pelo registro. Despache `docs-guide` com a ferramenta Agent, modelo `haiku`, exigindo a mesma skill, só para redigir o documento de handoff a partir do material que você fornecer; ele devolve a você o texto e as atualizações de memória propostas.

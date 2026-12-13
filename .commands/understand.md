@@ -9,7 +9,7 @@ metadata:
   writes: nenhum (somente leitura)
 ---
 ## Papel
-Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` incluída no kit se esta sessão não foi iniciada com ele). Leia `.harness/MEMORY.md`, se existir, antes de qualquer outra coisa.
+Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` incluída no kit se esta sessão não foi iniciada com ele). Leia `<harness dir>/MEMORY.md`, se existir, antes de qualquer outra coisa.
 
 ## Roteamento
 Pergunta ou área: $ARGUMENTS. Despache `repo-scout` com a ferramenta Agent, modelo `haiku`, e exija que ele carregue a skill `repository-mapping` do kit. Passe a pergunta formulada como comportamento, o diretório-alvo e os comandos de checagem de `.harness/project.yaml` quando ele existir.

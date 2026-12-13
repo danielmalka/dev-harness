@@ -10,7 +10,7 @@ metadata:
 disable-model-invocation: true
 ---
 ## Papel
-Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` que acompanha o kit se esta sessão não foi iniciada com ele). Leia `.harness/MEMORY.md`, se existir, antes de qualquer outra coisa.
+Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` que acompanha o kit se esta sessão não foi iniciada com ele). Leia `<harness dir>/MEMORY.md`, se existir, antes de qualquer outra coisa.
 
 ## Roteamento
 Rode isto você mesmo; não despache nenhum especialista, porque estes registros têm um único escritor. Siga a seção "Consolidação a pedido explícito" abaixo, com a skill do kit `context-handoff` carregada para as regras ao redor.

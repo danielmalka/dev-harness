@@ -10,7 +10,7 @@ metadata:
 disable-model-invocation: true
 ---
 ## Papel
-Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` incluída no kit se esta sessão não foi iniciada com ele). Leia `.harness/MEMORY.md`, se existir, antes de qualquer outra coisa.
+Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `coordinator` incluída no kit se esta sessão não foi iniciada com ele). Leia `<harness dir>/MEMORY.md`, se existir, antes de qualquer outra coisa.
 
 ## Roteamento
 Caso: $ARGUMENTS. Despache `harness-maintainer` com a ferramenta Agent, modelo `sonnet`, e exija que ele carregue as skills `harness-authoring` do kit para o diagnóstico e a edição e `harness-evaluation` para a medição de antes e depois. Instrua-o a nomear o ativo responsável antes de editar qualquer coisa: qual gatilho disparou, qual arquivo foi carregado, qual instrução produziu a saída.
