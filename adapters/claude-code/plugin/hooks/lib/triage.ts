@@ -214,3 +214,49 @@ export async function diffSignals(base: string, root: string, io: Io): Promise<S
   }
   return { files, added }
 }
+
+// ---- the blind pack (card 440 phase 1, ADR-022): the verifier gets a 3-line pointer to a pack `dh pacote-cego` built ----
+
+export type Pointer = { dir: string; manifest: string; mode: 'simples' | 'code' }
+export type SavedPrompt = { sha: string; path: string }
+const ABS = String.raw`(?:\/|[A-Za-z]:[\\/])`
+const POINTER = new RegExp(String.raw`^Conferência cega\. Pacote: (${ABS}[^\n\r]*\S)\nMANIFEST sha256: ([0-9a-f]{64})\nModo: (simples|code)\n?$`)
+const PACK_LINE = new RegExp(String.raw`^[ \t>*-]*Pacote cego:[ \t]*(${ABS}[^\n\r]*?)[ \t]*$`, 'm')
+
+// A prompt that tries to be the pointer: such a prompt is always verified, whatever the level.
+export const looksPointer = (prompt: unknown): boolean => /^[ \t]*Conferência cega\./m.test(String(prompt ?? ''))
+export function parsePointer(prompt: unknown): Pointer | undefined {
+  const m = POINTER.exec(String(prompt ?? ''))
+  return m ? { dir: m[1] ?? '', manifest: m[2] ?? '', mode: m[3] as Pointer['mode'] } : undefined
+}
+// undefined = the prompt is exactly the pointer; else the reason.
+export function validateBlindPointer(prompt: unknown): string | undefined {
+  return parsePointer(prompt) ? undefined
+    : 'o prompt não é exatamente o ponteiro de 3 linhas ("Conferência cega. Pacote: <dir absoluto>", "MANIFEST sha256: <64 hex>", "Modo: simples | code"), sem nenhuma outra linha'
+}
+// The pack folder a builder dispatch names in its `Pacote cego:` line (the snapshot key), or undefined.
+export const packLine = (prompt: unknown): string | undefined => PACK_LINE.exec(String(prompt ?? ''))?.[1]
+
+// The owner's prompts of the session, as the coordinator needs them for `iniciar --pedido-arquivo`: order, sha and path, never the text.
+export function composePromptList(dir: string, prompts: readonly SavedPrompt[]): string | undefined {
+  if (!prompts.length) return undefined
+  return [`Pedidos do dono nesta sessão (pasta privada: ${dir}; pacote cego: \`dh pacote-cego iniciar --pasta ${dir} --pedido-arquivo <caminho> ...\`):`,
+    ...prompts.map((p, i) => `${i + 1}. sha256 ${p.sha} · ${p.path}`)].join('\n')
+}
+
+export type PackIo = { read(path: string): Promise<string | undefined>; dh(args: string[]): Promise<{ code: number; out: string; err: string }> }
+
+// The mod's proof at the verifier dispatch: the snapshot of the builder dispatch, `dh pacote-cego conferir` (MANIFEST, files,
+// ANTES copy, parts, diff of now) and every part an owner prompt of this session. `why` set = deny; `base` = the sha of base.txt.
+// A throw is the caller's to turn into a deny.
+export async function verifyPack(p: Pointer, snapshot: string | undefined, session: ReadonlySet<string>, io: PackIo): Promise<{ why?: string; base?: string }> {
+  if (snapshot === undefined) return { why: `não há snapshot do builder para ${p.dir} (o mod recarregou, ou o builder foi despachado sem a linha "Pacote cego: ${p.dir}", ou o pacote é novo depois do builder)` }
+  if (await io.read(`${p.dir}/ANTES.sha256`) !== snapshot) return { why: 'pedido.md, criterio.md ou base.txt mudaram depois do despacho do builder (ANTES.sha256 diferente do snapshot)' }
+  const r = await io.dh(['pacote-cego', 'conferir', p.dir, '--manifest', p.manifest])
+  if (r.code !== 0) return { why: `dh pacote-cego conferir: ${(r.err.trim().split('\n')[0] ?? '') || `saída ${r.code}`}` }
+  const shas = (await io.read(`${p.dir}/pedido.shas`) ?? '').split('\n').filter(Boolean)
+  const alien = shas.findIndex(s => !session.has(s))
+  if (!shas.length || alien >= 0) return { why: `a parte ${Math.max(alien, 0) + 1} do pedido.md não é um prompt do dono desta sessão (use os caminhos da seção dh:triage)` }
+  const base = /^sha: ([0-9a-f]{40,64})$/m.exec(await io.read(`${p.dir}/base.txt`) ?? '')?.[1]
+  return base ? { base } : { why: 'base.txt sem a linha "sha:"' }
+}
