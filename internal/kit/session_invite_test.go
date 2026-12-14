@@ -23,8 +23,8 @@ func TestSessionInvitationIsAFinalReportLine(t *testing.T) {
 
 // R7 (flow 2b): /dh:auto does not stop because of the invitation.
 func TestAutoDoesNotStopForTheInvitation(t *testing.T) {
-	needAll(t, ".commands/auto.md", lerDoRepo(t, ".commands/auto.md"), "convite", "não é uma parada", "não pára a cada fatia")
-	needAll(t, ".agents/coordinator.md", lerDoRepo(t, ".agents/coordinator.md"), "nem para o `/dh:auto`")
+	needAll(t, ".commands/auto.md", lerDoRepo(t, ".commands/auto.md"), "convite", "não é uma parada", "não para a cada fatia")
+	needAll(t, ".agents/coordinator.md", lerDoRepo(t, ".agents/coordinator.md"), "nem faz o `/dh:auto` parar")
 }
 
 // R8: the cheap resume needs a next step in MEMORY.md that agrees with the tree; otherwise reconcile by dispatch.

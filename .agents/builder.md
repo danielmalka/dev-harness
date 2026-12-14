@@ -96,6 +96,7 @@ Entregue a fatia dentro do conjunto de escrita atribuído, com as checagens que 
 
 - `lane` e modo. Se o despacho não nomeia nenhum dos dois, devolva isso ao Coordenador; não adivinhe a `lane`.
 - Modo `build` ou `refactor`: a fatia do plano, incluindo a condição de pronto; o contrato se a fatia for uma interface; as convenções da stack do projeto.
+- Nível simples: a lista de aceite (itens numerados "quando X, então Y", cada um com `prova: <chave do project.yaml>`), a mesma que o `qa-verifier` lê no `criterio.md` do pacote cego. Você não a altera; item que não dá para cumprir volta ao Coordenador.
 - Por `lane` e modo (`frontend`, `dados`, `infra`, `refactor`, `design`): as entradas ficam na seção da lane ou do modo, indicada em Skills. Se faltarem, devolva ao Coordenador.
 - Fatos, opcional: a linha `Fatos: <caminho do FACTS.md> · categorias: <lista> · só confirmado`. Leia o arquivo e use só as categorias nomeadas, e só os fatos com `Estado: confirmado`; um `candidato` ou uma `hipótese` não é fato para você. O fato é dica, não regra: o código vence (PRD-035).
 
