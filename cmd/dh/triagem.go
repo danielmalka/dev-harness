@@ -121,11 +121,11 @@ func cell(s string) string {
 	return s
 }
 
-// appendTriageRow adds one row with O_APPEND (the header first on an empty file), never rewriting what is there: two sessions
-// writing the same TRIAGE.md do not lose each other's rows.
 // linkFile is os.Link, a variable so a test can make it fail for a reason other than "exists".
 var linkFile = os.Link
 
+// appendTriageRow adds one row with O_APPEND (the header first on an empty file), never rewriting what is there: two sessions
+// writing the same TRIAGE.md do not lose each other's rows.
 func appendTriageRow(path string, cells []string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err

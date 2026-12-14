@@ -21,7 +21,7 @@
         "source": "git-subdir",
         "url": "https://github.com/danielmalka/dev-harness.git",
         "path": "dist/claude-code/dev-harness",
-        "ref": "v1.10.0"
+        "ref": "v1.10.1"
       }
     }
   ]
