@@ -14,16 +14,18 @@ const BASE = 'c'.repeat(40)
 const MANIFEST = 'f'.repeat(64)
 const POINTER = `Conferência cega. Pacote: ${PACK}\nMANIFEST sha256: ${MANIFEST}\nModo: simples`
 const BRIEF = '## Pedido original\nrenomear x\n\n## Critério de aceite\nx vira y\n\n## Base\nabc1234\n\n## Diff\ngit diff abc1234'
+const CLEAN = 'base: x\narquivos: 1, linhas: 5\ntamanho: produção 1 arquivos, 5 linhas; texto 0 arquivos, 0 linhas; dentro do limite\nvetos: nenhum\ncaminho crítico tocado: não\ngate: não rodado (--sinais)\n'
+const BIG = CLEAN.replace('dentro do limite', 'acima do limite (produção 3 arquivos e 40 linhas, texto 2 e 40)').replace('5 linhas;', '50 linhas;')
+const SINAIS = ['triagem', 'depois', '--sinais', BASE]
 const shaOf = (n: number) => n.toString(16).padStart(64, '0') // the fake dh numbers the saved prompts 1, 2, ...
 
-type W = { triage?: string; files?: Record<string, string>; conferir?: [number, string]; dhThrows?: boolean; numstat?: string; gitFails?: boolean; mode?: string; cwdThrows?: boolean; sid?: string }
+type W = { triage?: string; files?: Record<string, string>; conferir?: [number, string]; dhThrows?: boolean; signals?: string; dhFails?: boolean; mode?: string; cwdThrows?: boolean; sid?: string }
 const res = (exitCode: number, stdout = '', stderr = '') => ({ value: { exitCode, stdout, stderr, isStdoutTruncated: false, isStderrTruncated: false } }) as any
 
 function world(on: any, w: W = {}) {
   mock.clock(on, { now: T0 })
   mock.env(on, { TMPDIR: '/tmp', HOME: '/h' })
   const dh: { args: string[]; stdin?: string }[] = []
-  const git: string[][] = []
   const files: Record<string, string> = { '/h/metrics/tp/TRIAGE.md': w.triage ?? SIMPLES, ...w.files }
   on('session.id', () => ({ value: w.sid ?? 'S1' }) as any)
   on('session.cwd', () => { if (w.cwdThrows) throw new Error('cwd gone'); return { value: CWD } as any })
@@ -44,16 +46,17 @@ function world(on: any, w: W = {}) {
       if (e.argv[2] === 'conferir') return res(w.conferir?.[0] ?? 0, 'confere\norigem: mod\n', w.conferir?.[1] ?? '')
       return res(0, 'removidos 1\n')
     }
-    if (e.argv[0] !== 'git' || e.argv[3] === 'rev-parse') return res(128)
-    git.push(e.argv)
-    if (w.gitFails) return res(128)
-    return res(0, e.argv.includes('--numstat') ? (w.numstat ?? '') : '')
+    if (e.argv[1] === 'triagem') {
+      dh.push({ args: e.argv.slice(1) })
+      return w.dhFails ? res(1) : res(0, w.signals ?? CLEAN)
+    }
+    return res(128)
   })
   on('session.start', () => ({ cwd: CWD }) as any)
   on('session.end', (_$: any, e: any) => ({ sessionId: e.sessionId }) as any)
   on('prompt.submit', (_$: any, e: any) => ({ text: e.text }) as any)
   on('agent.spawn', () => ({ agentId: 'a', model: 'm' }) as any)
-  return { dh, git, files }
+  return { dh, files }
 }
 
 // The pack as `dh pacote-cego iniciar` left it: ANTES frozen, the parts' shas, the base.
@@ -111,7 +114,7 @@ test('B3 the happy path: builder snapshot, pointer, conferir, and the post-diff 
   await builder($)
   expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toBe('')
   expect(w.dh.some(c => c.args.join(' ') === `pacote-cego conferir ${PACK} --manifest ${MANIFEST}`)).toBe(true)
-  expect(w.git.some(a => a.includes(BASE))).toBe(true)
+  expect(w.dh.map(c => c.args)).toContainEqual(SINAIS)
 })
 
 test('B4 one line more than the pointer is denied, and the seal stays `não rodada`', async ($, on) => {
@@ -177,18 +180,18 @@ test('B11 a flow without a builder (ADR-018, /dh:review pr) keeps the old brief 
 })
 
 test('B12 a pointer whose diff is past the ceiling still rises, diffed from the base of base.txt', async ($, on) => {
-  const w = world(on, { files: pack([shaOf(1)]), numstat: '30\t20\ta.go\n' })
+  const w = world(on, { files: pack([shaOf(1)]), signals: BIG })
   await submit($, 'renomeie foo')
   await builder($)
   expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toContain('Subi de SIMPLES para COMPLETO')
-  expect(w.git.some(a => a.includes(BASE))).toBe(true)
+  expect(w.dh.map(c => c.args)).toContainEqual(SINAIS)
 })
 
-test('B12b git failing in the post-diff lock of a pointer denies (the typed brief stays fail-open)', async ($, on) => {
-  world(on, { files: pack([shaOf(1)]), gitFails: true })
+test('B12b a dh that fails in the post-diff lock of a pointer denies (the typed brief stays fail-open)', async ($, on) => {
+  world(on, { files: pack([shaOf(1)]), dhFails: true })
   await submit($, 'renomeie foo')
   await builder($)
-  expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toContain('o git não respondeu')
+  expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toContain('o dh não respondeu')
 })
 
 test('B13 an "ok" that opened another cycle: the list keeps every prompt of the session and a two-part pack passes', async ($, on) => {

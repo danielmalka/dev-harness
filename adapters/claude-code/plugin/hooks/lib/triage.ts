@@ -147,73 +147,27 @@ export function briefBase(prompt: unknown): string | undefined {
 
 // ---- the post-diff lock ----
 
-export type FileSig = { path: string; lines: number; kind: 'production' | 'text' | 'test' }
-export type Signals = { files: FileSig[]; added: { path: string; line: string }[] }
+// PRD-037 D (ADR-022): the size and veto lists live only in `dh triagem depois --sinais <base>` (Go, read-only, the tree against
+// the base); the mod keeps just the owner's acceptance of a veto and the wording of the rise. The two lines it reads:
+//   tamanho: produção 1 arquivos, 5 linhas; texto 0 arquivos, 0 linhas; acima do limite (...) | dentro do limite
+//   vetos: V1 ("token" em a.go); V4 (caminho hooks/h.ts) | nenhum
 export type Lock = { rises: boolean; reasons: string[] }
 
-const TEST_PATH = /(^|\/)(tests?|__tests__|testdata|fixtures)\/|\.(test|spec)\.[a-z]+$|_test\.[a-z]+$|(^|\/)test_[^/]*\.py$/i
-const TEXT_PATH = /\.(md|html?|txt)$|(^|\/)(\.gitignore|\.dockerignore|\.npmignore)$/i
-export const kindOf = (path: string): FileSig['kind'] => TEST_PATH.test(path) ? 'test' : TEXT_PATH.test(path) ? 'text' : 'production'
-
-// Path globs per veto (PRD 440 section 3.3, "O que a trava pós-diff checa").
-const PATH_VETOES: [Veto, RegExp][] = [
-  ['V2', /(^|\/)(migrations?|migrate|schemas?|prisma|alembic)\/|\.sql$|(^|\/)schema\.[a-z]+$/i],
-  ['V4', /^(\.agents|\.skills|\.commands|\.claude-plugin|templates|profiles)\/|(^|\/)hooks\/|(^|\/)hooks\.json$|^docs\/contrato\.md$|(^|\/)(PLAN|TASK|PRD)[^/]*\.md$|^docs\/(prd|adr)\//],
-  ['V8', /(^|\/)dockerfile|docker-compose|(^|\/)compose\.ya?ml$|^\.github\/workflows\/|\.(tf|tfvars)$|(^|\/)(terraform|k8s|kubernetes|helm|infra)\/|\.gitlab-ci\.yml$/i],
-]
-// Words in ADDED lines (credencial, token, exec, sql, spawn, mutex, goroutine).
-const WORD_VETOES: [Veto, RegExp][] = [
-  ['V1', /\b(credencia(?:l|is)|credentials?|tokens?|sql)\b/i],
-  ['V3', /\b(exec(?:ve|file|sync)?|spawn\w*|mutex(?:es)?|goroutines?)\b/i],
-]
-export const PROD_FILES = 3, TEXT_FILES = 2, MAX_LINES = 40
-
 // Rises when the diff passes a size ceiling or hits a veto the owner did not accept (criterion 12: an accepted veto never rises
-// by itself; size and every other veto do).
-export function lockFromDiff(s: Signals, accepted: readonly Veto[] = []): Lock {
+// by itself; size and every other veto do). undefined = the text is not the `dh` signals (fail open for a typed brief).
+export function lockFromSignals(out: string, accepted: readonly Veto[] = []): Lock | undefined {
+  const line = (name: string) => out.split('\n').find(l => l.startsWith(`${name}: `))?.slice(name.length + 2).trim()
+  const size = line('tamanho'), vetoes = line('vetos')
+  if (size === undefined || vetoes === undefined) return undefined
   const reasons: string[] = []
-  const sum = (kind: FileSig['kind']) => ({ n: s.files.filter(f => f.kind === kind).length, lines: s.files.filter(f => f.kind === kind).reduce((a, f) => a + f.lines, 0) })
-  const prod = sum('production'), text = sum('text')
-  if (prod.n > PROD_FILES || prod.lines > MAX_LINES) reasons.push(`produção: ${prod.n} arquivos, ${prod.lines} linhas (limite ${PROD_FILES} e ${MAX_LINES})`)
-  if (text.n > TEXT_FILES || text.lines > MAX_LINES) reasons.push(`texto: ${text.n} arquivos, ${text.lines} linhas (limite ${TEXT_FILES} e ${MAX_LINES})`)
-  const hit = (v: Veto, why: string) => { if (!accepted.includes(v)) reasons.push(`${v}: ${why}`) }
-  for (const f of s.files) for (const [v, re] of PATH_VETOES) if (re.test(f.path)) hit(v, `caminho ${f.path}`)
-  for (const a of s.added) for (const [v, re] of WORD_VETOES) { const m = re.exec(a.line); if (m) hit(v, `"${m[0]}" em ${a.path}`) }
+  if (size.includes('; acima do limite')) reasons.push(`tamanho: ${size}`)
+  if (vetoes !== 'nenhum') {
+    for (const hit of vetoes.split(/; (?=V\d \()/)) if (!accepted.includes(hit.slice(0, 2) as Veto)) reasons.push(hit)
+  }
   return { rises: reasons.length > 0, reasons: [...new Set(reasons)] }
 }
 
-// ---- reading the diff ----
-
-export type Io = { run(argv: string[]): Promise<string | undefined>; read(path: string): Promise<string | undefined> }
-const BIG = 256 * 1024
-
-// `git diff --numstat <base>`, the added lines of `git diff -U0 <base>`, and the untracked files (read whole, as added).
-// undefined when git does not answer (fail open). A binary file counts as one file with 0 lines; an untracked file above
-// 256 KB counts as past the line ceiling instead of being read.
-export async function diffSignals(base: string, root: string, io: Io): Promise<Signals | undefined> {
-  if (!/^[A-Za-z0-9][\w./~^@{}-]{0,99}$/.test(base)) return undefined
-  const git = (...a: string[]) => io.run(['git', '-C', root, ...a])
-  const [num, patch, other] = [await git('diff', '--numstat', '--no-renames', base, '--'), await git('diff', '-U0', '--no-renames', base, '--'), await git('ls-files', '--others', '--exclude-standard')]
-  if (num === undefined || patch === undefined) return undefined
-  const files: FileSig[] = []
-  for (const l of num.split('\n')) {
-    const m = /^(\d+|-)\t(\d+|-)\t(.+)$/.exec(l)
-    if (m) files.push({ path: m[3] ?? '', lines: (Number(m[1]) || 0) + (Number(m[2]) || 0), kind: kindOf(m[3] ?? '') })
-  }
-  const added: Signals['added'] = []
-  let cur = ''
-  for (const l of patch.split('\n')) {
-    if (l.startsWith('+++ ')) cur = l.slice(4).replace(/\t.*$/, '').replace(/^b\//, '')
-    else if (l.startsWith('+') && cur && cur !== '/dev/null') added.push({ path: cur, line: l.slice(1) })
-  }
-  for (const path of (other ?? '').split('\n').filter(Boolean)) {
-    const body = await io.read(`${root}/${path}`)
-    const size = body?.length ?? BIG
-    files.push({ path, lines: size >= BIG ? 1000 : (body ?? '').replace(/\n$/, '') === '' ? 0 : (body ?? '').replace(/\n$/, '').split('\n').length, kind: kindOf(path) })
-    if (body && size < BIG) for (const line of body.split('\n')) added.push({ path, line })
-  }
-  return { files, added }
-}
+export type Io = { read(path: string): Promise<string | undefined> }
 
 // ---- the blind pack (card 440 phase 1, ADR-021): the verifier gets a 3-line pointer to a pack `dh pacote-cego` built ----
 

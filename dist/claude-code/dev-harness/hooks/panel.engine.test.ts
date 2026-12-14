@@ -454,7 +454,7 @@ test('27c the main session (no agentId) is not denied', async ($, on) => {
 test('27c2 PRD-037 R19: a subagent may not run `dh triagem` (any type, unknown id too); the main session and `dh pacote-cego conferir` pass', async ($, on) => {
   world(on)
   await spawnAs($, 'dh:qa-verifier')
-  for (const cmd of ['dh triagem antes --id T1 --base HEAD', 'cd /r && ./dh triagem depois /tmp/p', 'dh.exe triagem fim /tmp/p']) {
+  for (const cmd of ['dh triagem antes --id T1 --base HEAD', 'cd /r && ./dh triagem depois /tmp/p', 'dh.exe triagem fim /tmp/p', 'C:\\k\\dh.cmd triagem depois --sinais HEAD']) {
     expect(text(await bashAs($, cmd, 'ag1'))).toContain('só a sessão principal')
     expect(text(await bashAs($, cmd, 'never-spawned'))).toContain('só a sessão principal')
   }

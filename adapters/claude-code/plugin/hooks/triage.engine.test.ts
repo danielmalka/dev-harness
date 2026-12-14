@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import { warnWrite } from './lib/warn'
 import { isHarnessPath } from './lib/gate'
-import { composeTriageSection, detectVetoes, lastTriageRow, levelInForce, freshTriage, lockFromDiff, parseForce, readTriageSetting, validateBlindBrief, briefBase, kindOf } from './lib/triage'
+import { composeTriageSection, detectVetoes, lastTriageRow, levelInForce, freshTriage, lockFromSignals, parseForce, readTriageSetting, validateBlindBrief, briefBase } from './lib/triage'
 import { parseHarness } from './lib/gate'
 
 // Card 440 (ADR-020): the triage lock of the mod. Pure helpers first, then the engine world (prompt.submit, prompt.compose,
@@ -115,49 +115,38 @@ test('T10b a Base that is not a plain ref is an invalid brief, and the reason st
   for (const good of ['main', 'HEAD~1', 'origin/main', 'v1.2.0']) expect(validateBlindBrief(BRIEF.replace('abc1234\n\n## Diff', `${good}\n\n## Diff`))).toBe(undefined)
 })
 
-const sig = (files: [string, number][], added: [string, string][] = []) => ({ files: files.map(([path, lines]) => ({ path, lines, kind: kindOf(path) })), added: added.map(([path, line]) => ({ path, line })) })
+// PRD-037 D: the lists are Go's (`dh triagem depois --sinais`, cmd/dh/triagem_diff.go, table in TestSizeAndVetoParityWithTheOldModTable).
+// What the mod keeps is reading those two lines, with the owner's accepted vetoes. The literals are the lines `dh` prints.
+const SIZE_OK = 'produção 1 arquivos, 5 linhas; texto 0 arquivos, 0 linhas; dentro do limite'
+const SIZE_BIG = 'produção 1 arquivos, 50 linhas; texto 0 arquivos, 0 linhas; acima do limite (produção 3 arquivos e 40 linhas, texto 2 e 40)'
+const signals = (size = SIZE_OK, vetoes: string[] = []) => `base: abc1234\narquivos: 1, linhas: 5\ntamanho: ${size}\nvetos: ${vetoes.join('; ') || 'nenhum'}\ncaminho crítico tocado: não\ngate: não rodado (--sinais)\n`
 
-test('T11 post-diff lock: one entry per row of the size table', () => {
-  expect(lockFromDiff(sig([['a.go', 20], ['b.go', 20]])).rises).toBe(false)
-  expect(lockFromDiff(sig([['a.go', 20], ['b.go', 21]])).rises).toBe(true) // 41 lines
-  expect(lockFromDiff(sig([['a.go', 1], ['b.go', 1], ['c.go', 1], ['d.go', 1]])).rises).toBe(true) // 4 files
-  expect(lockFromDiff(sig([['a.md', 20], ['b.md', 20]])).rises).toBe(false)
-  expect(lockFromDiff(sig([['a.md', 1], ['b.md', 1], ['c.md', 1]])).rises).toBe(true) // 3 text files
-  expect(lockFromDiff(sig([['a.md', 41]])).rises).toBe(true)
-  expect(lockFromDiff(sig([['a_test.go', 500], ['b_test.go', 500], ['c_test.go', 5], ['d_test.go', 5]])).rises).toBe(false) // tests are not counted
-  expect(lockFromDiff(sig([['a.go', 38], ['x.md', 38]])).rises).toBe(false) // mixed: each side has its own limit
+test('T11 the signals of `dh`: clean does not rise; past the size ceiling rises with the size line as the reason', () => {
+  expect(lockFromSignals(signals())?.rises).toBe(false)
+  const big = lockFromSignals(signals(SIZE_BIG))
+  expect(big?.rises).toBe(true)
+  expect(big?.reasons.join()).toContain('produção 1 arquivos, 50 linhas')
 })
 
-test('T12 a comment-only change in a code file is production, not text', () => {
-  expect(kindOf('src/a.ts')).toBe('production')
-  expect(lockFromDiff(sig([['a.ts', 41]], [['a.ts', '// only a comment']])).rises).toBe(true)
+test('T12 a veto of path or word rises, one reason per veto, split only at the next veto id', () => {
+  const lock = lockFromSignals(signals(SIZE_OK, ['V1 ("token" em a.go)', 'V4 (caminho hooks/h.ts; x)', 'V8 (caminho Dockerfile)']))
+  expect(lock?.reasons).toEqual(['V1 ("token" em a.go)', 'V4 (caminho hooks/h.ts; x)', 'V8 (caminho Dockerfile)'])
 })
 
-test('T13 path vetoes V2, V4, V8: inside the glob rises, outside does not', () => {
-  for (const p of ['db/migrations/001.sql', 'schema.prisma', 'x.sql', '.agents/a.md', 'adapters/claude-code/plugin/hooks/panel.ts', 'docs/contrato.md', 'docs/adr/ADR-1.md', 'Dockerfile', '.github/workflows/ci.yml', 'infra/main.tf']) {
-    expect(lockFromDiff(sig([[p, 1]])).rises).toBe(true)
-  }
-  for (const p of ['src/main.go', 'docs/guia.md', 'README.md', 'internal/migrator.go']) expect(lockFromDiff(sig([[p, 1]])).rises).toBe(false)
-})
-
-test('T13b V1 reads the singular and the plural of credencial, credential, token; V3 reads mutex and mutexes', () => {
-  for (const w of ['credencial', 'credenciais', 'credential', 'credentials', 'token', 'tokens']) expect(lockFromDiff(sig([['a.go', 1]], [['a.go', `x := ${w}`]])).reasons.join()).toContain('V1')
-  for (const w of ['mutex', 'mutexes', 'goroutine', 'goroutines']) expect(lockFromDiff(sig([['a.go', 1]], [['a.go', `var ${w}`]])).reasons.join()).toContain('V3')
-  expect(detectVetoes('guarde a credencial')).toContain('V1')
-  expect(detectVetoes('dois mutexes')).toContain('V3')
-})
-
-test('T14 word vetoes read ADDED lines only, in new files too; V5, V6, V7 and V9 never rise', () => {
-  expect(lockFromDiff(sig([['a.go', 1]], [['a.go', 'tok := token']])).rises).toBe(true)
-  expect(lockFromDiff(sig([['a.go', 1]], [['a.go', 'go func() { spawnWorker() }']])).rises).toBe(true)
-  expect(lockFromDiff(sig([['a.go', 1]], [['a.go', 'x := 1']])).rises).toBe(false) // a removed or context line is not in `added`
-  expect(lockFromDiff(sig([['a.go', 1]], [['a.go', 'refactor']])).rises).toBe(false) // V5/V6/V7 words
+test('T13 text that is not the `dh` signals is not a lock (the caller fails open or denies)', () => {
+  expect(lockFromSignals('')).toBe(undefined)
+  expect(lockFromSignals('uso: dh triagem ...')).toBe(undefined)
 })
 
 test('T15 criterion 12: an accepted veto does not rise by itself; size and the other vetoes still do', () => {
-  expect(lockFromDiff(sig([['db/migrations/1.sql', 1]]), ['V2']).rises).toBe(false)
-  expect(lockFromDiff(sig([['db/migrations/1.sql', 41]]), ['V2']).rises).toBe(true)
-  expect(lockFromDiff(sig([['db/migrations/1.sql', 1]]), ['V1']).rises).toBe(true)
+  expect(lockFromSignals(signals(SIZE_OK, ['V2 (caminho db/migrations/1.sql)']), ['V2'])?.rises).toBe(false)
+  expect(lockFromSignals(signals(SIZE_BIG, ['V2 (caminho db/migrations/1.sql)']), ['V2'])?.rises).toBe(true)
+  expect(lockFromSignals(signals(SIZE_OK, ['V2 (caminho db/migrations/1.sql)']), ['V1'])?.rises).toBe(true)
+})
+
+test('T13b V1 reads the singular and the plural of credencial, credential, token; V3 reads mutex and mutexes (the owner words)', () => {
+  expect(detectVetoes('guarde a credencial')).toContain('V1')
+  expect(detectVetoes('dois mutexes')).toContain('V3')
 })
 
 test('T16 gate.ts reads `metrics`; without it the field is absent', () => {
@@ -169,14 +158,14 @@ test('T16 gate.ts reads `metrics`; without it the field is absent', () => {
 
 // ---- the engine world ----
 
-type W = { cwd?: string; triage?: string; yaml?: string; metrics?: boolean; numstat?: string; patch?: string; others?: string; gitFails?: boolean; files?: Record<string, string> }
+type W = { cwd?: string; triage?: string; yaml?: string; metrics?: boolean; signals?: string; dhFails?: boolean; files?: Record<string, string> }
 const ok = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }) as any
 const fail = () => ({ value: { exitCode: 128, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }) as any
 
 function world(on: any, w: W = {}) {
   const cwd = w.cwd ?? CWD
   mock.clock(on, { now: T0 })
-  const git: string[][] = []
+  const dh: string[][] = []
   const spawned: any[] = []
   on('session.cwd', () => ({ value: cwd }) as any)
   on('prompt.compose', () => ({ sections: [] }) as any)
@@ -191,16 +180,15 @@ function world(on: any, w: W = {}) {
   on('process.run', (_$: any, e: any) => {
     if (e.argv[1] === 'harness-path') return ok(JSON.stringify({ mode: 'repo', dir: `${cwd}/.harness`, ...(w.metrics === false ? {} : { metrics: '/h/metrics/tp' }) }))
     if (e.argv[3] === 'rev-parse') return fail()
-    git.push(e.argv)
-    if (w.gitFails) return fail()
-    if (e.argv[3] === 'ls-files') return ok(w.others ?? '')
-    return ok(e.argv.includes('--numstat') ? (w.numstat ?? '') : (w.patch ?? ''))
+    if (e.argv[1] !== 'triagem') return fail()
+    dh.push(e.argv.slice(1))
+    return w.dhFails ? fail() : ok(w.signals ?? signals())
   })
   on('session.start', () => ({ cwd }) as any)
   on('tool.call', () => ({ result: 'ok' }) as any)
   on('prompt.submit', (_$: any, e: any) => ({ text: e.text }) as any)
   on('agent.spawn', (_$: any, e: any) => { spawned.push(e); return { agentId: `ag${spawned.length}`, model: 'm' } as any })
-  return { git, spawned }
+  return { dh, spawned }
 }
 
 const INPUT = { model: 'm', promptModel: 'm', surfaces: [], tools: [], outputStyle: null, traits: [] }
@@ -292,59 +280,47 @@ test('E10 without a builder before it, no agent is denied', async ($, on) => {
 })
 
 test('E11 a diff past the ceiling denies the spawn once, sets the rise, and the redispatch (completo) passes', async ($, on) => {
-  const w = world(on, { triage: fresh, numstat: '30\t20\ta.go\n' })
+  const w = world(on, { triage: fresh, signals: signals(SIZE_BIG) })
   await submit($, 'renomeie foo')
   const r = denied(await spawn($, 'dh:qa-verifier'))
   expect(r).toContain('Subi de SIMPLES para COMPLETO')
-  expect(r).toContain('produção: 1 arquivos, 50 linhas')
-  expect(w.git.some(a => a.includes('abc1234'))).toBe(true)
+  expect(r).toContain('produção 1 arquivos, 50 linhas')
+  expect(w.dh).toEqual([['triagem', 'depois', '--sinais', 'abc1234']])
   expect(denied(await spawn($, 'dh:qa-verifier'))).toBe('') // lockRose: completo, never descends
 })
 
 test('E12 a small clean diff passes', async ($, on) => {
-  world(on, { triage: fresh, numstat: '5\t1\ta.go\n', patch: '+++ b/a.go\n+x := 1\n' })
+  world(on, { triage: fresh })
   await submit($, 'renomeie foo')
   expect(denied(await spawn($, 'dh:qa-verifier'))).toBe('')
 })
 
 test('E12b a veto word in an added line rises', async ($, on) => {
-  world(on, { triage: fresh, numstat: '5\t1\ta.go\n', patch: '+++ b/a.go\n+cmd := exec.Command(x)\n' })
+  world(on, { triage: fresh, signals: signals(SIZE_OK, ['V3 ("exec" em a.go)']) })
   await submit($, 'renomeie foo')
   expect(denied(await spawn($, 'dh:qa-verifier'))).toContain('V3')
 })
 
-test('E13 untracked files are read as added lines and counted', async ($, on) => {
-  world(on, { triage: fresh, others: 'new.go\n', files: { [`${CWD}/new.go`]: 'package x\n// credentials\n' } })
-  await submit($, 'renomeie foo')
-  expect(denied(await spawn($, 'dh:qa-verifier'))).toContain('V1')
-})
-
-test('E13b an untracked file that cannot be read still counts as a file and rises: the lock is not zeroed', async ($, on) => {
-  world(on, { triage: fresh, others: 'bin.dat\n' }) // no `files` entry: fs.read throws for it
-  await submit($, 'renomeie foo')
-  expect(denied(await spawn($, 'dh:qa-verifier'))).toContain('Subi de SIMPLES')
-})
-
-test('E14 git failing is fail open: the spawn passes', async ($, on) => {
-  world(on, { triage: fresh, gitFails: true })
+test('E14 a dh that does not answer is fail open for the typed brief: the spawn passes', async ($, on) => {
+  world(on, { triage: fresh, dhFails: true })
   await submit($, 'renomeie foo')
   expect(denied(await spawn($, 'dh:qa-verifier'))).toBe('')
 })
 
 test('E15 criterion 12 in the engine: forced simples accepts the veto of the diff, not the size', async ($, on) => {
-  world(on, { triage: fresh, numstat: '1\t0\tdb/migrations/1.sql\n' })
+  world(on, { triage: fresh, signals: signals(SIZE_OK, ['V2 (caminho db/migrations/1.sql)']) })
   await submit($, 'é simples, adicione uma migração')
   expect(denied(await spawn($, 'dh:qa-verifier'))).toBe('')
 })
 
 test('E15b criterion 12: the size still rises under a forced simples', async ($, on) => {
-  world(on, { triage: fresh, numstat: '60\t0\tdb/migrations/1.sql\n' })
+  world(on, { triage: fresh, signals: signals(SIZE_BIG, ['V2 (caminho db/migrations/1.sql)']) })
   await submit($, 'é simples, adicione uma migração')
   expect(denied(await spawn($, 'dh:qa-verifier'))).toContain('Subi de SIMPLES')
 })
 
 test('E16 P8: forced simples + post-diff rise + reviewer dispatched: the completo qa-verifier is not blocked', async ($, on) => {
-  world(on, { triage: fresh, numstat: '60\t0\ta.go\n' })
+  world(on, { triage: fresh, signals: signals(SIZE_BIG) })
   await submit($, 'é simples, renomeie foo')
   expect(denied(await spawn($, 'dh:qa-verifier'))).toContain('Subi de SIMPLES')
   expect((await spawn($, 'dh:reviewer', 'x')).agentId).toBeTruthy()
@@ -359,7 +335,7 @@ test('E17 a reviewer dispatched alone (no rise) already makes the cycle completo
 })
 
 test('E18 a new owner prompt resets the cycle flags; a task notification does not', async ($, on) => {
-  world(on, { triage: fresh, numstat: '60\t0\ta.go\n' })
+  world(on, { triage: fresh, signals: signals(SIZE_BIG) })
   await submit($, 'renomeie foo')
   expect(denied(await spawn($, 'dh:qa-verifier'))).toContain('Subi de SIMPLES')
   await submit($, 'resultado do job', 'task-notification')
