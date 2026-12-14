@@ -7,6 +7,7 @@ import {
   isHarnessPath, MSG, native, parseGateCommands, parseHarness, taskStatus,
 } from './lib/gate.ts'
 import { ASK_MSG, GH_MSG, cloneAsk, ghDenied } from './lib/gh-guard.ts'
+import { triagemDenied } from './lib/triagem-guard.ts'
 import { lastTriageRow, readTriageSetting } from './lib/triage.ts'
 import {
   triageClosed, triageError, triageNote, triageSave, triageSection, triageSessionStart, triageSpawn, triageSubmit, type DhRun, type TriageIo,
@@ -191,7 +192,7 @@ async function driftNow($: EngineInterface, cwd: string): Promise<ReturnType<typ
 // PRD-027: the gh/git push deny for a shell-command call of any tool (Bash, Monitor, PowerShell).
 async function guardGh($: EngineInterface, command: string, agentId?: string, unreadable = false, powershell = false): Promise<string | undefined> {
   const gh = ghDenied(command, agentId, agentId ? agentTypes.get(agentId) : undefined, unreadable, powershell)
-  return gh ? GH_MSG(gh.verb, gh.unknown) : undefined
+  return gh ? GH_MSG(gh.verb, gh.unknown) : triagemDenied(command, agentId) // PRD-037 R19
 }
 
 async function guardBash($: EngineInterface, command: string, agentId?: string): Promise<string | undefined> {
