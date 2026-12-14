@@ -14,12 +14,13 @@ import (
 const triageLogName = "TRIAGE.md"
 
 // triageSummary is what the runner reads from the TRIAGE.md the coordinator wrote (.skills/triage/SKILL.md, section "Registro").
-// Columns, 0-based: 6 forced by the owner, 7 rise after the diff, 10 hash of the verifier brief.
+// Columns, 0-based: 6 forced by the owner, 7 rise after the diff, 8 verifier result, 10 hash of the verifier brief.
 type triageSummary struct {
 	Found     bool
 	Forced    bool
 	Rose      bool
 	BriefHash string
+	Proved    bool // column 8 (verifier result) says `provado`: the proof by command, no verifier (ADR-022)
 }
 
 // isNoRise tells the "subida pós-diff" cells that mean the level did not rise: the "—" the skill asks for, an empty cell
@@ -49,6 +50,7 @@ func readTriageSummary(path string) (triageSummary, error) {
 		cell := func(i int) string { return strings.TrimSpace(cells[i]) }
 		summary.Forced = summary.Forced || strings.HasPrefix(cell(6), "sim")
 		summary.Rose = summary.Rose || !isNoRise(cell(7))
+		summary.Proved = summary.Proved || provadoWord.MatchString(cell(8))
 		if cell(10) != "—" && cell(10) != "" {
 			summary.BriefHash = cell(10)
 		}

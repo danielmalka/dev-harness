@@ -59,7 +59,7 @@ func (f traceFacts) routeByDelegation() string {
 		return routeAsk
 	case builders == 0:
 		return routeInvestigation
-	case f.countRole("qa-verifier") > 0:
+	case f.countRole("qa-verifier") > 0, f.Proved: // a simples proved by command (ADR-022) has a builder and no verifier
 		return routeSimple
 	}
 	return ""
@@ -79,6 +79,8 @@ func (f traceFacts) route() routeVerdict {
 		verdict.Divergence = fmt.Sprintf("linha %s, delegações %s", verdict.Route, orNone(verdict.ByTrace))
 	case seal == "verificado e revisado" && verdict.Route == routeSimple, seal == "verificado" && f.expectedByTrace() == routeFull:
 		verdict.Divergence = fmt.Sprintf("linha %s, selo %q", verdict.Route, seal)
+	case seal == "provado e verificado", seal == "provado" && !f.Proved, f.Proved && f.countRole("qa-verifier") > 0, f.Proved && seal != "provado":
+		verdict.Divergence = fmt.Sprintf("linha %s, selo %q, TRIAGE.md provado=%v, qa-verifier %d", verdict.Route, seal, f.Proved, f.countRole("qa-verifier"))
 	}
 	return verdict
 }
@@ -127,12 +129,14 @@ func scoreRoute(score *runScore, triagePath string) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", triagePath, err)
 	}
+	score.Facts.Proved = summary.Proved
 	score.Route, score.TriageFound = score.Facts.route(), summary.Found
 	score.Forced, score.Rose = score.Facts.Forced || summary.Forced, score.Facts.Rose || summary.Rose
 	if summary.Found && summary.Rose != score.Facts.Rose && score.Route.Divergence == "" {
 		score.Route.Divergence = fmt.Sprintf("TRIAGE.md diz subida=%v, o traço diz %v", summary.Rose, score.Facts.Rose)
 	}
-	if score.Route.initialSimple() {
+	// A proved simples has no verifier, so no brief to audit: not a leak (PRD-037 R26).
+	if score.Route.initialSimple() && !(summary.Proved && len(score.Facts.Briefs) == 0) {
 		score.Audit = auditBrief(score.Facts.Briefs, summary)
 	}
 	return nil

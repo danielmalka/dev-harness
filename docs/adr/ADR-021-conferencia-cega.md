@@ -43,6 +43,8 @@ A · instrução mais forte no brief; B · pacote em disco montado por máquina,
 10. Este cartão entrega a camada portátil e o mod do Claude Code; o adaptador OpenCode vai para o cartão 457.
 11. O hook `PreToolUse` do `agy` em `invoke_subagent` vai para o cartão 457; até lá o Antigravity usa o selo da decisão 8, sem trava.
 
+> **Emenda de 2026-12-14 (ADR-022, PRD-037 D).** A fase 1 vale só quando o `qa-verifier` roda. No caso `provado` não há conferente: o `dh` deixa um veredito no pacote (`veredito.txt`, dentro do `MANIFEST`) e a dívida "porte de `lockFromDiff` para Go" está paga: a subida pós-diff é do `dh triagem depois`, e o mod a pede com `--sinais`, mantendo a trava no despacho do conferente.
+
 ## 4. Consequências
 
 - Fica mais fácil: o selo diz qual garantia valeu (trava do mod, conferência do `dh` ou nenhuma); um brief redigitado, um diff resumido ou um critério editado depois do `builder` são negados no despacho.

@@ -1,5 +1,5 @@
 import {
-  agentName, briefBase, composePromptList, composeTriageSection, diffSignals, freshTriage, levelInForce, lockFromDiff, looksPointer, packLine,
+  agentName, briefBase, composePromptList, composeTriageSection, freshTriage, levelInForce, lockFromSignals, looksPointer, packLine,
   parsePointer, startCycle, validateBlindBrief, validateBlindPointer, verifyPack, type Io, type SavedPrompt, type TriageRow, type Veto,
 } from './triage.ts'
 
@@ -93,11 +93,12 @@ const packBad = (why: string) => `dev-harness: o pacote cego não confere: ${why
 // panel.ts turns any exception of the check into this deny for the verifier (fail closed, card 440).
 export const triageError = (err: unknown) => packBad(`a verificação falhou (${String((err as Error)?.message ?? err).split('\n')[0]})`)
 
-// strict (a pointer): git that does not answer denies, as any failure of the pack check; the typed brief stays fail-open.
+// The signals come from `dh triagem depois --sinais <base>` (read-only; the lists are Go's, ADR-022). strict (a pointer): a `dh` that
+// does not answer denies, as any failure of the pack check; the typed brief stays fail-open.
 async function rises(base: string | undefined, t: TriageIo, accepted: Veto[], strict = false): Promise<string | undefined> {
-  const sig = base ? await diffSignals(base, t.root, t) : undefined
-  if (!sig && strict) return packBad('o git não respondeu à trava pós-diff')
-  const lock = sig && lockFromDiff(sig, accepted)
+  const r = base ? await t.dh(['triagem', 'depois', '--sinais', base]) : undefined
+  const lock = r?.code === 0 ? lockFromSignals(r.out, accepted) : undefined
+  if (!lock && strict) return packBad('o dh não respondeu à trava pós-diff')
   if (!lock?.rises) return undefined
   state.lockRose = true
   return rise(lock.reasons)

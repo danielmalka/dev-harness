@@ -402,3 +402,39 @@ func TestCloseNamesNestedRepo(t *testing.T) {
 		t.Errorf("Close error %q does not name the path and the reason", err)
 	}
 }
+
+// PRD-037 D: the verdict is a MANIFEST entry: sealed by Close, checked by Check, and refused when added or edited afterwards.
+func TestVerdictIsSealedInManifest(t *testing.T) {
+	repo, root := newRepo(t)
+	dir := start(t, repo, root)
+	write(t, filepath.Join(repo, "a.go"), "package a\n\nfunc A() int { return 2 }\n")
+	if err := SetVerdict(dir, []byte("veredito: provado\n")); err != nil {
+		t.Fatal(err)
+	}
+	sum, _, _, err := Close(repo, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Check(repo, dir, sum); err != nil {
+		t.Fatalf("a sealed verdict must check: %v", err)
+	}
+	write(t, filepath.Join(dir, VerdictName), "veredito: provado\nextra\n")
+	if _, err := Check(repo, dir, sum); err == nil {
+		t.Errorf("an edited verdict must fail the check")
+	}
+	if err := SetVerdict(dir, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Check(repo, dir, sum); err == nil {
+		t.Errorf("a removed verdict must fail the old MANIFEST")
+	}
+	if sum, _, _, err = Close(repo, dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Check(repo, dir, sum); err != nil {
+		t.Errorf("a pack closed again without verdict must check: %v", err)
+	}
+	if err := SetVerdict(filepath.Join(root, "x"), []byte("v")); err == nil {
+		t.Errorf("SetVerdict on a non-pack must fail")
+	}
+}

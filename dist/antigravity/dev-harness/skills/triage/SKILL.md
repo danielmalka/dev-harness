@@ -4,7 +4,7 @@ description: Use quando o Coordenador receber um pedido do dono e precisar escol
 author: malka
 metadata:
   provenance: authorial
-  sources: ["dev-harness PRD 440 section 3", "ADR-020", "ADR-018", "dev-harness coordinator agent", "dev-harness qa-verifier agent"]
+  sources: ["dev-harness PRD 440 section 3", "ADR-020", "ADR-018", "ADR-022", "dev-harness coordinator agent", "dev-harness qa-verifier agent"]
 ---
 
 # Triagem por nível
@@ -17,14 +17,14 @@ Todo pedido recebe um de quatro níveis antes do primeiro despacho. Só o Coorde
 |---|---|---|---|
 | `investigação` | Pergunta factual de leitura. Você responde por leitura barata; área desconhecida chama 1 `repo-scout`. Nunca despacha `builder` | 0 ou 1 | "Respondido por leitura" |
 | `perguntar` | Pedido ambíguo, decisão em aberto ou verbo destrutivo sem escopo. Faz perguntas e não despacha ninguém | 0 | "Aguardando resposta" |
-| `simples` | 1 `builder` e 1 `qa-verifier` cego. Sem revisor | 2 | "verificado", nunca "revisado" |
+| `simples` | 1 `builder` e 1 `qa-verifier` cego, ou só o `builder` quando vale o `provado` (ADR-022). Sem revisor | 1 ou 2 | "verificado" ou `provado`, nunca "revisado" |
 | `completo` | O fluxo de `.agents/coordinator.md` (plano, `builder`, `qa-verifier`, revisor) | 3 ou mais | "verificado e revisado" |
 
 ## Quando usar
 
 - Chegou um pedido do dono e ainda não houve despacho.
 - O dono escreveu "simples" ou "completo" no pedido.
-- O diff do `builder` do nível simples saiu do limite, ou o verificador devolveu reprovação ou "caminho crítico tocado: sim".
+- O diff do `builder` do nível simples saiu do limite, ou o verificador devolveu reprovação ou "caminho crítico tocado: sim" (ou o `dh` o acusou).
 
 ## Quando não usar
 
@@ -45,7 +45,7 @@ A primeira regra que bate decide.
 | V2 | Dados persistidos, migração, esquema, retenção |
 | V3 | Concorrência, processos, tmux, filas, "ao mesmo tempo" |
 | V4 | Contrato público (API, ferramenta MCP, flag de CLI, nome de comando ou skill, formato de arquivo), arquivo do kit (`.agents/`, `.skills/`, `.commands/`, hooks, descrição de agente), documento de contrato (PRD, `PLAN.md`, `TASK.md`, ADR) |
-| V5 | Caminho crítico do `review_guide`. Você não o lê: só o `qa-verifier` o lê e devolve "caminho crítico tocado: sim ou não" |
+| V5 | Caminho crítico do `review_guide`. Você não o lê: só o `qa-verifier` ou o `dh triagem depois` o leem e devolvem "caminho crítico tocado: sim ou não" |
 | V6 | Mais de 1 chamador fora de testes na coisa que vai mudar. Faça o grep de chamadores antes de classificar |
 | V7 | Entrada malformada: parser, validação, formato de entrada do usuário (`parse*`, `validate*`) |
 | V8 | Infra, deploy, DNS, produção, ação remota |
@@ -63,7 +63,7 @@ Todo plano e toda resposta de investigação abre com uma destas linhas (o rótu
 
 ```
 Triagem: SIMPLES. Motivo: 2 arquivos de produção, 15 linhas, 1 chamador, sem veto.
-Subagentes: builder + verificador sem contexto. Selo final: "verificado" (sem revisão).
+Subagentes: builder + verificador sem contexto. Selo final: "verificado" (sem revisão), ou `provado` quando o gate prova todo item.
 Para o fluxo completo, responda "completo".
 ```
 
@@ -87,8 +87,8 @@ O plano curto (o que muda e em quais arquivos) ainda passa pela aprovação do d
 Cada turno seu relê o contexto inteiro do kit (dezenas de milhares de tokens), então no nível simples o custo vem do número de turnos, não do tamanho das respostas. O subcomando experimental `dh triagem` (`docs/contrato.md`) reúne o que antes eram comandos de shell avulsos em 3 chamadas; chamadas independentes vão juntas, no mesmo turno:
 
 1. **Antes do `builder`, 1 turno:** o texto com a linha `Triagem:` e `dh triagem antes --id <tarefa> --base <ref> [--criterio <arquivo>] [--forcado <nível>] (--pedido-arquivo <arquivo>... | --pedido-stdin)`. Uma só saída traz o harness dir, o `metrics`, o sha da base (`<base>`, nunca `HEAD` de depois) e o caminho do pacote. O subcomando já grava a linha inicial do `TRIAGE.md`, guarda a lista de aceite do `--criterio` (arquivo fora do repo) e inicia o pacote cego (seção "Pacote cego"); `--forcado` registra o nível que o dono forçou (padrão `não`). Junte a esta volta a leitura do alvo e a triagem (`sed -n`, `grep -rn` de chamadores). O `builder` só no turno seguinte, com a linha `Pacote cego: <dir>` no despacho.
-2. **Depois do `builder`, 1 turno:** `dh triagem depois <dir>`. Ele fecha o pacote (grava o diff e o `MANIFEST.sha256`), imprime o sha do MANIFEST, os arquivos e linhas do diff contra a `<base>`, o tamanho contra o limite, os vetos V1 a V4 e V8 lidos do diff, o V5 lido da base (`caminho crítico tocado: sim (<glob>)` ou `não`) e o resultado de cada comando de gate do `project.yaml`. Despache o `qa-verifier` só com o ponteiro de 3 linhas. Não releia arquivo que o relatório do `builder` já descreve.
-3. **Depois do verificador, 1 turno:** `dh triagem fim <dir> --id <tarefa> --nivel-final <nível> --resultado <valor> [--subida <texto>]`: grava a linha final do `TRIAGE.md` (subida `—` quando não houve; o id e o "forçado" vêm da linha da própria tarefa) e limpa o pacote. Em seguida, o relatório final.
+2. **Depois do `builder`, 1 turno:** `dh triagem depois <dir>`. Ele fecha o pacote (grava o diff e o `MANIFEST.sha256`), imprime o sha do MANIFEST, os arquivos e linhas do diff contra a `<base>`, o tamanho contra o limite, os vetos V1 a V4 e V8 lidos do diff, o V5 lido da base (`caminho crítico tocado: sim (<glob>)` ou `não`) e o resultado de cada comando de gate do `project.yaml`. Passe `--id <tarefa>`: a última linha, `dispensa do qa-verifier: sim (selo provado ...)` ou `não (<motivos>)`, diz se o `qa-verifier` é dispensado (seção "Selo e relatório"). Com `não`, despache o `qa-verifier` só com o ponteiro de 3 linhas; com `sim`, nenhum despacho e vá ao `fim` com `--resultado provado`. Não releia arquivo que o relatório do `builder` já descreve.
+3. **Depois do verificador (ou do `depois` com `sim`), 1 turno:** `dh triagem fim <dir> --id <tarefa> --nivel-final <nível> --resultado <valor> [--subida <texto>]`: grava a linha final do `TRIAGE.md` (subida `—` quando não houve; o id e o "forçado" vêm da linha da própria tarefa) e limpa o pacote. Em seguida, o relatório final.
 
 `dh triagem` só roda na sessão principal (o mod nega a subagente). Sem ele (um `dh` antigo), o caminho avulso é: `git rev-parse --short HEAD` para a `<base>`, `dh harness-path --json`, `dh pacote-cego iniciar` e a linha do `TRIAGE.md` à mão; depois do `builder`, `dh pacote-cego fechar <dir>` com `git diff --numstat <base>`; no fim, a linha final e `dh pacote-cego limpar <dir>`.
 
@@ -146,7 +146,12 @@ Grave o sha do MANIFEST na coluna "hash do brief", na linha do fim do ciclo: 64 
   - Fora do Claude Code, com o `qa-verifier` que tem shell e rodou `dh pacote-cego conferir`: "verificado (garantia: conferência do dh; origem do pedido declarada)".
   - No Claude Code sem a trava do mod (`origem: declarada`, ou o despacho não passou pelo mod), sem `dh`, sem shell no verificador ou com `blocked: pacote cego não confere`: `não rodada`, com o motivo. Nunca transforme isso em "verificado".
 - O estado do relatório continua `verified`, com o campo `nível: simples`. Não existe estado novo.
-- Forçado pelo dono: "verificado (simples, forçado pelo dono contra V<n>)".
+- Forçado pelo dono: "verificado (simples, forçado pelo dono contra V<n>)". Um "simples" forçado nunca recebe `provado`.
+- **Selo `provado` (ADR-022): prova por comando, sem agente conferente.** O `qa-verifier` é dispensado só se as quatro condições valem, todas lidas pelo `dh triagem depois --id <tarefa>` depois do `builder`: (1) a linha do `TRIAGE.md` é `simples` e não forçada pelo dono; (2) todo item do `criterio.md` traz `prova: <chave>` e cada chave é um comando de gate não nulo do `project.yaml` (item sem marca, chave desconhecida ou nula reprova); (3) todos os gates saem 0 (um gate vermelho, citado ou não, reprova); (4) o diff está dentro do tamanho, sem veto V1 a V4 e V8, sem caminho crítico (V5, lido da base) e sem tocar o `project.yaml` nem o `review_guide`. V6, V7 e V9 são vetos do pedido, já julgados na triagem. Falhou uma, vale o fluxo acima, com 1 `qa-verifier` cego. O `dh` confere só a forma da marca, não se o comando prova o item. O `provado` é mais fraco que o `verificado`: ninguém confere que o teste prova o item.
+  - O `dh` deixa o veredito (`veredito.txt`) no pacote, dentro do `MANIFEST`. O `fim` com `--resultado provado` o confere (tarefa, base, pacote e árvore como o `depois` os viu) e grava `provado` na coluna "resultado do verificador"; sem veredito válido, o `fim` recusa.
+  - O relatório fica `verified`, com `nível: simples` e `selo: provado`. Nunca escreva `provado` e `verificado` para o mesmo pedido, nem `provado` com subida a completo.
+  - Fora do caminho novo: o texto trivial do ADR-018, `triage: off` e o modo `none`.
+  - Antes do merge (item 9 do Coordenador), no `provado`: `dh triagem depois --pr <base>` lê o caminho crítico sobre os arquivos do PR; acerto pede o ok do dono.
 
 ## Verificador que reprova
 
@@ -158,7 +163,7 @@ O teto é de 2 `builders` e 2 verificadores no total, nunca em paralelo.
 
 ## Subida pós-diff
 
-Quando o `builder` termina, o mod confere o diff real e trava o selo simples se: passou de 3 arquivos ou 40 linhas de produção (2 arquivos ou 40 linhas de texto); casa com caminho de migração ou esquema (V2), de kit, contrato ou hooks (V4), de infra (V8); ou traz nas linhas adicionadas credencial, token, exec, sql, spawn, mutex ou goroutine (V1, V3). O V5 sobe quando o verificador devolve "caminho crítico tocado: sim". O nível só sobe, nunca desce. Ao subir, escreva a linha "Subi de SIMPLES para COMPLETO: ..." e despache o `reviewer` `code` com o ponteiro `Modo: code` do mesmo pacote.
+Quando o `builder` termina, o `dh triagem depois` lê o diff real e acusa a subida (e o mod, em `dh triagem depois --sinais <base>`, trava o despacho do conferente, sem lista própria) se: passou de 3 arquivos ou 40 linhas de produção (2 arquivos ou 40 linhas de texto); casa com caminho de migração ou esquema (V2), de kit, contrato ou hooks (V4), de infra (V8); ou traz nas linhas adicionadas credencial, token, exec, sql, spawn, mutex ou goroutine (V1, V3). O V5 sobe quando o `dh` ou o verificador devolve "caminho crítico tocado: sim". O nível só sobe, nunca desce. Ao subir, escreva a linha "Subi de SIMPLES para COMPLETO: ..." e despache o `reviewer` `code` com o ponteiro `Modo: code` do mesmo pacote.
 
 Um veto que o dono aceitou ao forçar "simples" não sobe o nível; tamanho, outro veto ou V5 sobem.
 

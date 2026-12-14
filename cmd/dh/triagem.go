@@ -16,7 +16,7 @@ import (
 	"github.com/danielmalka/dev-harness/internal/harness"
 )
 
-const triagemUsage = "uso: dh triagem antes --id <tarefa> --base <ref> [--criterio <arquivo>] [--forcado <nível>] (--pedido-arquivo <arquivo>... | --pedido-stdin) | dh triagem depois <dir> [--pr <base>] | dh triagem fim <dir> --id <tarefa> --nivel-final <nível> --resultado <valor> [--subida <texto>]"
+const triagemUsage = "uso: dh triagem antes --id <tarefa> --base <ref> [--criterio <arquivo>] [--forcado <nível>] (--pedido-arquivo <arquivo>... | --pedido-stdin) | dh triagem depois (<dir> [--id <tarefa>] | [<dir>] --pr <base> | --sinais <base>) | dh triagem fim <dir> --id <tarefa> --nivel-final <nível> --resultado <valor> [--subida <texto>]"
 
 // runTriagem is `dh triagem` (PRD-037 C, experimental, ADR-017): the three calls of the simples short path. It reuses the blind
 // pack (`pacote-cego`) and the metrics folder of `harness-path`; the TRIAGE.md keeps the 12 columns of the skill `triage`.
@@ -39,11 +39,17 @@ func runTriagem(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		err = errUsage
 	case "depois":
-		if len(pos) == 1 && len(flags["--pr"]) <= 1 && len(flags) == len(flags["--pr"]) {
-			err = triagemDepois(pos[0], first(flags["--pr"]), stdout)
-			break
+		pr, sinais, id := flags["--pr"], flags["--sinais"], flags["--id"]
+		switch {
+		case len(pr) > 1 || len(sinais) > 1 || len(id) > 1 || len(flags) != min(len(pr), 1)+min(len(sinais), 1)+min(len(id), 1):
+			err = errUsage
+		case len(pr)+len(sinais) == 0 && len(pos) == 1: // the pack: --id lets the dispensation read the task row
+			err = triagemDepois(depoisArgs{dir: pos[0], id: first(id)}, stdout)
+		case len(pr)+len(sinais) == 1 && len(pos) <= 1 && len(id) == 0: // read-only: no pack, no gate
+			err = triagemDepois(depoisArgs{pr: first(pr), sinais: first(sinais)}, stdout)
+		default:
+			err = errUsage
 		}
-		err = errUsage
 	case "fim":
 		if len(pos) == 1 && len(flags["--id"]) == 1 && len(flags["--nivel-final"]) == 1 && len(flags["--resultado"]) == 1 && len(flags["--subida"]) <= 1 {
 			err = triagemFim(pos[0], flags, stdout)
@@ -87,7 +93,7 @@ func triagemArgs(args []string) (pos []string, flags map[string][]string, ok boo
 				return nil, nil, false
 			}
 			flags[a] = []string{}
-		case "--id", "--base", "--criterio", "--forcado", "--pedido-arquivo", "--pr", "--nivel-final", "--resultado", "--subida":
+		case "--id", "--base", "--criterio", "--forcado", "--pedido-arquivo", "--pr", "--sinais", "--nivel-final", "--resultado", "--subida":
 			if i+1 == len(args) {
 				return nil, nil, false
 			}
@@ -115,24 +121,63 @@ func cell(s string) string {
 	return s
 }
 
+// appendTriageRow adds one row with O_APPEND (the header first on an empty file), never rewriting what is there: two sessions
+// writing the same TRIAGE.md do not lose each other's rows.
 func appendTriageRow(path string, cells []string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	old, err := os.ReadFile(path)
-	if err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	text := string(old)
-	if text == "" {
-		text = triageHeader
-	} else if !strings.HasSuffix(text, "\n") {
-		text += "\n"
-	}
 	for i := range cells {
 		cells[i] = cell(cells[i])
 	}
-	return os.WriteFile(path, []byte(text+"| "+strings.Join(cells, " | ")+" |\n"), 0o644)
+	line := "| " + strings.Join(cells, " | ") + " |\n"
+	// A new file appears whole, header and row at once (temp file + link, which fails if the path exists), so two writers never both
+	// see an empty file and both write the header; the loser appends.
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".triage-*")
+	if err != nil {
+		return err
+	}
+	_, werr := tmp.WriteString(triageHeader + line)
+	tmp.Close()
+	defer os.Remove(tmp.Name())
+	if werr != nil {
+		return werr
+	}
+	if err := os.Chmod(tmp.Name(), 0o644); err != nil {
+		return err
+	}
+	err = os.Link(tmp.Name(), path)
+	if err == nil {
+		return nil
+	}
+	if !os.IsExist(err) {
+		return err
+	}
+	f, err := os.OpenFile(path, os.O_RDWR|os.O_APPEND, 0o644)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	prefix := ""
+	if info.Size() == 0 {
+		prefix = triageHeader
+	} else {
+		last := make([]byte, 1)
+		if _, err := f.ReadAt(last, info.Size()-1); err != nil {
+			return err
+		}
+		if last[0] != '\n' {
+			prefix = "\n"
+		}
+	}
+	if _, err := f.WriteString(prefix + line); err != nil {
+		return err
+	}
+	return f.Close()
 }
 
 // triagemWorld resolves the repo, its harness dir and its TRIAGE.md ("" when there is no metrics folder).
@@ -277,6 +322,24 @@ func triagemFim(dir string, flags map[string][]string, stdout io.Writer) error {
 	base, err := packBase(dir)
 	if err != nil {
 		return err
+	}
+	if provadoWord.MatchString(result) {
+		// `provado` is the seal of the proof by command: only the bare word, never beside another result (never `provado` and
+		// `verificado` for the same request), only for a simples the owner did not force, and only with the verdict `depois` sealed.
+		prev := initialRow(triage, id)
+		switch {
+		case !strings.EqualFold(result, "provado"):
+			return triagemError("--resultado: provado não se mistura com outro resultado")
+		case lvl != "simples" || prev == nil || prev[6] != "não":
+			return triagemError("provado só vale para um simples não forçado, com a linha da triagem de " + id)
+		}
+		if rise != "—" {
+			return triagemError("provado não sobe de nível: --subida deve ficar vazia")
+		}
+		if err := checkProvado(dir, id, base); err != nil {
+			return err
+		}
+		result = "provado"
 	}
 	note := "não gravado (sem pasta metrics)"
 	if triage != "" {

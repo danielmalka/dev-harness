@@ -3,15 +3,12 @@ package main
 import (
 	"bytes"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
-
-	"github.com/danielmalka/dev-harness/internal/blindpack"
 )
 
 // `dh triagem depois`: the diff signals (size, vetoes V1 to V4 and V8), V5 read from the base and the gate (PRD-037 C).
@@ -26,7 +23,7 @@ type addedLine struct{ path, line string }
 var (
 	testPath = regexp.MustCompile(`(?i)(^|/)(tests?|__tests__|testdata|fixtures)/|\.(test|spec)\.[a-z]+$|_test\.[a-z]+$|(^|/)test_[^/]*\.py$`)
 	textPath = regexp.MustCompile(`(?i)\.(md|html?|txt)$|(^|/)(\.gitignore|\.dockerignore|\.npmignore)$`)
-	// Same lists as the mod's lockFromDiff (hooks/lib/triage.ts, PRD 440 section 3.3); the mod keeps its copy until PRD-037 D.
+	// The only copy of the veto lists (PRD 440 section 3.3): the mod asks `dh triagem depois --sinais` instead of keeping its own.
 	pathVetoes = []struct {
 		veto string
 		re   *regexp.Regexp
@@ -187,8 +184,8 @@ func yamlScalar(s string) string {
 	return s
 }
 
-// readProject takes review_guide and the gate commands (null skipped) of a project.yaml; a missing file is empty, not an error.
-func readProject(path string) (guide string, gates []gateCmd) {
+// readProject takes review_guide, the gate commands (null skipped) and `triage: off` of a project.yaml; a missing file is empty, not an error.
+func readProject(path string) (guide string, gates []gateCmd, triageOff bool) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return
@@ -196,6 +193,9 @@ func readProject(path string) (guide string, gates []gateCmd) {
 	inCommands, key := false, ""
 	for _, l := range strings.Split(string(data), "\n") {
 		l = strings.TrimRight(l, "\r")
+		if v, ok := strings.CutPrefix(l, "triage:"); ok {
+			triageOff = strings.EqualFold(yamlScalar(v), "off")
+		}
 		switch {
 		case strings.HasPrefix(l, "review_guide:"):
 			guide = yamlScalar(strings.TrimPrefix(l, "review_guide:"))
@@ -249,7 +249,7 @@ var criticalGlob = regexp.MustCompile("^\\s*[-*]\\s+`([^`]+)`")
 // criticalPaths is "caminho crítico tocado" for files, with the guide read from base (`git show <base>:<guide>`), never from the tree.
 func criticalPaths(guide, base string, files []fileSig) string {
 	if guide == "" {
-		return "não verificado (project.yaml sem review_guide)"
+		return "não" // no guide key, no stop: REVIEW.md lists critical paths only when the project keeps one (ADR-022)
 	}
 	g := filepath.ToSlash(filepath.Clean(guide))
 	if filepath.IsAbs(guide) || strings.HasPrefix(g, "..") || strings.Contains(g, "/../") {
@@ -294,65 +294,4 @@ func runGate(cmdline string) (int, string) {
 		return ee.ExitCode(), tail
 	}
 	return -1, err.Error()
-}
-
-func triagemDepois(dir, pr string, stdout io.Writer) error {
-	base, closed := "", false
-	_, r, _, err := triagemWorld()
-	if err != nil {
-		return err
-	}
-	var sum string
-	if pr != "" {
-		if !refOK.MatchString(pr) {
-			return triagemError("--pr: referência inválida " + pr)
-		}
-		base = pr
-	} else {
-		if sum, _, _, err = blindpack.Close(".", dir); err != nil {
-			return err
-		}
-		closed = true
-		if base, err = packBase(dir); err != nil {
-			return err
-		}
-	}
-	files, added, err := readDiff(base, pr != "")
-	if err != nil {
-		return err
-	}
-	var guide string
-	var gates []gateCmd
-	if r.Dir != "" {
-		guide, gates = readProject(filepath.Join(r.Dir, "project.yaml"))
-	}
-	total := 0
-	for _, f := range files {
-		total += f.lines
-	}
-	size, vetoes := sizeAndVetoes(files, added)
-	if len(vetoes) == 0 {
-		vetoes = []string{"nenhum"}
-	}
-	if closed {
-		fmt.Fprintf(stdout, "pacote: %s\nmanifest: %s\n", dir, sum)
-	}
-	fmt.Fprintf(stdout, "base: %s\narquivos: %d, linhas: %d\ntamanho: %s\nvetos: %s\ncaminho crítico tocado: %s\n", base, len(files), total, size, strings.Join(vetoes, "; "), criticalPaths(guide, base, files))
-	switch {
-	case pr != "":
-		fmt.Fprintln(stdout, "gate: não rodado (--pr)")
-	case len(gates) == 0:
-		fmt.Fprintln(stdout, "gate: nenhum comando no project.yaml")
-	default:
-		fmt.Fprintln(stdout, "gate:")
-		for _, g := range gates {
-			code, tail := runGate(g.value)
-			fmt.Fprintf(stdout, "  %s: %s -> saída %d", g.key, g.value, code)
-			if code != 0 {
-				fmt.Fprintf(stdout, " (%s)", tail)
-			}
-			fmt.Fprintln(stdout)
-		}
-	}
-	return nil
 }

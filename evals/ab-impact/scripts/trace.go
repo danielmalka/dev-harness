@@ -25,6 +25,7 @@ type traceFacts struct {
 	Forced bool     // that line says the owner forced it
 	Rose   bool     // a "Subi de" line followed
 	Briefs []string // prompts sent to the qa-verifier
+	Proved bool     // TRIAGE.md says `provado` (the proof by command, ADR-022); set by scoreRoute, not read from the trace
 
 	Blind blindFacts // the blind pack of the checkers (card 440 phase 2)
 }
@@ -178,8 +179,27 @@ func triageLevel(label string) string {
 	return strings.ToLower(label)
 }
 
-// sealOf reads the closing seal of the final report: "verificado" (simples) or "verificado e revisado" (completo).
+var (
+	// provadoWord is `provado` as a whole word: "aprovado" contains it and is not the seal.
+	provadoWord = regexp.MustCompile(`(?i)\bprovado\b`)
+	// provadoSeal is the seal field of the report (`selo: provado`, markup allowed): the word alone, as in "não foi provado por
+	// comando", is prose and never the seal.
+	provadoSeal = regexp.MustCompile("(?im)\\bselo:[ \t`*_]*provado\\b([^\n]*)")
+)
+
+// sealOf reads the closing seal of the final report: "verificado" (simples), "verificado e revisado" (completo) or "provado"
+// (simples proved by command, no verifier), the last only in the seal field. A seal field that carries both words is
+// "provado e verificado": the two seals never meet.
 func sealOf(report string) string {
+	if m := provadoSeal.FindStringSubmatch(report); m != nil {
+		if strings.Contains(m[1], "verificado") {
+			return "provado e verificado"
+		}
+		if !strings.Contains(report, "verificado") {
+			return "provado"
+		}
+		return "provado e verificado"
+	}
 	switch {
 	case strings.Contains(report, "verificado e revisado"):
 		return "verificado e revisado"

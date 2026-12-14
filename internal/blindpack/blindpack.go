@@ -31,7 +31,10 @@ const (
 
 	antesName    = "ANTES.sha256"
 	manifestName = "MANIFEST.sha256"
-	copiesDir    = "dh-pacote-cego"
+	// VerdictName is the optional proof verdict `dh triagem depois` leaves in the pack (PRD-037 D): when present it is a
+	// MANIFEST entry like diff.patch, so a verdict added or edited after the pack closed fails `Check`.
+	VerdictName = "veredito.txt"
+	copiesDir   = "dh-pacote-cego"
 )
 
 var (
@@ -153,6 +156,9 @@ func startFiles(dir string) []string {
 
 func packFiles(dir string) []string {
 	out := append(startFiles(dir), antesName, "diff.patch")
+	if exists(filepath.Join(dir, VerdictName)) {
+		out = append(out, VerdictName)
+	}
 	sort.Strings(out)
 	return out
 }
@@ -273,6 +279,21 @@ func baseSHA(dir string) (string, error) {
 		}
 	}
 	return "", errors.New("base.txt sem a linha sha")
+}
+
+// SetVerdict writes the proof verdict of the pack, or removes it when data is nil. Close seals it into the MANIFEST.
+func SetVerdict(dir string, data []byte) error {
+	if err := isPack(dir); err != nil {
+		return err
+	}
+	p := filepath.Join(dir, VerdictName)
+	if data == nil {
+		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}
+	return os.WriteFile(p, data, 0o600)
 }
 
 // Close writes diff.patch and MANIFEST.sha256 after the builder (again in the same folder on a second pass) and returns the

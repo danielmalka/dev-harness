@@ -33,6 +33,8 @@ A · manter o enxuto e acrescentar níveis acima e abaixo; B · quatro níveis, 
 - **ADR-018:** permissões e limites não mudam. Muda só a verificação de texto trivial que entra num PR: gate verde, `qa-verifier` cego com a conferência de caminho crítico do item 9, sem revisor, selo "verificado".
 - Descartadas: A, porque o degrau do meio custa quase o completo e dá mais um nível para o dono entender; C, porque um LLM extra gasta o que o nível pretende poupar.
 
+> **Emenda de 2026-12-14 (ADR-022, PRD-037 D).** No nível simples, o `qa-verifier` cego deixa de ser sempre despachado: com as quatro condições do ADR-022 §3 (linha `SIMPLES` não forçada, `prova:` em todo item, gates com saída 0, diff limpo) ele é dispensado e o selo é `provado`, nunca "verificado". O V5 (caminho crítico) passa a ser lido também pelo `dh triagem depois`, da revisão base; o resto do §3 vale como está.
+
 ## 4. Consequências
 
 - Fica mais fácil: pedido pequeno e sem veto custa 2 despachos em vez de 3 ou mais; o dono lê o nível numa linha.

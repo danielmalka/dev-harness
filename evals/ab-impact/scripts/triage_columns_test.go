@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -70,32 +71,82 @@ func TestBriefHashThatMatchesIsClean(t *testing.T) {
 	}
 }
 
-// PRD-037 C: the rows `dh triagem antes` and `dh triagem fim` write (12 columns, header as in the skill `triage`), with the
-// final row once without a rise ("—") and once with a real rise text, and with the owner's forced level in column 7.
+// PRD-037 C and D: the rows are the ones `dh triagem` writes itself (the binary is built from cmd/dh and run in a throwaway repo
+// with its own DH_HOME), so a change of the writer reaches this reader: initial row, final row with and without a rise, the
+// owner's forced level in column 7, and the `provado` final row with the MANIFEST sha in column 11.
 func TestRunnerReadsRowsWrittenByDhTriagem(t *testing.T) {
-	header := "| data | id da tarefa | nível proposto | nível final | motivo ou veto | sinais | forçado pelo dono | subida pós-diff | resultado do verificador | modelo da sessão | hash do brief | reaberto |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n"
-	hash := briefHash("manifest")
-	initial := "| 2026-12-14T17:52:55Z | T-1 | simples | — | caminho curto (dh triagem antes) | — | não | — | — | — | — | — |\n"
-	forced := "| 2026-12-14T17:52:55Z | T-1 | completo | — | caminho curto (dh triagem antes) | — | sim (completo) | — | — | — | — | — |\n"
-	final := func(rise string) string {
-		return "| 2026-12-14T17:53:00Z | T-1 | simples | simples | caminho curto (dh triagem antes) | 1 arquivos, 2 linhas | não | " + rise + " | passou | — | " + hash + " | — |\n"
+	if _, err := os.Stat("../../../cmd/dh"); err != nil {
+		t.Skip("cmd/dh is not next to this copy of the runner (the packaged one)")
+	}
+	dh := filepath.Join(t.TempDir(), "dh")
+	build := exec.Command("go", "build", "-o", dh, "../../../cmd/dh")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("go build cmd/dh: %v\n%s", err, out)
 	}
 	for _, c := range []struct {
-		name, rows        string
-		forced, rose, hit bool
+		name, forced, rise, result                string
+		fin                                       bool
+		wantForced, wantRose, wantHash, wantProof bool
 	}{
-		{"initial only", initial, false, false, false},
-		{"final without rise", initial + final("—"), false, false, true},
-		{"final with rise", initial + final("tocou hooks/h.ts; V4"), false, true, true},
-		{"owner forced", forced, true, false, false},
+		{"initial only", "", "", "", false, false, false, false, false},
+		{"final without rise", "", "", "passou", true, false, false, true, false},
+		{"final with rise", "", "tocou hooks/h.ts; V4", "passou", true, false, true, true, false},
+		{"owner forced", "completo", "", "", false, true, false, false, false},
+		{"provado", "", "", "provado", true, false, false, true, true},
+		{"aprovado is not provado", "", "", "aprovado", true, false, false, true, false},
 	} {
-		path := filepath.Join(t.TempDir(), "TRIAGE.md")
-		if err := os.WriteFile(path, []byte(header+c.rows), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		s, err := readTriageSummary(path)
-		if err != nil || !s.Found || s.Forced != c.forced || s.Rose != c.rose || (s.BriefHash == hash) != c.hit {
-			t.Errorf("%s: %+v (%v)", c.name, s, err)
-		}
+		t.Run(c.name, func(t *testing.T) {
+			home, tmp, repo := t.TempDir(), t.TempDir(), t.TempDir()
+			run := func(stdin string, args ...string) string {
+				cmd := exec.Command(dh, args...)
+				cmd.Dir, cmd.Stdin = repo, strings.NewReader(stdin)
+				cmd.Env = append(os.Environ(), "DH_HOME="+home, "TMPDIR="+tmp, "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@x.y", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@x.y")
+				out, err := cmd.CombinedOutput()
+				if err != nil {
+					t.Fatalf("%v: %v\n%s", args, err, out)
+				}
+				return string(out)
+			}
+			git := func(args ...string) {
+				cmd := exec.Command("git", append([]string{"-C", repo, "-c", "user.name=test", "-c", "user.email=test@example.com"}, args...)...)
+				if out, err := cmd.CombinedOutput(); err != nil {
+					t.Fatalf("git %v: %v\n%s", args, err, out)
+				}
+			}
+			git("init", "-q")
+			os.MkdirAll(filepath.Join(repo, ".harness"), 0o755)
+			os.WriteFile(filepath.Join(repo, ".harness", "project.yaml"), []byte("commands:\n  test:\n    value: exit 0\n"), 0o644)
+			git("add", "-A")
+			git("-c", "commit.gpgsign=false", "commit", "-q", "-m", "base")
+			crit := filepath.Join(tmp, "criterio.md")
+			os.WriteFile(crit, []byte("1. Quando A, então B. prova: test\n"), 0o600)
+			args := []string{"triagem", "antes", "--id", "T-1", "--base", "HEAD", "--criterio", crit, "--pedido-stdin"}
+			if c.forced != "" {
+				args = append(args, "--forcado", c.forced)
+			}
+			field := func(out, name string) string {
+				for _, l := range strings.Split(out, "\n") {
+					if v, ok := strings.CutPrefix(l, name+": "); ok {
+						return v
+					}
+				}
+				return ""
+			}
+			out := run("pedido", args...)
+			dir, triage := field(out, "pacote"), filepath.Join(field(out, "metrics"), "TRIAGE.md")
+			if c.fin {
+				os.WriteFile(filepath.Join(repo, "a.go"), []byte("package a\n"), 0o644)
+				run("", "triagem", "depois", dir, "--id", "T-1")
+				fim := []string{"triagem", "fim", dir, "--id", "T-1", "--nivel-final", "simples", "--resultado", c.result}
+				if c.rise != "" {
+					fim = append(fim, "--subida", c.rise)
+				}
+				run("", fim...)
+			}
+			s, err := readTriageSummary(triage)
+			if err != nil || !s.Found || s.Forced != c.wantForced || s.Rose != c.wantRose || sha256Hex.MatchString(s.BriefHash) != c.wantHash || s.Proved != c.wantProof {
+				t.Errorf("%+v (%v)", s, err)
+			}
+		})
 	}
 }

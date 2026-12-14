@@ -260,3 +260,61 @@ func TestRoutingReportCountsTheTriageLineOfTheFinalReport(t *testing.T) {
 		t.Errorf("missing %q in:\n%s", want, report)
 	}
 }
+
+// PRD-037 D (ADR-022, R26): a simples proved by command has a builder, no qa-verifier and the seal `provado`; the runner reads it
+// as simples without a leak or a route divergence, and `provado` only counts as a whole word.
+func abProvedLog(t *testing.T, dir string) string {
+	t.Helper()
+	path := filepath.Join(dir, "p."+triageLogName)
+	row := "| 2026-12-14 | 1 | simples | simples | m | s | não | — | provado | — | " + strings.Repeat("a", 64) + " | — |\n"
+	if err := os.WriteFile(path, []byte("| data | id | a | b | c | d | forçado pelo dono | subida pós-diff | e | f | hash do brief | g |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n"+row), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestProvadoRunIsSimpleWithoutLeakOrDivergence(t *testing.T) {
+	build := abAgentLine("builder", "faça")
+	score := runScore{Case: "ab-simple-slug-hyphen", Arm: "routed", Facts: abReadTrace(t, abTextLine("Triagem: SIMPLES"), build, abResultLine("feito; nível: simples, selo: provado"))}
+	if err := scoreRoute(&score, abProvedLog(t, t.TempDir())); err != nil {
+		t.Fatal(err)
+	}
+	if score.Route.Route != routeSimple || score.Route.Divergence != "" || score.Audit.Audited || score.Audit.Leak != "" || score.Audit.BadFormat != "" {
+		t.Fatalf("proved run: %+v audit %+v", score.Route, score.Audit)
+	}
+	// without `provado` in the TRIAGE.md the same trace is a route error and a leak, as before
+	plain := runScore{Case: score.Case, Arm: "routed", Facts: abReadTrace(t, abTextLine("Triagem: SIMPLES"), build, abResultLine("selo: provado"))}
+	if err := scoreRoute(&plain, abTriageLog(t, t.TempDir(), "não", "—", "—")); err != nil || plain.Route.Divergence == "" {
+		t.Fatalf("a claimed provado that TRIAGE.md does not back must diverge: %+v %v", plain.Route, err)
+	}
+	// both seals, or a verifier beside `provado`, are shown as errors
+	for name, lines := range map[string][]string{
+		"both seals":      {abTextLine("Triagem: SIMPLES"), build, abResultLine("selo: provado e verificado")},
+		"verifier too":    {abTextLine("Triagem: SIMPLES"), build, abAgentLine("qa-verifier", goodBrief), abResultLine("selo: provado")},
+		"verificado seal": {abTextLine("Triagem: SIMPLES"), build, abResultLine("selo: verificado")},
+	} {
+		s := runScore{Case: score.Case, Arm: "routed", Facts: abReadTrace(t, lines...)}
+		if err := scoreRoute(&s, abProvedLog(t, t.TempDir())); err != nil || s.Route.Divergence == "" {
+			t.Errorf("%s: %+v %v", name, s.Route, err)
+		}
+	}
+}
+
+func TestSealProvadoIsAWholeWord(t *testing.T) {
+	for report, want := range map[string]string{
+		"nível: simples, selo: provado": "provado", "selo: `provado`.": "provado", "feito e aprovado pelo dono": "", "selo: aprovado": "", "aprovado, verificado": "verificado",
+		"selo: verificado\nnão foi provado por comando": "verificado", "verificado: provado não se aplica": "verificado",
+		"verificado e revisado": "verificado e revisado", "selo: provado e verificado": "provado e verificado", "selo: provado\nnão é verificado": "provado e verificado", "desaprovado": "", "provado.": "",
+	} {
+		if got := sealOf(report); got != want {
+			t.Errorf("sealOf(%q) = %q, want %q", report, got, want)
+		}
+	}
+	if summary, _ := readTriageSummary(func() string {
+		p := filepath.Join(t.TempDir(), "TRIAGE.md")
+		os.WriteFile(p, []byte("| data | id | a | b | c | d | f | s | r | m | h | x |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n| 1 | 1 | s | s | m | s | não | — | aprovado | — | — | — |\n"), 0o644)
+		return p
+	}()); summary.Proved {
+		t.Errorf("aprovado in the verifier result is not provado")
+	}
+}

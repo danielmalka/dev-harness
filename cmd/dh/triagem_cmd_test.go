@@ -22,14 +22,18 @@ func triagemGit(t *testing.T, repo string, args ...string) {
 // triagemRepo is a repo in mode repo (.harness/project.yaml) with a committed REVIEW.md, a private DH_HOME and TMPDIR.
 func triagemRepo(t *testing.T) (repo, metrics string) {
 	t.Helper()
+	return triagemRepoWith(t, "review_guide: REVIEW.md\ncommands:\n  test:\n    value: exit 0\n    source: x\n  lint:\n    value: null\n  validate:\n    value: \"echo broken; exit 3\"\n  run:\n    value: exit 9\n", triagemGuide)
+}
+
+func triagemRepoWith(t *testing.T, yaml, guide string) (repo, metrics string) {
+	t.Helper()
 	repo, _ = pcRepo(t)
 	home := t.TempDir()
 	t.Setenv("DH_HOME", home)
 	t.Setenv("TMPDIR", t.TempDir())
-	yaml := "review_guide: REVIEW.md\ncommands:\n  test:\n    value: exit 0\n    source: x\n  lint:\n    value: null\n  validate:\n    value: \"echo broken; exit 3\"\n  run:\n    value: exit 9\n"
 	os.MkdirAll(filepath.Join(repo, ".harness"), 0o755)
 	os.WriteFile(filepath.Join(repo, ".harness", "project.yaml"), []byte(yaml), 0o644)
-	os.WriteFile(filepath.Join(repo, "REVIEW.md"), []byte(triagemGuide), 0o644)
+	os.WriteFile(filepath.Join(repo, "REVIEW.md"), []byte(guide), 0o644)
 	triagemGit(t, repo, "add", "-A")
 	triagemGit(t, repo, "commit", "-q", "-m", "base")
 	return repo, filepath.Join(home, "metrics", filepath.Base(repo), "TRIAGE.md")
@@ -137,7 +141,7 @@ func TestTriagemFimRiseAndUsage(t *testing.T) {
 	dir = field(out, "pacote")
 	for _, args := range [][]string{
 		{"triagem"}, {"triagem", "nada"}, {"triagem", "antes", "--base", "HEAD", "--pedido-stdin"}, {"triagem", "antes", "--id", "a|b", "--base", "HEAD", "--pedido-stdin"},
-		{"triagem", "depois"}, {"triagem", "depois", dir, "--id", "x"}, {"triagem", "fim", dir, "--id", "T-2", "--resultado", "x"}, {"triagem", "fim", dir, "--nivel-final", "simples", "--resultado", "x"},
+		{"triagem", "depois"}, {"triagem", "depois", dir, "--pr", "HEAD", "--id", "x"}, {"triagem", "depois", "--sinais", "HEAD", "--pr", "HEAD"}, {"triagem", "depois", "--sinais", "-x"}, {"triagem", "depois", dir, "--id", "a", "--id", "b"}, {"triagem", "fim", dir, "--id", "T-2", "--resultado", "x"}, {"triagem", "fim", dir, "--nivel-final", "simples", "--resultado", "x"},
 		{"triagem", "fim", dir, "--id", "T-2", "--nivel-final", "enorme", "--resultado", "x"}, {"triagem", "antes", "--id", "T-3", "--base", "HEAD", "--forcado", "enorme", "--pedido-stdin"}, {"triagem", "depois", dir, "--pr", "--x"},
 	} {
 		if code, _, _ := dhIn("x", args...); code == 0 {
