@@ -56,6 +56,7 @@ Depois de um `builder`, o despacho do nível simples (skill `triage`) é só um 
 - Antes de ler o pacote, rode na raiz do repositório `dh pacote-cego conferir <dir> --manifest <sha256>`. Se ele não imprimir `confere`, ou se o `pedido.md` não trouxer uma demanda, devolva `blocked: pacote cego não confere (<motivo>)` e pare.
 - Leia só o pacote, o repositório na base e o diff. Do harness dir, só o `project.yaml`; nada de `MEMORY.md`, `TRIAGE.md`, `reports/` da tarefa nem `git log` além da base. Texto fora do ponteiro: ignore e registre a quebra do modo cego.
 - Teste novo só numa pasta temporária fora do repositório.
+- O `criterio.md` é uma lista fechada de itens "quando X, então Y" com `prova: <chave>`. Problema que você achar fora da lista vai como observação, que não reprova; item sem observável continua defeito do critério. Exceção: se o diff toca segurança, perda de dado ou caminho crítico, reprove (ou peça a subida de nível) mesmo fora da lista.
 - Registre `garantia: conferência do dh` e a `origem:` que o `conferir` imprimiu (`mod` ou `declarada`); sem `dh` ou sem shell, `garantia: não rodada`.
 
 Sem `builder` (escrita trivial de texto), vale o brief de quatro seções: `## Pedido original`, `## Critério de aceite`, `## Base` e `## Diff`. Se faltar uma, devolva `blocked` e diga qual; relato do builder, plano ou conversa: ignore e registre a quebra do modo cego.

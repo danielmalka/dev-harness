@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0 — 2026-12-14
+
+- **Aceite como lista fechada (PRD-037, tarefa B)**. No nível simples, o Coordenador grava o critério como lista numerada de itens "quando X, então Y", cada um com `prova: <chave do project.yaml>` (comando inteiro), antes do `builder`; o `ANTES.sha256` a congela, o `builder` recebe a mesma lista e não a altera, e ela viaja no `criterio.md` do pacote (o ponteiro de 3 linhas do `qa-verifier` não muda). Problema que o `qa-verifier` acha fora da lista vira observação e não reprova; item sem observável segue como defeito do critério, e segurança, perda de dado ou caminho crítico tocado continuam reprovando ou subindo de nível. Texto do convite de sessão ajustado ("nem faz o `/dh:auto` parar", "não para a cada fatia").
+
 ## 1.7.0 — 2026-12-14
 
 - **Sessão nova convidada e retomada barata (PRD-037, tarefa A)**. Quando uma tarefa ou fatia termina como `verified` ou `blocked`, o relatório final traz uma linha convidando a abrir sessão nova com `/dh:resume` (o estado está em disco); o kit não abre sessão por conta própria e o `/dh:auto` não para a cada fatia por causa dela. O `/dh:resume` ganha o caminho barato: quando o `MEMORY.md` nomeia um próximo passo e concorda com a árvore, o Coordenador lê o `MEMORY.md` e roda só checagens somente leitura, sem despachar `repo-scout` nem `qa-verifier`; qualquer divergência volta à reconciliação por despacho. Detalhe na seção D da skill `context-handoff`; tutorial atualizado. O PRD-037 passa a `aprovado em 2026-12-14`.
