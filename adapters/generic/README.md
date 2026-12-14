@@ -15,7 +15,7 @@ No adapter `claude-code`, o mod do plugin (`adapters/claude-code/plugin/hooks/`)
 - **Trava do `gh` e do `git push`**: um especialista do kit (`dh:*`, menos o `dh:release-manager`) não roda `gh` além das leituras simples nem `git push` e outros verbos do git que publicam, no Bash, no Monitor e no PowerShell. Um clone ou download remoto pede o ok do dono, para qualquer agente e para a sessão principal.
 - **Curador do `FACTS.md`**: o despacho que não pede `sonnet` ou mais forte roda com `sonnet`, e o curador não roda comandos.
 - **Harness dir na sessão**: o prompt do Claude Code recebe o modo (`repo`, `global` ou `none`) e a pasta do harness, resolvidos pelo `dh harness-path`; se o `dh` falha, nada é acrescentado. Aqui a pessoa resolve à mão (abaixo).
-- **Instantâneos de sessão** em `<home>/sessions/`, gravados pelo mod, e a linha de status dos subagentes (`dh snapshot subagents`, ligada pelo `settings.json`).
+- **Instantâneos de sessão** em `<home>/sessions/`, gravados pelo mod, e os subagentes, registrados no mesmo instantâneo pelo mod. O `dh snapshot subagents` segue como subcomando interno, que o Claude Code não chama mais desde a 2.1.323.
 - **O `dh`**: ele só existe no pacote do Claude Code, em `dist/claude-code/dev-harness/bin/` (num clone do kit) ou na pasta do plugin instalado; o adapter generic não traz binário.
 - **Prova**: a condição de conclusão do fim deste arquivo nunca foi registrada como cumprida.
 

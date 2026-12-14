@@ -107,7 +107,7 @@ go run ./cmd/dh build
 go run ./cmd/dh validate .
 ```
 
-`dh build` e `dh validate` são subcomandos internos, de manutenção do kit, assim como `dh snapshot subagents`, que o Claude Code chama: ficam fora do contrato do `dh` e podem mudar sem aviso. O `dh triagem` (`antes`, `depois`, `fim`) é experimental desde a 1.9.0: as três chamadas do caminho curto do nível simples; só a sessão principal o roda. Desde a 1.10.0 o `depois` também decide se o `qa-verifier` é dispensado (selo `provado`, ADR-022) e lê o diff sem escrever nada com `--pr` ou `--sinais`. Os públicos são `doctor`, `harness-path`, `link`, `projects`, `config`, `memory`, `facts` e `snapshot prune`.
+`dh build` e `dh validate` são subcomandos internos, de manutenção do kit, assim como `dh snapshot subagents` (o Claude Code não o chama mais desde a 2.1.323; o mod grava os subagentes no instantâneo): ficam fora do contrato do `dh` e podem mudar sem aviso. O `dh triagem` (`antes`, `depois`, `fim`) é experimental desde a 1.9.0: as três chamadas do caminho curto do nível simples; só a sessão principal o roda. Desde a 1.10.0 o `depois` também decide se o `qa-verifier` é dispensado (selo `provado`, ADR-022) e lê o diff sem escrever nada com `--pr` ou `--sinais`. Os públicos são `doctor`, `harness-path`, `link`, `projects`, `config`, `memory`, `facts` e `snapshot prune`.
 
 | Caminho | Papel |
 | --- | --- |

@@ -57,7 +57,7 @@ Público congela o nome, as flags do uso, os códigos de saída, os tokens e os 
 - `dh validate` — interno. Uso: `validate [--source-only] [caminho]`. Manutenção do kit. Fato: `cmd/dh/main.go:137-167`.
 - `dh build` — interno. Uso: `build [--targets os/arch,...] [--no-binaries]`. Manutenção do kit. Fato: `cmd/dh/main.go:93-135`.
 - `dh triagem` — experimental. Uso: `triagem <antes|depois|fim>`. As três chamadas do caminho curto do nível simples (PRD-037, tarefa C): `antes` grava a linha inicial do `TRIAGE.md` e inicia o pacote cego; `depois` fecha o pacote e imprime arquivos e linhas, vetos V1 a V4 e V8, V5 lido da base, o resultado de cada comando de gate e `dispensa do qa-verifier: sim (selo provado)` ou `não (<motivos>)`, com o veredito `veredito.txt` no pacote quando sim (ADR-022); com `--pr <base>` ou `--sinais <base>` só lê o diff (`base...HEAD` ou a árvore), sem pacote nem gate; `fim` grava a linha final (12 colunas, subida `—` sem subida; resultado `provado` só com o veredito do pacote) e limpa o pacote. Só a sessão principal o roda (o mod nega a subagente). Fato: `cmd/dh/triagem.go`, `cmd/dh/triagem_diff.go`.
-- `dh snapshot subagents` — interno. Uso: `snapshot subagents`. Chamado pelo Claude Code (`subagentStatusLine`). Fato: `cmd/dh/main.go:69-73`, `adapters/claude-code/plugin/settings.json:4`.
+- `dh snapshot subagents` — interno. Uso: `snapshot subagents`. O Claude Code não o chama mais desde a 2.1.323 (removeu a `subagentStatusLine`); fica por contrato, sem chamador. Fato: `cmd/dh/main.go:69-73`.
 
 Regras comuns aos públicos:
 
@@ -160,4 +160,4 @@ Na árvore do projeto: `REVIEW.md` na raiz (o guia de revisão, quando o `review
 
 ## 6. Dívida registrada, fora do contrato
 
-- `subagentStatusLine`: a CLI 2.1.337 marca o campo como obsoleto em favor dos mods ("subagentStatusLine is deprecated in favor of mods and will stop working in a future release"). Ele alimenta o `dh snapshot subagents`, que é interno. Quando a CLI deixar de chamá-lo, o subcomando e a linha do `settings.json` saem numa versão menor, sem quebra de contrato. Fato: `adapters/claude-code/plugin/settings.json:2-4`.
+- `subagentStatusLine`: saiu do `settings.json` do plugin na 1.10.1, porque o Claude Code a removeu na 2.1.323 e a 2.1.346 avisa da chave. O `dh snapshot subagents` fica (interno, contrato 1.0), sem chamador; o mod grava os subagentes no instantâneo. Sai numa versão menor, sem quebra de contrato. Fato: `adapters/claude-code/plugin/settings.json`.

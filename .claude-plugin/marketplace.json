@@ -11,7 +11,7 @@
     {
       "name": "dh",
       "description": "Coordenador mais agentes especialistas, skills e comandos de trabalho, com entrega autorizada pelo dono.",
-      "version": "1.10.0",
+      "version": "1.10.1",
       "author": { "name": "malka" },
       "homepage": "https://github.com/danielmalka/dev-harness",
       "repository": "https://github.com/danielmalka/dev-harness",

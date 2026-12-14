@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | aprovado em 2026-12-14 |
+| Status | entregue em 2026-12-14 |
 | Responsável | Daniel Malka |
 | Criado / atualizado | 2026-12-14 / 2026-12-14 |
 | Tickets | a definir pelo planejador: uma tarefa por fatia (A, B, C, D); a trava de origem do mod entra na C (R28) |
@@ -168,3 +168,45 @@ Termos deste PRD:
 - Decisão 1, fechada (2026-12-14): como um item declara o comando que o cobre. Resposta do dono: cada item traz `prova: <chave do project.yaml>` (ex.: `prova: test`), congelado antes do `builder` (R11, R22). Dívida aceita: a chave aponta para o comando inteiro, não para um teste nomeado.
 - Decisão pendente 2: o valor real de `origin.kind` que o evento `prompt.submit` do mod entrega para mensagem de outra sessão. Fato lido: nos transcritos de sessão, a mensagem cross-session aparece com `"origin":{"kind":"peer"}` (2 ocorrências neste projeto; as outras são `human` e `task-notification`). Não verificado: o evento do mod usar o mesmo valor (os testes só usam `composer` e `task-notification`, e o transcrito grava `human` onde o teste grava `composer`). Hipótese: o evento entrega `peer`. Como estaria errada: o evento entrega outro rótulo ou nenhum. · bloqueia: a escolha de R28, não a tarefa.
 - Nota de verificação: `go test ./...` não foi rodado na escrita deste PRD. O estado dele hoje, o conteúdo exato dos testes de prosa que as tarefas vão mudar e o texto das linhas do `dh doctor` sobre o tamanho do `MEMORY.md` (`internal/doctor/harness.go:123-136`, orçamento de 40000 bytes, sem teto em linhas) são não verificados.
+
+## 5. Resumo executado
+
+Escrito em 2026-12-14 pelo `docs-guide`, a partir do histórico git (`8e5f1f4..5e0c63a`), do CHANGELOG, dos testes na árvore e dos `TASK.md`. Os corpos dos PRs vêm de `tasks/PRD-037/reports/pr-bodies.md` (seção Evidence de cada PR, salva pelo Coordenador). O QA de B, C e D foi respondido no texto do agente, e o corpo do PR é o registro dele. As revisões rodaram em modelos Claude, porque as CLIs externas estavam indisponíveis em 2026-12-14 (decisão do dono).
+
+- **Entregue:** as quatro fatias da Solução foram mescladas na `main` (A, 1.7.0, #120; B, 1.8.0, #121; C, 1.9.0, #122; D, 1.10.0, #123): convite à sessão nova e retomada barata, lista de aceite fechada com `prova:`, `dh triagem antes|depois|fim` (experimental) com a trava de origem do mod, e a dispensa do `qa-verifier` com o selo `provado` (ADR-022 `aceito`).
+- **Regras** (teste = função em `internal/kit`, `cmd/dh`, `evals/ab-impact/scripts` ou `*.engine.test.ts`):
+  - R1, R2, R6: Honradas. Commits em inglês; as tarefas foram a especialistas; docs no mesmo PR (CHANGELOG, tutorial, glossário, contrato).
+  - R3: Honrada. Corpos dos PRs #120 a #123 (`tasks/PRD-037/reports/pr-bodies.md`, seção Evidence): `go test ./...`, `dh validate` com 0 erros e `dh build` sem diferença em `dist/` em cada um.
+  - R4: Honrada. Clone limpo com binários idênticos em A, B, C e D; `claude plugin test` 379/0 na C (#122) e 376/0 na D (#123), as duas que tocam `hooks/` (`pr-bodies.md`).
+  - R5: Honrada como restrição. Nenhuma eval paga rodou no lote; a de depois da D só roda com ordem do dono (decisão c).
+  - R7: Honrada. `TestSessionInvitationIsAFinalReportLine`, `TestAutoDoesNotStopForTheInvitation`.
+  - R8: Honrada. `TestCheapResumeIsConditionalAndFallsBackToReconciliation`.
+  - R9: Honrada. `.agents/coordinator.md` tem 160 linhas; `TestCoordinatorStaysWithinItsLineCeiling`.
+  - R10: Honrada. `TestTutorialLongSessionSectionDescribesInviteAndCheapResume`.
+  - R11, R13, R14: Honradas na prosa (`.skills/triage/SKILL.md`, `.agents/qa-verifier.md`, `.skills/regression-testing/SKILL.md`, `.agents/builder.md`, `.agents/coordinator.md` no diff da #121); `TestBlindBriefSectionsAreSharedByTheSkillAndTheVerifier` segue no código. Teste dedicado da TB por nome: não achado; a evidência é o diff.
+  - R12: Honrada. `.agents/builder.md:99` cita a lista; o ponteiro de 3 linhas segue em `.skills/triage/SKILL.md` e `hooks/lib/triage.ts`, e o diff `8e5f1f4..5e0c63a` desse arquivo não toca nenhuma linha do ponteiro (conferido por grep no diff).
+  - R15, R16: Honradas. `cmd/dh/triagem*.go`, `TestTriagemThreeCalls`; `docs/contrato.md` e `contrato_test.go` (`dh triagem` experimental); CHANGELOG 1.9.0.
+  - R17: Honrada. `cmd/dh/triagem.go` importa `internal/blindpack` e chama `metricsFor`; `TestTriagemLeavesOldCommands` prova que `pacote-cego` e `harness-path` seguem.
+  - R18, R21: Honradas. `TestRunnerReadsRowsWrittenByDhTriagem`, `TestRiseColumnReadsNoRiseSpellings`, `rotulos_test.go`.
+  - R19: Honrada. `hooks/lib/triagem-guard.ts` nega `dh triagem` a subagente e não casa `dh pacote-cego conferir`.
+  - R20: Honrada. `TestSimpleShortPathAndFinalReportLineStayInTheProse`, ajustado junto com o texto.
+  - R22: Honrada. `TestProvadoHappyPath`, `TestProvadoFailuresKeepTheCurrentFlow`, `TestProvaMarkReadsTheWholeKey`, `TestSizeAndVetoParityWithTheOldModTable`.
+  - R23: Honrada. `docs/glossario.md` (+3 linhas), `.skills/triage/SKILL.md`, `.agents/coordinator.md`; `TestProvadoSecondPassClearsTheVerdict`.
+  - R24: Honrada. O CHANGELOG 1.10.0 diz que `lockFromDiff`, `PATH_VETOES`, `WORD_VETOES` e `diffSignals` saíram do mod e que ele pede os sinais a `dh triagem depois --sinais`; `TestSinaisLinesTheModReads`, `TestTriagemReadOnlyModes`.
+  - R25: Honrada. No diff da #123: `AGENTS.md`, `.agents/coordinator.md`, `.commands/build.md`, `.skills/triage/SKILL.md`, `evals/ab-impact/scripts/route.go`, ADR-020, ADR-021 e ADR-022 (`aceito`); QA da #123 aprovou os 7 critérios. Linha a linha: não conferida aqui.
+  - R26: Honrada. `TestSealProvadoIsAWholeWord`, `TestProvadoRunIsSimpleWithoutLeakOrDivergence`.
+  - R27: Honrada. Este PRD só referencia o ADR-022.
+  - R28: Honrada com risco aceito. A trava ignora `task-notification`, `peer` e o prefixo `<cross-session-message` (`hooks/lib/triage-wire.ts:45`; `triage.engine.test.ts`). O valor `peer` foi inferido da transcrição e não provado no evento `prompt.submit` do mod. O dono aceitou o merge com esse risco (decisão b); a Decisão pendente 2 segue aberta como medição.
+- **Decisões do dono no lote:** (a) `autoCompactWindow` fica em 700000; o ganho da A vem só do convite e da retomada barata. (b) o risco da R28 acima. (c) a eval paga roda só depois da D, não depois da C. (d) CLIs externas indisponíveis; revisões em modelos Claude.
+- **Tickets:**
+
+| Id | Lane | Veredito e evidência |
+|---|---|---|
+| PRD-037-A | backend | Mesclada #120 (1.7.0); QA aprovado 8/8; `passou` (`tasks/PRD-037-A/reports/qa-1.md`); revisão em `codex-code-1.out.md` |
+| PRD-037-B | backend | Mesclada #121 (1.8.0); QA aprovado 6/6; revisão sem achado bloqueante (`pr-bodies.md`) |
+| PRD-037-C | backend | Mesclada #122 (1.9.0), com o ok do dono por `hooks/**`; QA aprovado 8/8, `claude plugin test` 379/0 (`pr-bodies.md`) |
+| PRD-037-D | backend | Mesclada #123 (1.10.0), com o ok do dono por `hooks/**`; QA aprovado nos 7 critérios, `claude plugin test` 376/0 (`pr-bodies.md`) |
+| PRD-037-TA a TD | teste | Testes na árvore (lista nas Regras); `TASK.md` "concluída"; evidência nos corpos dos PRs |
+
+- **Docs:** `.agents/coordinator.md`, `builder.md`, `qa-verifier.md`; `.skills/triage`, `regression-testing`, `context-handoff`; `.commands/auto.md`, `build.md`, `resume.md`; `docs/tutorial.html`, `docs/contrato.md`, `docs/glossario.md`; `AGENTS.md`; ADR-020, ADR-021, ADR-022; CHANGELOG 1.7.0 a 1.10.0.
+- **Fora de escopo:** a eval A/B paga depois da D (sem ordem do dono); as frentes 3, 6 e 7 do relatório; `autoCompactWindow` e o mod de faixa de progresso (fora do kit); a prova de que `origin.kind` do evento do mod vale `peer`; reavaliar todos os evals.

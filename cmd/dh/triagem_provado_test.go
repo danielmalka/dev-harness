@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -115,11 +116,54 @@ func TestProvadoFailuresKeepTheCurrentFlow(t *testing.T) {
 	}
 }
 
-// A project.yaml without review_guide has no critical path: the V5 reading says `não` and the dispensation stands (ADR-022).
-func TestProvadoWithoutReviewGuide(t *testing.T) {
+// Without review_guide but with a REVIEW.md in the base, V5 cannot be judged: `não verificado` and no `provado` (ADR-022 amendment).
+func TestProvadoWithoutReviewGuideKeyButWithReviewMd(t *testing.T) {
 	_, _, out, _ := provadoCase(t, strings.Replace(provadoYAML, "review_guide: REVIEW.md\n", "", 1), triagemGuide, provadoCriterio, "", smallChange)
-	if !strings.Contains(out, "caminho crítico tocado: não\n") || !strings.Contains(out, "dispensa do qa-verifier: sim") {
-		t.Errorf("no guide key:\n%s", out)
+	if !strings.Contains(out, "caminho crítico tocado: não verificado") || !strings.Contains(out, "dispensa do qa-verifier: não") || strings.Contains(out, "selo provado") {
+		t.Errorf("REVIEW.md without key:\n%s", out)
+	}
+}
+
+// No key and no REVIEW.md in the base: no guide, no stop.
+func TestCriticalPathsWithoutAnyGuide(t *testing.T) {
+	repo, _ := pcRepo(t)
+	wd, _ := os.Getwd()
+	if err := os.Chdir(repo); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chdir(wd)
+	if got := criticalPaths("", "HEAD", nil); got != "não" {
+		t.Errorf("got %q", got)
+	}
+}
+
+// The mark is the whole key: `test-e2e` and `test:unit` are not `test`.
+func TestProvaMarkReadsTheWholeKey(t *testing.T) {
+	gates := map[string]string{"test": "t", "test-e2e": "e", "test:unit": "u"}
+	k, why := provaKeys([]byte("1. a prova: test-e2e\n2. b prova: test:unit.\n3. c prova: test,\n"), gates)
+	if len(why) != 0 || strings.Join(k, ",") != "test,test-e2e,test:unit" {
+		t.Errorf("keys %v %v", k, why)
+	}
+	_, why = provaKeys([]byte("1. a prova: test-e2e\n"), map[string]string{"test": "t"})
+	if len(why) != 1 || !strings.Contains(why[0], `"test-e2e"`) {
+		t.Errorf("prefix matched: %v", why)
+	}
+}
+
+// os.Link failing for a reason other than "exists" falls back to O_EXCL: still one header, then rows append.
+func TestAppendTriageRowLinkUnsupported(t *testing.T) {
+	old := linkFile
+	linkFile = func(string, string) error { return errors.New("operation not supported") }
+	defer func() { linkFile = old }()
+	p := filepath.Join(t.TempDir(), "T", "TRIAGE.md")
+	for i := 0; i < 2; i++ {
+		if err := appendTriageRow(p, []string{"r"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, _ := os.ReadFile(p)
+	if strings.Count(string(got), "| data |") != 1 || strings.Count(string(got), "| r |") != 2 {
+		t.Errorf("header or rows:\n%s", got)
 	}
 }
 
