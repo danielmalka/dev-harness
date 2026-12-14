@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -16,9 +15,6 @@ import (
 	"github.com/danielmalka/dev-harness/internal/kit"
 	"github.com/danielmalka/dev-harness/internal/snapshot"
 )
-
-// subagentsCommand is the plugin's own `dh snapshot subagents`, as settings.json writes it after JSON decoding.
-var subagentsCommand = regexp.MustCompile(`bin[/\\]dh(\.cmd)?"?\s+snapshot\s+subagents\b`)
 
 // Run prints the read-only diagnosis and returns the exit status (validator and harness).
 func Run(target string, out io.Writer) int {
@@ -158,22 +154,18 @@ func printHooksFile(out io.Writer, path string) {
 	}
 }
 
-// printSettingsFile checks that the subagentStatusLine key of settings.json runs `dh snapshot subagents`.
+// printSettingsFile warns when settings.json still holds subagentStatusLine, which Claude Code stopped reading in 2.1.323.
+// Its absence is the expected state and prints nothing.
 func printSettingsFile(out io.Writer, path string) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		fmt.Fprintf(out, "- settings: ausente (%s)\n", path)
 		return
 	}
-	var settings struct {
-		SubagentStatusLine struct {
-			Command string `json:"command"`
-		} `json:"subagentStatusLine"`
-	}
-	if json.Unmarshal(data, &settings) == nil && subagentsCommand.MatchString(settings.SubagentStatusLine.Command) {
-		fmt.Fprintf(out, "- settings: presente e a subagentStatusLine chama o dh snapshot subagents (%s)\n", path)
-	} else {
-		fmt.Fprintf(out, "- settings: presente, mas a subagentStatusLine não chama o dh snapshot subagents (%s)\n", path)
+	var settings map[string]json.RawMessage
+	if json.Unmarshal(data, &settings) == nil {
+		if _, ok := settings["subagentStatusLine"]; ok {
+			fmt.Fprintf(out, "- settings: a subagentStatusLine é obsoleta (o Claude Code a ignora desde a 2.1.323); remova a chave (%s)\n", path)
+		}
 	}
 }
 

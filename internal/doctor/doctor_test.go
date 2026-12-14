@@ -54,7 +54,7 @@ func TestRunNotKitCheckoutIsNotAFailure(t *testing.T) {
 }
 
 // Card 374 F6: since F2 the plugin mod (hooks.json -> ./panel.ts) writes the session snapshot, so the hooks line checks the mod,
-// not a `dh snapshot` call; settings.json still wires `dh snapshot subagents`.
+// not a `dh snapshot` call; settings.json no longer carries subagentStatusLine (obsolete since Claude Code 2.1.323).
 func TestPluginFilesReportTheSessionModAndTheSubagentStatusLine(t *testing.T) {
 	t.Setenv("DH_HOME", t.TempDir())
 	write := func(root, rel, body string) {
@@ -67,7 +67,7 @@ func TestPluginFilesReportTheSessionModAndTheSubagentStatusLine(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	const goodSettings = `{"subagentStatusLine":{"type":"command","command":"\"${CLAUDE_PLUGIN_ROOT}/bin/dh\" snapshot subagents"}}`
+	const goodSettings = `{}`
 	pkg := func(hooks string, withMod bool, settings string) string {
 		root := t.TempDir()
 		write(root, "agents/coordinator.md", "x")
@@ -95,8 +95,8 @@ func TestPluginFilesReportTheSessionModAndTheSubagentStatusLine(t *testing.T) {
 			if !strings.Contains(got, tc.want) {
 				t.Errorf("want %q in:\n%s", tc.want, got)
 			}
-			if !strings.Contains(got, "- settings: presente e a subagentStatusLine chama o dh snapshot subagents") {
-				t.Errorf("settings line missing in:\n%s", got)
+			if strings.Contains(got, "- settings:") {
+				t.Errorf("unexpected settings line in:\n%s", got)
 			}
 			if strings.Contains(got, "não cita dh snapshot") {
 				t.Errorf("stale hooks line in:\n%s", got)
@@ -104,20 +104,26 @@ func TestPluginFilesReportTheSessionModAndTheSubagentStatusLine(t *testing.T) {
 		})
 	}
 
-	// settings.json: only the subagentStatusLine key counts; a `dh snapshot` elsewhere, or another subcommand, does not.
+	// A leftover subagentStatusLine key is reported as obsolete; a missing settings.json or other keys are silent.
 	for name, settings := range map[string]string{
-		"other key":        `{"statusLine":{"type":"command","command":"\"${CLAUDE_PLUGIN_ROOT}/bin/dh\" snapshot subagents"}}`,
-		"other subcommand": `{"subagentStatusLine":{"type":"command","command":"\"${CLAUDE_PLUGIN_ROOT}/bin/dh\" snapshot prune"}}`,
-		"not json":         `subagentStatusLine bin/dh snapshot subagents`,
+		"key present":    `{"subagentStatusLine":{"type":"command","command":"x"}}`,
+		"key with other": `{"agent":"a","subagentStatusLine":{}}`,
 	} {
 		t.Run("settings "+name, func(t *testing.T) {
 			var out bytes.Buffer
 			printRF07(&out, pkg(`{"modules": ["./panel.ts"]}`, true, settings))
-			if want := "- settings: presente, mas a subagentStatusLine não chama o dh snapshot subagents"; !strings.Contains(out.String(), want) {
+			if want := "- settings: a subagentStatusLine é obsoleta"; !strings.Contains(out.String(), want) {
 				t.Errorf("want %q in:\n%s", want, out.String())
 			}
 		})
 	}
+	t.Run("settings not json", func(t *testing.T) {
+		var out bytes.Buffer
+		printRF07(&out, pkg(`{"modules": ["./panel.ts"]}`, true, `nope`))
+		if strings.Contains(out.String(), "- settings:") {
+			t.Errorf("unexpected settings line:\n%s", out.String())
+		}
+	})
 }
 
 // Card 374, F6c: the missing-claude limit is printed only when the claude binary is not on PATH.

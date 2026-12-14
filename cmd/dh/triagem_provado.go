@@ -19,7 +19,7 @@ import (
 
 var (
 	itemStart = regexp.MustCompile(`^\s*\d+[.)]\s+(.*)$`)
-	provaMark = regexp.MustCompile(`(?i)\bprova:\s*([A-Za-z0-9_]+)`)
+	provaMark = regexp.MustCompile(`(?i)\bprova:\s*([A-Za-z0-9_]+(?:[:-][A-Za-z0-9_]+)*)`)
 	// provadoWord is the whole word: "aprovado" contains "provado" and must not match.
 	provadoWord = regexp.MustCompile(`(?i)\bprovado\b`)
 )

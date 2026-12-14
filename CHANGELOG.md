@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.1 — 2026-12-14
+
+- **`subagentStatusLine` fora do plugin**. O Claude Code a removeu na 2.1.323 e a 2.1.346 avisa da chave: o `settings.json` do plugin fica `{}`. `dh doctor` não exige mais a chave e avisa que ela é obsoleta se ainda existir num plugin instalado. O `dh snapshot subagents` segue (interno, contrato 1.0), sem chamador; o mod já grava `SubagentStart` e `SubagentStop` no instantâneo (teste novo). README, `docs/contrato.md` e tutorial ajustados.
+- **`dh triagem`**: `prova: test-e2e` e `prova: test:unit` leem a chave inteira (antes lia o prefixo `test`); se `os.Link` falha por outro motivo que "já existe", o `TRIAGE.md` nasce por `O_CREATE|O_EXCL` com um só cabeçalho; sem `review_guide` mas com `REVIEW.md` na base, o V5 sai `não verificado` e não há dispensa `provado` (emenda no ADR-022).
+
 ## 1.10.0 — 2026-12-14
 
 - **QA por comando no simples: selo `provado` (PRD-037, tarefa D; ADR-022 `aceito`, emenda o ADR-020 §3 e o ADR-021 fase 1)**. No nível simples, o `qa-verifier` é dispensado quando as quatro condições valem, todas lidas por `dh triagem depois --id <tarefa>`: linha do `TRIAGE.md` `simples` e não forçada; todo item do `criterio.md` com `prova: <chave>` de um comando de gate não nulo do `project.yaml`; todos os gates com saída 0; diff dentro do tamanho, sem veto V1 a V4 e V8, sem caminho crítico (V5, lido da base) e sem tocar o `project.yaml` nem o `review_guide`. Falhou uma, vale o fluxo de antes (1 `qa-verifier` cego). O `dh` deixa o veredito (`veredito.txt`) no pacote, dentro do `MANIFEST`; `dh triagem fim --resultado provado` o confere e grava `provado` na coluna "resultado do verificador". O relatório fica `verified`, com `nível: simples` e `selo: provado`; `provado` nunca aparece com `verificado` e um "simples" forçado pelo dono nunca o recebe. O `dh` confere só a forma da marca, não se o comando prova o item.

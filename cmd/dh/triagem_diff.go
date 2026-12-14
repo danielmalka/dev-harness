@@ -249,7 +249,11 @@ var criticalGlob = regexp.MustCompile("^\\s*[-*]\\s+`([^`]+)`")
 // criticalPaths is "caminho crítico tocado" for files, with the guide read from base (`git show <base>:<guide>`), never from the tree.
 func criticalPaths(guide, base string, files []fileSig) string {
 	if guide == "" {
-		return "não" // no guide key, no stop: REVIEW.md lists critical paths only when the project keeps one (ADR-022)
+		// No guide key, no stop, unless the base carries a REVIEW.md: then the guide was left unwired and V5 cannot be judged (ADR-022).
+		if _, err := gitOut("cat-file", "-e", base+":REVIEW.md"); err == nil {
+			return "não verificado (REVIEW.md na base sem a chave review_guide)"
+		}
+		return "não"
 	}
 	g := filepath.ToSlash(filepath.Clean(guide))
 	if filepath.IsAbs(guide) || strings.HasPrefix(g, "..") || strings.Contains(g, "/../") {

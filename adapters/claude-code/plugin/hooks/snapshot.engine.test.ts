@@ -370,6 +370,15 @@ test('R19 no tickets in either place is no drift (CI case)', async ($, on) => {
   expect(String((await commit($)).deny ?? '')).not.toContain('drift')
 })
 
+// Claude Code 2.1.323 dropped subagentStatusLine (settings.json no longer carries it): the mod alone records subagents in the snapshot.
+test('subagent start and stop reach the snapshot through the mod alone, without any statusline call', async ($, on) => {
+  const w = world(on)
+  await start($)
+  await spawn($, 'a1'); await settled()
+  await subStop($, 'a1'); await settled()
+  expect(snap(w).events.map((e: any) => [e.event, e.agent_id])).toEqual([['SubagentStart', 'a1'], ['SubagentStop', 'a1']])
+})
+
 // BUG-001: the cycle on engine events only (a Team account floors every classic.* hook).
 test('BUG-001 full cycle writes the snapshot with rate_limits and the expected activity transitions', async ($, on) => {
   const w = world(on, { limits: [{ kind: 'five_hour', percentUsed: 12 }, { kind: 'seven_day', percentUsed: 34 }] })

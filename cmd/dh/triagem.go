@@ -121,6 +121,9 @@ func cell(s string) string {
 	return s
 }
 
+// linkFile is os.Link, a variable so a test can make it fail for a reason other than "exists".
+var linkFile = os.Link
+
 // appendTriageRow adds one row with O_APPEND (the header first on an empty file), never rewriting what is there: two sessions
 // writing the same TRIAGE.md do not lose each other's rows.
 func appendTriageRow(path string, cells []string) error {
@@ -146,12 +149,23 @@ func appendTriageRow(path string, cells []string) error {
 	if err := os.Chmod(tmp.Name(), 0o644); err != nil {
 		return err
 	}
-	err = os.Link(tmp.Name(), path)
+	err = linkFile(tmp.Name(), path)
 	if err == nil {
 		return nil
 	}
 	if !os.IsExist(err) {
-		return err
+		// Hard links can be unsupported (some filesystems, restricted sandboxes): O_EXCL still creates the file whole or fails if it exists.
+		nf, cerr := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if cerr == nil {
+			_, werr := nf.WriteString(triageHeader + line)
+			if cerr = nf.Close(); werr != nil {
+				return werr
+			}
+			return cerr
+		}
+		if !os.IsExist(cerr) {
+			return cerr
+		}
 	}
 	f, err := os.OpenFile(path, os.O_RDWR|os.O_APPEND, 0o644)
 	if err != nil {

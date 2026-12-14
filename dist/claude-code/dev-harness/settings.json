@@ -1,6 +1,1 @@
-{
-  "subagentStatusLine": {
-    "type": "command",
-    "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/dh\" snapshot subagents"
-  }
-}
+{}
