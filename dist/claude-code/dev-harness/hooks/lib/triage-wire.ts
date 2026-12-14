@@ -28,7 +28,7 @@ export function triageSessionStart(): void {
 // path and sha join the session list. Nothing is saved without a harness; with triage off it is, since the reviewer code lock
 // holds there too (phase 2). Fail open: no file, no list line.
 export async function triageSave(text: string, originKind: unknown, io: () => Promise<TriageIo>): Promise<void> {
-  if (originKind === 'task-notification') return
+  if (!isOwnerPrompt(text, originKind)) return
   const t = await io()
   if (!t.sessionDir) return
   const r = await t.dh(['pacote-cego', 'guardar-pedido', '--pasta', t.sessionDir], text)
@@ -38,11 +38,19 @@ export async function triageSave(text: string, originKind: unknown, io: () => Pr
   blind.prompts.set(t.sessionDir, [...list, { sha, path }])
 }
 
-// A prompt of the owner starts a new request cycle. A background-task notification is not a new request.
+// PRD-037 R28: only text the owner typed opens a cycle, forces a level and is saved as the request. A background-task
+// notification and a message of another session are not it. origin.kind `peer` is read from the session transcript, not
+// proven on the mod's prompt.submit event, so the text prefix of a cross-session message is the fallback (the transcript
+// puts a header line before the tag).
+const NOT_OWNER_KIND = new Set(['task-notification', 'peer'])
+const CROSS_SESSION = /^\s*(?:Another Claude session sent a message:\s*)?<cross-session-message/
+export const isOwnerPrompt = (text: unknown, kind: unknown): boolean => !NOT_OWNER_KIND.has(String(kind)) && !CROSS_SESSION.test(String(text ?? ''))
+
+// A prompt of the owner starts a new request cycle.
 // ponytail: an approval reply mid-cycle also starts a cycle, so a forced "simples" is forgotten with it and the diff then
 // raises on the vetoes the owner had accepted (more verification, never less).
 export function triageSubmit(text: string, originKind: unknown, at: number): void {
-  if (originKind !== 'task-notification') startCycle(state, text, at)
+  if (isOwnerPrompt(text, originKind)) startCycle(state, text, at)
 }
 
 export async function triageSection(setting: () => Promise<'on' | 'off'>, sessionDir: () => Promise<string | undefined>): Promise<{ id: string; text: string; scope: 'session' } | undefined> {

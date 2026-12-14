@@ -425,7 +425,7 @@ func shellQuote(w string) string {
 // usage lists the public subcommands first; the internal ones (kit maintenance, and `snapshot subagents`, which only
 // Claude Code calls) come after and stay out of the 1.0 contract (card 374, F2).
 func usage() string {
-	return "uso: dh <memory <hash|write>|facts check [pasta-do-projeto]|snapshot prune [--days N]|pacote-cego <iniciar|fechar|diff|conferir|limpar|guardar-pedido|limpar-sessao>|doctor [pasta-do-plugin-ou-raiz-do-kit]|harness-path [pasta] [--json]|link [nome] [--off] [pasta] [--json]|projects [--json]|config [--json]|config set <chave> <valor>|config unset <chave>>; internos: dh <validate [--source-only] [caminho]|build [--targets os/arch,...] [--no-binaries]|snapshot subagents>"
+	return "uso: dh <memory <hash|write>|facts check [pasta-do-projeto]|snapshot prune [--days N]|pacote-cego <iniciar|fechar|diff|conferir|limpar|guardar-pedido|limpar-sessao>|doctor [pasta-do-plugin-ou-raiz-do-kit]|harness-path [pasta] [--json]|link [nome] [--off] [pasta] [--json]|projects [--json]|config [--json]|config set <chave> <valor>|config unset <chave>>; internos: dh <validate [--source-only] [caminho]|build [--targets os/arch,...] [--no-binaries]|snapshot subagents>; experimentais: dh <triagem <antes|depois|fim>>"
 }
 
 func pruneDays(args []string) (int, error) {

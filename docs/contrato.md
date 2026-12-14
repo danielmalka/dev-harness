@@ -4,7 +4,7 @@ Esta é a lista exata do que congelou na 1.0.0 ([ADR-017](adr/ADR-017-contrato-1
 
 Cada item traz o fato (arquivo:linha) de onde vem. Base histórica do levantamento da superfície: 0.65.0, versão em que o contrato foi redigido.
 
-O teste `internal/kit/contrato_test.go` confere as seções 1 e 2 contra `.commands/` e contra o `usage()` do `dh` (`cmd/dh/main.go`). Quebra o teste: um arquivo novo, removido ou renomeado em `.commands/`; uma marca experimental além dos três; um subcomando novo, removido ou renomeado no `usage()`; e qualquer mudança no texto de uso de um subcomando no `usage()` ou no uso completo do `dh memory` (`memUsage`, com `--file`, `--expect` e `--from`) ou do `dh pacote-cego` (`pcUsage`). O teste não confere saídas, tokens, códigos de saída, campos do JSON nem chaves dos YAML. As linhas que começam com `- \`/dh:`, `- \`dh ` e `- Uso completo do` têm forma fixa, porque o teste as lê.
+O teste `internal/kit/contrato_test.go` confere as seções 1 e 2 contra `.commands/` e contra o `usage()` do `dh` (`cmd/dh/main.go`). Quebra o teste: um arquivo novo, removido ou renomeado em `.commands/`; uma marca experimental além dos três comandos e do subcomando `dh triagem`; um subcomando novo, removido ou renomeado no `usage()`; e qualquer mudança no texto de uso de um subcomando no `usage()` ou no uso completo do `dh memory` (`memUsage`, com `--file`, `--expect` e `--from`) ou do `dh pacote-cego` (`pcUsage`) ou do `dh triagem` (`triagemUsage`). O teste não confere saídas, tokens, códigos de saída, campos do JSON nem chaves dos YAML. As linhas que começam com `- \`/dh:`, `- \`dh ` e `- Uso completo do` têm forma fixa, porque o teste as lê.
 
 ## 1. Comandos `/dh:*`
 
@@ -41,7 +41,7 @@ O resto do texto de argumento de cada comando (`argument-hint`) é orientação,
 
 ## 2. Subcomandos do `dh`
 
-Público congela o nome, as flags do uso, os códigos de saída, os tokens e os campos do `--json`. Interno pode mudar ou sair numa versão menor. O uso abaixo é o trecho exato do `usage()` (`cmd/dh/main.go:425-427`); os públicos vêm antes de `; internos:`.
+Público congela o nome, as flags do uso, os códigos de saída, os tokens e os campos do `--json`. Interno pode mudar ou sair numa versão menor. O uso abaixo é o trecho exato do `usage()` (`cmd/dh/main.go`, `usage()`); os públicos vêm antes de `; internos:` e os experimentais depois, em `; experimentais:`. Experimental (ADR-017) é ainda mais livre que interno: nasce fora do congelamento e pode mudar de flags, saída e nome numa versão menor; só o CHANGELOG avisa.
 
 - `dh memory` — público. Uso: `memory <hash|write>`. Fato: `cmd/dh/main.go:169-251`.
 - `dh facts check` — público. Uso: `facts check [pasta-do-projeto]`. Fato: `cmd/dh/main.go:253-298`.
@@ -56,6 +56,7 @@ Público congela o nome, as flags do uso, os códigos de saída, os tokens e os 
 - `dh config unset` — público. Uso: `config unset <chave>`. Fato: `cmd/dh/main.go:628-649`, `internal/harness/config_set.go:9-23`.
 - `dh validate` — interno. Uso: `validate [--source-only] [caminho]`. Manutenção do kit. Fato: `cmd/dh/main.go:137-167`.
 - `dh build` — interno. Uso: `build [--targets os/arch,...] [--no-binaries]`. Manutenção do kit. Fato: `cmd/dh/main.go:93-135`.
+- `dh triagem` — experimental. Uso: `triagem <antes|depois|fim>`. As três chamadas do caminho curto do nível simples (PRD-037, tarefa C): `antes` grava a linha inicial do `TRIAGE.md` e inicia o pacote cego; `depois` fecha o pacote e imprime arquivos e linhas, vetos V1 a V4 e V8, V5 lido da base e o resultado de cada comando de gate; `fim` grava a linha final (12 colunas, subida `—` sem subida) e limpa o pacote. Só a sessão principal o roda (o mod nega a subagente). Fato: `cmd/dh/triagem.go`, `cmd/dh/triagem_diff.go`.
 - `dh snapshot subagents` — interno. Uso: `snapshot subagents`. Chamado pelo Claude Code (`subagentStatusLine`). Fato: `cmd/dh/main.go:69-73`, `adapters/claude-code/plugin/settings.json:4`.
 
 Regras comuns aos públicos:
@@ -63,6 +64,7 @@ Regras comuns aos públicos:
 - Sem subcomando, ou com um desconhecido, o `dh` imprime o uso no stderr e sai com 1. Fato: `cmd/dh/main.go:25-28,62-65`.
 - Erro de uso ou de E/S sai com 1. As mensagens de erro vão para o stderr, em pt-BR, e não são contrato.
 - Uso completo do `dh memory`: `uso: dh memory hash [--file MEMORY.md|FACTS.md] [pasta-do-projeto] | dh memory write --expect <sha256|absent> [--file MEMORY.md|FACTS.md] [--from <arquivo>] [pasta-do-projeto]`. Fato: `cmd/dh/main.go:174`.
+- Uso completo do `dh triagem`: `uso: dh triagem antes --id <tarefa> --base <ref> [--criterio <arquivo>] [--forcado <nível>] (--pedido-arquivo <arquivo>... | --pedido-stdin) | dh triagem depois <dir> [--pr <base>] | dh triagem fim <dir> --id <tarefa> --nivel-final <nível> --resultado <valor> [--subida <texto>]`. As flags valem em qualquer posição; rodam no repo da pasta atual. Fato: `cmd/dh/triagem.go`.
 - Uso completo do `dh pacote-cego`: `uso: dh pacote-cego iniciar --base <ref> (--pedido-arquivo <arquivo>... | --pedido-stdin) [--criterio <arquivo>] [--pasta <dir>] | dh pacote-cego fechar <dir> | dh pacote-cego diff <base> | dh pacote-cego conferir <dir> --manifest <sha256> | dh pacote-cego limpar <dir> | dh pacote-cego guardar-pedido --pasta <dir> | dh pacote-cego limpar-sessao <dir>`. As flags valem em qualquer posição; todos rodam no repo da pasta atual. Fato: `cmd/dh/pacote_cego.go:15`.
 - `harness-path`, `link`, `projects` e `config` aceitam as flags em qualquer posição. `memory` lê as flags antes da pasta. Fato: `cmd/dh/main.go:449-467`, `:180-184`.
 - O invólucro `bin/dh` (`bin\dh.cmd` no Windows) sem o binário da plataforma avisa no stderr e sai com 1. Fato: `adapters/claude-code/plugin/bin/dh:21-26`, `adapters/claude-code/plugin/bin/dh.cmd:3-7`.
@@ -151,7 +153,7 @@ Na árvore do projeto: `REVIEW.md` na raiz (o guia de revisão, quando o `review
 ## 5. Fora do contrato
 
 - Agentes, skills, templates e o texto dos comandos.
-- Os comandos experimentais (`/dh:plan-loop`, `/dh:dream`, `/dh:improve`) e os subcomandos internos (`dh validate`, `dh build`, `dh snapshot subagents`).
+- Os comandos experimentais (`/dh:plan-loop`, `/dh:dream`, `/dh:improve`) os subcomandos internos (`dh validate`, `dh build`, `dh snapshot subagents`) e o subcomando experimental `dh triagem`.
 - Os ids e o conteúdo de `tasks/` e de `sessions/`.
 - Os adapters `generic` e `antigravity` (e o layout `dist/antigravity/`), que são experimentais (ADR-019). Só o adapter `claude-code` é estável.
 - As mensagens de erro e o corpo do relatório do `dh doctor`, menos a linha `status:`.

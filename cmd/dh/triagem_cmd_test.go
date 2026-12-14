@@ -104,7 +104,7 @@ func TestTriagemThreeCalls(t *testing.T) {
 	if sum := field(out, "manifest"); !regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(sum) {
 		t.Errorf("manifest = %q", sum)
 	}
-	code, out, e = dhIn("", "triagem", "fim", dir, "--nivel-final", "simples", "--resultado", "passou")
+	code, out, e = dhIn("", "triagem", "fim", dir, "--id", "T-9", "--nivel-final", "simples", "--resultado", "passou")
 	if code != 0 {
 		t.Fatalf("fim: %d %s", code, e)
 	}
@@ -116,7 +116,7 @@ func TestTriagemThreeCalls(t *testing.T) {
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
 		t.Errorf("pack not cleaned: %v", err)
 	}
-	code, _, _ = dhIn("", "triagem", "fim", dir, "--nivel-final", "simples", "--resultado", "x")
+	code, _, _ = dhIn("", "triagem", "fim", dir, "--id", "T-9", "--nivel-final", "simples", "--resultado", "x")
 	if code == 0 {
 		t.Errorf("fim on a cleaned pack must fail")
 	}
@@ -126,7 +126,7 @@ func TestTriagemFimRiseAndUsage(t *testing.T) {
 	_, triage := triagemRepo(t)
 	_, out, _ := dhIn("x", "triagem", "antes", "--id", "T-1", "--base", "HEAD", "--pedido-stdin")
 	dir := field(out, "pacote")
-	if code, _, e := dhIn("", "triagem", "fim", dir, "--nivel-final", "completo", "--resultado", "ok", "--subida", "tocou hooks/h.ts; V4"); code != 0 {
+	if code, _, e := dhIn("", "triagem", "fim", dir, "--id", "T-1", "--nivel-final", "completo", "--resultado", "ok", "--subida", "tocou hooks/h.ts; V4"); code != 0 {
 		t.Fatalf("fim: %s", e)
 	}
 	rows := triagemCells(t, triage)
@@ -137,8 +137,8 @@ func TestTriagemFimRiseAndUsage(t *testing.T) {
 	dir = field(out, "pacote")
 	for _, args := range [][]string{
 		{"triagem"}, {"triagem", "nada"}, {"triagem", "antes", "--base", "HEAD", "--pedido-stdin"}, {"triagem", "antes", "--id", "a|b", "--base", "HEAD", "--pedido-stdin"},
-		{"triagem", "depois"}, {"triagem", "depois", dir, "--id", "x"}, {"triagem", "fim", dir, "--resultado", "x"},
-		{"triagem", "fim", dir, "--nivel-final", "enorme", "--resultado", "x"}, {"triagem", "depois", dir, "--pr", "--x"},
+		{"triagem", "depois"}, {"triagem", "depois", dir, "--id", "x"}, {"triagem", "fim", dir, "--id", "T-2", "--resultado", "x"}, {"triagem", "fim", dir, "--nivel-final", "simples", "--resultado", "x"},
+		{"triagem", "fim", dir, "--id", "T-2", "--nivel-final", "enorme", "--resultado", "x"}, {"triagem", "antes", "--id", "T-3", "--base", "HEAD", "--forcado", "enorme", "--pedido-stdin"}, {"triagem", "depois", dir, "--pr", "--x"},
 	} {
 		if code, _, _ := dhIn("x", args...); code == 0 {
 			t.Errorf("%v: exit 0, want non-zero", args)
@@ -213,5 +213,58 @@ func TestTriagemLeavesOldCommands(t *testing.T) {
 	}
 	if code, _, e := dhIn("", "pacote-cego", "iniciar", "--id", "x", "--base", "HEAD", "--pedido-stdin"); code == 0 {
 		t.Errorf("pacote-cego must still reject --id: %s", e)
+	}
+}
+
+// Correction B: only a real rise text reaches column 7; empty, "não", "nao", "nenhuma" and "—" are stored as "—".
+func TestTriagemFimNoRiseValues(t *testing.T) {
+	_, triage := triagemRepo(t)
+	for i, v := range []string{"", "não", "NAO", "Nenhuma", "—", "  "} {
+		id := "N-" + string(rune('a'+i))
+		_, out, _ := dhIn("x", "triagem", "antes", "--id", id, "--base", "HEAD", "--pedido-stdin")
+		args := []string{"triagem", "fim", field(out, "pacote"), "--id", id, "--nivel-final", "simples", "--resultado", "ok", "--subida", v}
+		if code, _, e := dhIn("", args...); code != 0 {
+			t.Fatalf("fim %q: %s", v, e)
+		}
+	}
+	for _, r := range triagemCells(t, triage) {
+		if r[7] != "—" {
+			t.Errorf("column 7 = %q, want —", r[7])
+		}
+	}
+}
+
+// Correction C: one pair of equal outer quotes comes off a value, inner quotes stay.
+func TestYamlScalar(t *testing.T) {
+	for in, want := range map[string]string{`"grep 'x' f"`: "grep 'x' f", `'echo "a"'`: `echo "a"`, `go test ./... # note`: "go test ./...", `"a # b"`: "a # b", `null`: "null", `"x" # c`: "x", `plain 'q'`: "plain 'q'"} {
+		if got := yamlScalar(in); got != want {
+			t.Errorf("yamlScalar(%s) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// Correction D: fim takes the id from its flag and the "forçado" from that task's own row, not from the last row of the file;
+// antes --forcado records the owner's level.
+func TestTriagemFimOwnCycle(t *testing.T) {
+	_, triage := triagemRepo(t)
+	_, out, _ := dhIn("x", "triagem", "antes", "--id", "T-A", "--base", "HEAD", "--forcado", "completo", "--pedido-stdin")
+	dirA := field(out, "pacote")
+	if r := triagemCells(t, triage); r[0][2] != "completo" || !strings.HasPrefix(r[0][6], "sim") {
+		t.Errorf("forced row: %v", r[0])
+	}
+	if _, _, e := dhIn("y", "triagem", "antes", "--id", "T-B", "--base", "HEAD", "--pedido-stdin"); e != "" { // another task writes in between
+		t.Fatal(e)
+	}
+	if code, _, e := dhIn("", "triagem", "fim", dirA, "--id", "T-A", "--nivel-final", "completo", "--resultado", "ok"); code != 0 {
+		t.Fatalf("fim: %s", e)
+	}
+	rows := triagemCells(t, triage)
+	last := rows[len(rows)-1]
+	if last[1] != "T-A" || !strings.HasPrefix(last[6], "sim") || last[2] != "completo" {
+		t.Errorf("final row took the wrong cycle: %v", last)
+	}
+	_, out, _ = dhIn("z", "triagem", "antes", "--id", "T-C", "--base", "HEAD", "--pedido-stdin")
+	if code, _, _ := dhIn("", "triagem", "fim", field(out, "pacote"), "--id", "T-nunca", "--nivel-final", "simples", "--resultado", "ok"); code == 0 {
+		t.Errorf("fim with an id that has no row must fail")
 	}
 }
