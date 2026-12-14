@@ -45,6 +45,7 @@ Uma linha de status por etapa concluída (etapa, veredito, próxima etapa), o re
 - Nenhum branch além do único `<base-branch>` do lote inteiro; nenhum branch por fatia.
 - Nenhum passo da sequência de git sem a sua própria autorização do questionário, (3) a (6); nenhum `--force`, nenhum `--no-verify`.
 - Nenhum agente, skill ou papel novo além do que `.agents/` e `.skills/` já definem.
+- O convite de sessão nova (`context-handoff`, seção D) é uma linha no relatório final de `verified` ou `blocked`: não é uma parada, e a execução não pára a cada fatia por causa dele.
 - Só o Coordenador escreve `.harness/MEMORY.md`, `EPOCHAL.md` e `RISKS.md`.
 
 ## Próximo

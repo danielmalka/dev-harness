@@ -593,8 +593,8 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <h1>Roadmap · Dev Harness</h1>
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
-           <span class="chip">data <b>2026-12-13</b></span>
-          <span class="chip">status <b>1.6.0 · vivo</b></span>
+           <span class="chip">data <b>2026-12-14</b></span>
+          <span class="chip">status <b>1.7.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -631,6 +631,13 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>1.7.0 · Sessão nova convidada e retomada barata</h3>
+        <p><strong>Status:</strong> entregue.</p>
+        <p><strong>Resumo:</strong> quando uma tarefa termina como <code>verified</code> ou <code>blocked</code>, o relatório final convida a abrir sessão nova com <code>/dh:resume</code>, sem parar o <code>/dh:auto</code>. O <code>/dh:resume</code> ganha o caminho barato: com o <code>MEMORY.md</code> concordando com a árvore, não despacha <code>repo-scout</code> nem <code>qa-verifier</code>.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 1.7.0, PRD-037 (tarefa A).</p>
+      </div>
 
       <div class="card">
         <h3>1.6.0 · Triagem e conferência cega</h3>
@@ -2234,7 +2241,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.6.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.7.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>
