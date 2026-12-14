@@ -108,7 +108,7 @@ func TestRunnerReadsRowsWrittenByDhTriagem(t *testing.T) {
 				return string(out)
 			}
 			git := func(args ...string) {
-				cmd := exec.Command("git", append([]string{"-C", repo}, args...)...)
+				cmd := exec.Command("git", append([]string{"-C", repo, "-c", "user.name=test", "-c", "user.email=test@example.com"}, args...)...)
 				if out, err := cmd.CombinedOutput(); err != nil {
 					t.Fatalf("git %v: %v\n%s", args, err, out)
 				}
