@@ -67,6 +67,6 @@ Status da revisão: changes required
 - P2 [applied]: §3 condição 4 diz que V6, V7 e V9 são vetos do pedido, cobertos pela condição 1; PRD R22 alinhado.
 - P3 [applied]: §4 explica por que `coordinator.md:49` não muda.
 - P4 [applied]: §4 inclui `.commands/build.md:15` e explica os comandos que não mudam.
-- P5 [pending, non-blocking]: §4 cita o `auditBrief` só por `route.go:136` (definição em `triage_log.go:73-81`) e não lista `CHANGELOG.md` nem as notas de emenda no ADR-020 §3 e no ADR-021. Reportado por: claude
+- P5 [applied, 2026-12-14]: §4 cita o `auditBrief` só por `route.go:136` (definição em `triage_log.go:73-81`) e não lista `CHANGELOG.md` nem as notas de emenda no ADR-020 §3 e no ADR-021. Reportado por: claude
 
 Status da revisão: approved

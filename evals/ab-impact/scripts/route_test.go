@@ -302,8 +302,9 @@ func TestProvadoRunIsSimpleWithoutLeakOrDivergence(t *testing.T) {
 
 func TestSealProvadoIsAWholeWord(t *testing.T) {
 	for report, want := range map[string]string{
-		"selo: provado": "provado", "feito e aprovado pelo dono": "", "aprovado, verificado": "verificado", "provado.": "provado",
-		"verificado e revisado": "verificado e revisado", "provado e verificado": "provado e verificado", "desaprovado": "",
+		"nível: simples, selo: provado": "provado", "selo: `provado`.": "provado", "feito e aprovado pelo dono": "", "selo: aprovado": "", "aprovado, verificado": "verificado",
+		"selo: verificado\nnão foi provado por comando": "verificado", "verificado: provado não se aplica": "verificado",
+		"verificado e revisado": "verificado e revisado", "selo: provado e verificado": "provado e verificado", "selo: provado\nnão é verificado": "provado e verificado", "desaprovado": "", "provado.": "",
 	} {
 		if got := sealOf(report); got != want {
 			t.Errorf("sealOf(%q) = %q, want %q", report, got, want)

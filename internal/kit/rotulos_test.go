@@ -37,6 +37,7 @@ var paresDeRotulo = []rotuloPar{
 	{"Triagem:", "Triage:", []string{"evals/ab-impact/scripts/trace.go"}, []string{".skills/triage/SKILL.md", ".agents/coordinator.md"}},
 	{"Subi de", "Escalated from", []string{"evals/ab-impact/scripts/trace.go"}, []string{".skills/triage/SKILL.md", ".agents/coordinator.md"}},
 	{"verificado", "verified (simples", []string{"evals/ab-impact/scripts/trace.go"}, []string{".skills/triage/SKILL.md", ".agents/coordinator.md"}},
+	{"provado", "seal: proven", []string{"evals/ab-impact/scripts/trace.go"}, []string{".skills/triage/SKILL.md", ".agents/coordinator.md"}},
 	{"cobertura incompleta", "coverage incomplete", nil, []string{".skills/code-review/SKILL.md", ".skills/security-review/SKILL.md", ".skills/document-review/SKILL.md", ".agents/reviewer.md", ".agents/document-validator.md"}},
 }
 

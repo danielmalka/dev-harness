@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | proposto |
+| Status | aceito |
 | Data | 2026-12-14 |
 | Decisor | Daniel Malka (dono), decisões 1, 2 e 5 de 14/12/2026 do brief de custo da sessão principal e as cinco confirmações de 14/12/2026 listadas em §3 |
 | Origem | PRD-037, fatia D (`docs/prd/PRD-037-custo-da-sessao-principal.md`); `<harness dir>/pdocs/brief-custo-coordenador-2026-12-14.md`, "Fatia D" |
@@ -67,7 +67,8 @@
   - `.commands/build.md:15` (nível simples: 1 `qa-verifier` cego, ou `provado` nas quatro condições deste ADR, com a chamada pós-`builder` do `dh`). Dos comandos que o ADR-020 §4 cita, `.commands/plan.md:15`, `discover.md:15`, `document.md:17` e `auto.md:15` só roteiam o simples para `/dh:build` e não citam o conferente: não mudam. Nenhuma outra linha de `.commands/` fica obsoleta (grep por `qa-verifier` e `verificado`): `build.md:28` e `refactor.md:27` ("nunca verificado" com checagem `failed` ou `not-run`) continuam valendo, porque gate vermelho volta ao fluxo atual.
   - `.skills/triage/SKILL.md` `:20`, `:27`, `:48`, `:66`, `:142-146` e "Subida pós-diff" (`:158-162`, hoje "o mod confere").
   - `docs/glossario.md` §7 e `internal/kit/rotulos_test.go:39`: linha nova para `provado`, lida por `evals/ab-impact/scripts/trace.go`.
-  - `evals/ab-impact/scripts/trace.go:181-190` (`sealOf` não reconhece `provado`) e `evals/ab-impact/scripts/route.go:54-66` (`routeByDelegation` devolve vazio para `builder` sem `qa-verifier`, e `route` marcaria divergência); `auditBrief` (`route.go:136`) não tem brief para auditar no `provado`.
+  - `evals/ab-impact/scripts/trace.go:181-190` (`sealOf` não reconhece `provado`) e `evals/ab-impact/scripts/route.go:54-66` (`routeByDelegation` devolve vazio para `builder` sem `qa-verifier`, e `route` marcaria divergência); `auditBrief` (definido em `evals/ab-impact/scripts/triage_log.go:73-81`, chamado por `scoreRoute` em `route.go`) não tem brief para auditar no `provado`: o runner o pula quando o `TRIAGE.md` diz `provado` e não há `qa-verifier` no traço.
+  - `CHANGELOG.md` (1.10.0) e as notas de emenda no ADR-020 §3 e no ADR-021 (fase 1).
 
 ## 5. Validação
 

@@ -268,11 +268,14 @@ Os rótulos e títulos abaixo são escritos em pt-BR pelas skills e pelos agente
 | `Triagem:` | `Triage:` | o runner de `evals/ab-impact` (`scripts/trace.go`, coluna Rota, cartão 440) | `triage`, `coordinator` |
 | `Subi de` | `Escalated from` | o runner de `evals/ab-impact` (`scripts/trace.go`, coluna Rota, cartão 440) | `triage`, `coordinator` |
 | `verificado` | `verified (simples` | o runner de `evals/ab-impact` (`scripts/trace.go`, selo da coluna Rota e da checagem de triagem, cartão 440) | `triage`, `coordinator` |
+| `provado` | `seal: proven` | o runner de `evals/ab-impact` (`scripts/trace.go`, só no campo `selo:` do relatório; e a coluna "resultado do verificador" do `TRIAGE.md`) | `triage`, `coordinator` |
 | `cobertura incompleta: <eixo>` | `coverage incomplete: <axis>` | nenhum arquivo busca o texto; o `coordinator` o recebe como achado em `## Achados` | `code-review`, `security-review`, `document-review`, `reviewer`, `document-validator` |
 
 O pacote de contexto da etapa de documento tem **quatro** itens (documento, material-fonte, relatório anterior, harness dir). O `coordinator` e o `document-validator` não citam mais o item "idioma do projeto".
 
 O selo `verificado` do nível simples (`verificado (simples, ...)`; nunca "revisado") é escrito por `triage` e `coordinator`; não tem par em inglês, porque `verified` é o estado do relatório e continua valendo (o campo `nível: simples` o acompanha). A linha da tabela acima só proíbe a forma antiga `verified (simples`. O runner de `evals/ab-impact` lê o selo (`verificado` ou `verificado e revisado`) no relatório final para conferir o nível contra a linha `Triagem:`.
+
+O selo `provado` (ADR-022) é a prova por comando do nível simples, sem `qa-verifier`: o relatório fica `verified` com `nível: simples` e `selo: provado`, e a coluna "resultado do verificador" do `TRIAGE.md` guarda `provado`. Nunca aparece junto de `verificado` no mesmo pedido. O runner o casa como palavra inteira ("aprovado" não casa) e só no campo `selo:`.
 
 O contrato desta tabela é conferido por `internal/kit/rotulos_test.go`.
 

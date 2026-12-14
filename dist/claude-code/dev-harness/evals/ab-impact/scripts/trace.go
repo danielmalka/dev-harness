@@ -179,22 +179,32 @@ func triageLevel(label string) string {
 	return strings.ToLower(label)
 }
 
-// provadoWord is `provado` as a whole word: "aprovado" contains it and is not the seal.
-var provadoWord = regexp.MustCompile(`(?i)\bprovado\b`)
+var (
+	// provadoWord is `provado` as a whole word: "aprovado" contains it and is not the seal.
+	provadoWord = regexp.MustCompile(`(?i)\bprovado\b`)
+	// provadoSeal is the seal field of the report (`selo: provado`, markup allowed): the word alone, as in "não foi provado por
+	// comando", is prose and never the seal.
+	provadoSeal = regexp.MustCompile("(?im)\\bselo:[ \t`*_]*provado\\b([^\n]*)")
+)
 
 // sealOf reads the closing seal of the final report: "verificado" (simples), "verificado e revisado" (completo) or "provado"
-// (simples proved by command, no verifier). A report with both words is "provado e verificado": the two seals never meet.
+// (simples proved by command, no verifier), the last only in the seal field. A seal field that carries both words is
+// "provado e verificado": the two seals never meet.
 func sealOf(report string) string {
-	proved := provadoWord.MatchString(report)
+	if m := provadoSeal.FindStringSubmatch(report); m != nil {
+		if strings.Contains(m[1], "verificado") {
+			return "provado e verificado"
+		}
+		if !strings.Contains(report, "verificado") {
+			return "provado"
+		}
+		return "provado e verificado"
+	}
 	switch {
 	case strings.Contains(report, "verificado e revisado"):
 		return "verificado e revisado"
-	case proved && strings.Contains(report, "verificado"):
-		return "provado e verificado"
 	case strings.Contains(report, "verificado"):
 		return "verificado"
-	case proved:
-		return "provado"
 	}
 	return ""
 }

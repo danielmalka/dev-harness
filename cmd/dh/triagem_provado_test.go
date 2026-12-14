@@ -281,3 +281,21 @@ func TestSinaisLinesTheModReads(t *testing.T) {
 		t.Errorf("signal lines changed:\n%s", out)
 	}
 }
+
+// Two writers on a new TRIAGE.md: exactly one header, every row kept (O_EXCL creates with the header, the loser appends).
+func TestAppendTriageRowConcurrentCreate(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "T", "TRIAGE.md")
+	done := make(chan error, 8)
+	for i := 0; i < 8; i++ {
+		go func() { done <- appendTriageRow(p, []string{"r"}) }()
+	}
+	for i := 0; i < 8; i++ {
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, _ := os.ReadFile(p)
+	if strings.Count(string(got), "| data |") != 1 || strings.Count(string(got), "| r |") != 8 {
+		t.Errorf("header or rows lost:\n%s", got)
+	}
+}

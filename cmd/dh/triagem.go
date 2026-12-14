@@ -127,7 +127,33 @@ func appendTriageRow(path string, cells []string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(path, os.O_RDWR|os.O_APPEND|os.O_CREATE, 0o644)
+	for i := range cells {
+		cells[i] = cell(cells[i])
+	}
+	line := "| " + strings.Join(cells, " | ") + " |\n"
+	// A new file appears whole, header and row at once (temp file + link, which fails if the path exists), so two writers never both
+	// see an empty file and both write the header; the loser appends.
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".triage-*")
+	if err != nil {
+		return err
+	}
+	_, werr := tmp.WriteString(triageHeader + line)
+	tmp.Close()
+	defer os.Remove(tmp.Name())
+	if werr != nil {
+		return werr
+	}
+	if err := os.Chmod(tmp.Name(), 0o644); err != nil {
+		return err
+	}
+	err = os.Link(tmp.Name(), path)
+	if err == nil {
+		return nil
+	}
+	if !os.IsExist(err) {
+		return err
+	}
+	f, err := os.OpenFile(path, os.O_RDWR|os.O_APPEND, 0o644)
 	if err != nil {
 		return err
 	}
@@ -148,10 +174,7 @@ func appendTriageRow(path string, cells []string) error {
 			prefix = "\n"
 		}
 	}
-	for i := range cells {
-		cells[i] = cell(cells[i])
-	}
-	if _, err := f.WriteString(prefix + "| " + strings.Join(cells, " | ") + " |\n"); err != nil {
+	if _, err := f.WriteString(prefix + line); err != nil {
 		return err
 	}
 	return f.Close()
