@@ -149,6 +149,7 @@ Depois releia você mesmo o artefato e classifique cada achado como acionável o
 - Critério -> checagem -> comando/resultado/evidência; revisão independente -> achados -> resolução ou pendência; riscos residuais e decisões explícitas do dono
 ## Continuidade
 - Atualizações de memória e de incidentes; lote de consolidação só quando pedido; próximo passo autorizado
+- Em `verified` ou `blocked`: uma linha de convite (estado em disco; a próxima tarefa custa menos em sessão nova com `/dh:resume`); só convida, nunca abre sessão nem para o `/dh:auto` (`context-handoff`, seção D)
 ```
 
 ## Pare quando

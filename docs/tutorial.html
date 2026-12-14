@@ -720,7 +720,8 @@ agy --agent coordinator --model gemini-pro-orchestrator-neon</code></pre></div>
       <h3>Sessão longa: handoff e resume</h3>
       <ol class="steps">
         <li><strong><code>/dh:handoff</code></strong> grava objetivo, restrições, arquivos, decisões, evidências e o próximo passo em <code>.harness/tasks/&lt;id&gt;/</code>. Sem objetivo, ele para e pergunta.</li>
-        <li><strong><code>/dh:resume</code></strong> na sessão seguinte reconcilia o registro com a árvore (o <code>repo-scout</code> confere os arquivos) e continua só o que já foi autorizado. Onde os dois discordam, a árvore vence.</li>
+        <li><strong><code>/dh:resume</code></strong> na sessão seguinte reconcilia o registro com a árvore (o <code>repo-scout</code> confere os arquivos) e continua só o que já foi autorizado. Onde os dois discordam, a árvore vence. Quando o <code>MEMORY.md</code> nomeia um próximo passo e concorda com a árvore, a retomada é barata: o Coordenador só lê o <code>MEMORY.md</code> e roda checagens de leitura, sem despachar <code>repo-scout</code> nem <code>qa-verifier</code>.</li>
+        <li><strong>O convite.</strong> Quando uma tarefa termina como <code>verified</code> ou <code>blocked</code>, o relatório final traz uma linha: o estado está em disco e a próxima tarefa custa menos em sessão nova com <code>/dh:resume</code>. É só um convite: o kit não abre sessão sozinho e o <code>/dh:auto</code> não para a cada fatia por causa dele.</li>
       </ol>
       <p>Para arquivar a memória, achar o que se repete entre tarefas ou consertar o próprio kit, veja <a href="#manutencao">Manutenção e avaliação</a>, na seção Avançado.</p>
       <h3>Entender antes de mexer: /dh:understand</h3>

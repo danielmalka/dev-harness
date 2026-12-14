@@ -94,6 +94,11 @@ Rode só diante de um pedido explícito de consolidação, na sessão principal,
 8. **Deixe o registro de incidentes em paz.** O `<harness dir>/RISKS.md` não é consolidado, podado, atualizado nem movido para o arquivo histórico. Os incidentes resolvidos e a prevenção deles permanecem intactos; atualizações de incidente pertencem a uma operação separada do Coordenador.
 9. **Entregue.** Reporte o lote criado, o que permaneceu ativo na memória e qualquer item pendente. A consolidação é um comando explícito. O Coordenador pode sugeri-la quando a memória perde concisão, e nunca faz uma limpeza silenciosa.
 
+### D. Convite e retomada barata
+
+1. **Convite.** Em `verified` ou `blocked`, o relatório final traz uma linha: estado em disco; a próxima tarefa custa menos em sessão nova com `/dh:resume`; o `/dh:auto` não para.
+2. **Barata.** Com próximo passo no `MEMORY.md` e árvore concordando: só leitura, sem `repo-scout` nem `qa-verifier`. Divergiu: seção B.
+
 ## Formato de saída
 
 Registro de handoff.
