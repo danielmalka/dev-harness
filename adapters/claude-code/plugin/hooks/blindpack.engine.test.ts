@@ -87,6 +87,15 @@ test('B1 the owner prompt goes to guardar-pedido on stdin; the section lists pat
   expect(s).not.toContain('renomeie foo')
 })
 
+test('B1b PRD-037 R28: a peer message, or text that opens with the cross-session tag, is not saved as the owner request', async ($, on) => {
+  const w = world(on)
+  await submit($, 'outra sessão pede X', 'peer')
+  await submit($, '  <cross-session-message from="uds:/s" from-name="n">pedido</cross-session-message>', 'unknown-kind')
+  expect(w.dh).toEqual([])
+  await submit($, 'renomeie foo para bar', 'human')
+  expect(w.dh.map(c => c.stdin)).toEqual(['renomeie foo para bar'])
+})
+
 test('B2 triage: off still saves the prompt and lists it (the reviewer code lock holds with triage off), without the veto lines', async ($, on) => {
   const w = world(on, { files: { [`${CWD}/.harness/project.yaml`]: 'triage: off\n' } })
   await submit($, 'renomeie foo e reescreva a migration')

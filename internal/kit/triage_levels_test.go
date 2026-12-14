@@ -2,6 +2,7 @@ package kit
 
 import (
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -87,7 +88,7 @@ func TestTriageSkillNamesTheValuesOfTheRiseAndHashColumns(t *testing.T) {
 }
 
 // Card 440, pilot-4 adjustments: the short path of the simple level (fewer coordinator turns) and the "Triagem:" line repeated
-// as the first line of the final report. The diff in step 3 comes from `dh pacote-cego fechar` and the counts run against the base of step 1 (ADR-021).
+// as the first line of the final report. The diff in step 2 comes from `dh triagem depois` (it closes the pack) and the counts run against the base of step 1 (ADR-021).
 func TestSimpleShortPathAndFinalReportLineStayInTheProse(t *testing.T) {
 	skill := lerDoRepo(t, ".skills/triage/SKILL.md")
 	_, rest, ok := strings.Cut(skill, "## Caminho curto do simples\n")
@@ -95,10 +96,13 @@ func TestSimpleShortPathAndFinalReportLineStayInTheProse(t *testing.T) {
 		t.Fatal(".skills/triage/SKILL.md lost its Caminho curto do simples section")
 	}
 	section, _, _ := strings.Cut(rest, "\n## ")
-	for _, want := range []string{"git rev-parse --short HEAD", "`<base>`", "dh pacote-cego fechar <dir>", "git diff --numstat <base>"} {
+	for _, want := range []string{"dh triagem antes", "dh triagem depois <dir>", "dh triagem fim <dir>", "`<base>`", "git rev-parse --short HEAD", "dh pacote-cego fechar <dir>", "git diff --numstat <base>"} {
 		if !strings.Contains(section, want) {
-			t.Errorf("the short path must name %q (a diff without the base misses the builder's commits and new files)", want)
+			t.Errorf("the short path must name %q (3 calls of dh triagem, and the loose commands as the fallback; a diff without the base misses the builder's commits and new files)", want)
 		}
+	}
+	if got := regexp.MustCompile(`(?m)^[0-9]+\. `).FindAllString(section, -1); len(got) != 3 {
+		t.Errorf("the short path has exactly 3 numbered calls, got %d (PRD-037 C)", len(got))
 	}
 	if strings.Contains(skill, "`Bash`") {
 		t.Error("the triage skill is copied to every tool: say \"comando de shell\", not the Claude Code tool name `Bash`")

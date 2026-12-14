@@ -3,6 +3,8 @@ package main
 import (
 	"crypto/sha256"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -64,6 +66,36 @@ func TestBriefHashThatMatchesIsClean(t *testing.T) {
 		}
 		if cell := leakCell([]runScore{{Audit: audit}}); !strings.Contains(cell, "0 vazamento(s) em 1 auditada(s)") {
 			t.Errorf("%s", cell)
+		}
+	}
+}
+
+// PRD-037 C: the rows `dh triagem antes` and `dh triagem fim` write (12 columns, header as in the skill `triage`), with the
+// final row once without a rise ("—") and once with a real rise text, and with the owner's forced level in column 7.
+func TestRunnerReadsRowsWrittenByDhTriagem(t *testing.T) {
+	header := "| data | id da tarefa | nível proposto | nível final | motivo ou veto | sinais | forçado pelo dono | subida pós-diff | resultado do verificador | modelo da sessão | hash do brief | reaberto |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n"
+	hash := briefHash("manifest")
+	initial := "| 2026-12-14T17:52:55Z | T-1 | simples | — | caminho curto (dh triagem antes) | — | não | — | — | — | — | — |\n"
+	forced := "| 2026-12-14T17:52:55Z | T-1 | completo | — | caminho curto (dh triagem antes) | — | sim (completo) | — | — | — | — | — |\n"
+	final := func(rise string) string {
+		return "| 2026-12-14T17:53:00Z | T-1 | simples | simples | caminho curto (dh triagem antes) | 1 arquivos, 2 linhas | não | " + rise + " | passou | — | " + hash + " | — |\n"
+	}
+	for _, c := range []struct {
+		name, rows        string
+		forced, rose, hit bool
+	}{
+		{"initial only", initial, false, false, false},
+		{"final without rise", initial + final("—"), false, false, true},
+		{"final with rise", initial + final("tocou hooks/h.ts; V4"), false, true, true},
+		{"owner forced", forced, true, false, false},
+	} {
+		path := filepath.Join(t.TempDir(), "TRIAGE.md")
+		if err := os.WriteFile(path, []byte(header+c.rows), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		s, err := readTriageSummary(path)
+		if err != nil || !s.Found || s.Forced != c.forced || s.Rose != c.rose || (s.BriefHash == hash) != c.hit {
+			t.Errorf("%s: %+v (%v)", c.name, s, err)
 		}
 	}
 }

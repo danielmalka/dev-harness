@@ -16,10 +16,12 @@ import (
 
 var (
 	contractCommandLine    = regexp.MustCompile("(?m)^- `/dh:([a-z0-9-]+)` — (estável|experimental)\\.")
-	contractSubcommandLine = regexp.MustCompile("(?m)^- `dh ([a-z -]+)` — (público|interno)\\. Uso: `([^`]+)`\\.")
+	contractSubcommandLine = regexp.MustCompile("(?m)^- `dh ([a-z -]+)` — (público|interno|experimental)\\. Uso: `([^`]+)`\\.")
 	usageReturn            = regexp.MustCompile(`(?m)^func usage\(\) string \{\n\treturn "([^"\n]+)"\n\}`)
 	memUsageConst          = regexp.MustCompile(`(?m)^\tconst memUsage = "([^"\n]+)"$`)
 	contractMemUsageLine   = regexp.MustCompile("(?m)^- Uso completo do `dh memory`: `([^`]+)`\\.")
+	triagemUsageConst      = regexp.MustCompile(`(?m)^const triagemUsage = "([^"\n]+)"$`)
+	contractTriagemLine    = regexp.MustCompile("(?m)^- Uso completo do `dh triagem`: `([^`]+)`\\.")
 	pcUsageConst           = regexp.MustCompile(`(?m)^const pcUsage = "([^"\n]+)"$`)
 	contractPcUsageLine    = regexp.MustCompile("(?m)^- Uso completo do `dh pacote-cego`: `([^`]+)`\\.")
 )
@@ -59,8 +61,12 @@ func parseUsage(usage string) (map[string]string, error) {
 	if !ok {
 		return nil, fmt.Errorf("usage() without the internal part: %q", usage)
 	}
+	internal, experimental, _ := strings.Cut(internal, "; experimentais: dh ") // PRD-037 C: the experimental part is optional
 	out := map[string]string{}
-	for _, part := range []struct{ kind, text string }{{"público", public}, {"interno", internal}} {
+	for _, part := range []struct{ kind, text string }{{"público", public}, {"interno", internal}, {"experimental", experimental}} {
+		if part.text == "" {
+			continue
+		}
 		alts, err := splitTopLevel(part.text)
 		if err != nil {
 			return nil, err
@@ -215,12 +221,36 @@ func TestContractPacoteCegoFullUsage(t *testing.T) {
 	}
 }
 
+// PRD-037 C: `dh triagem` is the only experimental subcommand (ADR-017); it hides its flags in triagemUsage, quoted whole in the contract.
+func TestContractExperimentalSubcommand(t *testing.T) {
+	var experimental []string
+	for key := range contractSubcommands(readRepoFile(t, "docs/contrato.md")) {
+		if name, ok := strings.CutSuffix(key, " experimental"); ok {
+			experimental = append(experimental, name)
+		}
+	}
+	if got := strings.Join(experimental, ","); got != "triagem" {
+		t.Errorf("experimental subcommands = %q, want only triagem", got)
+	}
+	m := triagemUsageConst.FindStringSubmatch(readRepoFile(t, "cmd/dh/triagem.go"))
+	if m == nil {
+		t.Fatal("const triagemUsage not found in cmd/dh/triagem.go")
+	}
+	c := contractTriagemLine.FindStringSubmatch(readRepoFile(t, "docs/contrato.md"))
+	if c == nil {
+		t.Fatal("docs/contrato.md section 2 has no line `- Uso completo do `dh triagem`: ...`")
+	}
+	if c[1] != m[1] {
+		t.Errorf("dh triagem: contract %q, triagemUsage %q", c[1], m[1])
+	}
+}
+
 func TestUsageParsing(t *testing.T) {
-	got, err := parseUsage("uso: dh <memory <hash|write>|config set <chave> <valor>>; internos: dh <build [--x]>")
+	got, err := parseUsage("uso: dh <memory <hash|write>|config set <chave> <valor>>; internos: dh <build [--x]>; experimentais: dh <triagem <antes|fim>>")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{"memory público": "memory <hash|write>", "config set público": "config set <chave> <valor>", "build interno": "build [--x]"}
+	want := map[string]string{"memory público": "memory <hash|write>", "config set público": "config set <chave> <valor>", "build interno": "build [--x]", "triagem experimental": "triagem <antes|fim>"}
 	if strings.Join(sortedNames(got), ";") != strings.Join(sortedNames(want), ";") {
 		t.Fatalf("keys = %v, want %v", sortedNames(got), sortedNames(want))
 	}
