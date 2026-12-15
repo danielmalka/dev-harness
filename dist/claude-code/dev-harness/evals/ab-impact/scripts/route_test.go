@@ -307,7 +307,7 @@ func TestSealProvadoIsAWholeWord(t *testing.T) {
 		"selo: verificado\nnão foi provado por comando": "verificado", "verificado: provado não se aplica": "verificado",
 		"verificado e revisado": "verificado e revisado", "selo: provado e verificado": "provado e verificado", "selo: provado\nnão é verificado": "provado",
 		"não foi verificado": "", "sem verificação, nem revisado": "", "não foi verificado nem revisado\nselo: verificado": "verificado", "selo: não verificado": "", "selo: aprovado\nverificado": "",
-		"nada foi revisado, mas verificado": "verificado", "selo: provado\nverificado pelo qa": "provado", "desaprovado": "", "provado.": "",
+		"nada foi revisado, mas verificado": "verificado", "Simples, sem revisor: verificado": "verificado", "nenhum achado bloqueante, verificado": "verificado", "não foi verificado nem revisado": "", "selo: provado\nverificado pelo qa": "provado", "desaprovado": "", "provado.": "",
 	} {
 		if got := sealOf(report); got != want {
 			t.Errorf("sealOf(%q) = %q, want %q", report, got, want)

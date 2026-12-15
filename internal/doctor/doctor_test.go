@@ -54,8 +54,8 @@ func TestRunNotKitCheckoutIsNotAFailure(t *testing.T) {
 }
 
 // Card 374 F6: since F2 the plugin mod (hooks.json -> ./panel.ts) writes the session snapshot, so the hooks line checks the mod,
-// not a `dh snapshot` call; settings.json no longer carries subagentStatusLine (obsolete since Claude Code 2.1.323).
-func TestPluginFilesReportTheSessionModAndTheSubagentStatusLine(t *testing.T) {
+// not a `dh snapshot` call; a settings.json that still carries subagentStatusLine (obsolete since Claude Code 2.1.323) is flagged.
+func TestPluginFilesReportTheSessionModAndTheObsoleteStatusLineKey(t *testing.T) {
 	t.Setenv("DH_HOME", t.TempDir())
 	write := func(root, rel, body string) {
 		t.Helper()

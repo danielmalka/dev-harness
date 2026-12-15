@@ -189,7 +189,7 @@ var (
 	// provadoValue is a seal value that starts with `provado` as a whole word: "aprovado" is not it.
 	provadoValue = regexp.MustCompile(`(?i)^provado\b`)
 	// negatedSeal is "verificado" or "revisado" inside a negation ("não foi verificado nem revisado"): it is no seal.
-	negatedSeal = regexp.MustCompile(`(?i)\b(?:n[ãa]o|sem|nunca|nem|nenhum|nenhuma)\b[^.\n;,]{0,30}?\b(?:verificado|revisado)\b`)
+	negatedSeal = regexp.MustCompile(`(?i)\b(?:n[ãa]o|sem|nunca|nem|nenhum|nenhuma)\b[^.\n;,:]{0,30}?\b(?:verificado|revisado)\b`)
 )
 
 // sealOf reads the closing seal of the final report: "verificado" (simples), "verificado e revisado" (completo) or "provado"

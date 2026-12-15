@@ -51,7 +51,7 @@
 
 - Fica mais fácil: saber o que pode mudar sem aviso; revisar um PR que toca a superfície; preparar a 1.0.0.
 - Fica mais difícil: mudar um nome, uma flag ou uma chave congelada; isso agora espera uma 2.0.
-- Dívida assumida: o `subagentStatusLine`, que alimenta o `dh snapshot subagents`, está marcado como obsoleto na CLI 2.1.337 em favor dos mods. Como o subcomando é interno, a saída dele não quebra o contrato. Registro em `docs/contrato.md` §6.
+- Dívida assumida: o `subagentStatusLine`, que alimenta o `dh snapshot subagents`, está marcado como obsoleto na CLI 2.1.337 em favor dos mods. Como o subcomando é interno, a saída dele não quebra o contrato. Registro em `docs/contrato.md` §6. (Cumprida: ver a emenda de 2026-12-15 ao fim.)
 - Dívida assumida: o teste confere os nomes, as marcas e o texto de uso (inclusive o uso completo do `dh memory`), não as saídas, os tokens, os códigos de saída, os campos do JSON nem as chaves dos YAML. Essas partes dependem da revisão e dos testes de cada subcomando.
 
 ## 6. Validação
@@ -63,4 +63,8 @@
 
 - O dono decidir publicar uma 2.0.
 - Um comando experimental ganhar uso medido e merecer o estado estável.
-- O Claude Code deixar de chamar o `subagentStatusLine`.
+- ~~O Claude Code deixar de chamar o `subagentStatusLine`.~~ Cumprido (emenda de 2026-12-15).
+
+## Emenda de 2026-12-15
+
+A dívida do `subagentStatusLine` (§5) se cumpriu e o gatilho de revisão (§7) disparou: o Claude Code removeu a chave na CLI 2.1.323 (a 2.1.346 avisa dela), a 1.10.1 a tirou do `settings.json` do plugin e o `dh snapshot subagents`, interno, fica por contrato e sem chamador. A "2.1.337" citada em §5 era a versão em que a chave foi vista como obsoleta; a remoção é a 2.1.323, como em `docs/contrato.md` §6. O restante do ADR segue como escrito.

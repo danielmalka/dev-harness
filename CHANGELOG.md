@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.3 — 2026-12-15
+
+- **`dh triagem`**: no caminho sem hard link, quem perde o `O_EXCL` e abre o `TRIAGE.md` ainda vazio espera o vencedor escrever antes de tratar o arquivo como vazio, então não grava um segundo cabeçalho (teste novo).
+- **Runner de `evals/ab-impact`**: sem campo `selo:`, o `:` interrompe a negação, então "Simples, sem revisor: verificado" mantém o selo; "não foi verificado nem revisado" continua sem selo.
+- **ADR-017**: emenda de 2026-12-15 registra o `subagentStatusLine` como dívida cumprida (CLI 2.1.323, plugin 1.10.1). Teste do `dh doctor` renomeado para o que confere hoje.
+
 ## 1.10.2 — 2026-12-14
 
 - **Conferente cego em modo `none`**. O mod gravava o instantâneo do builder só com harness, mas conferia o ponteiro do conferente sempre: sem harness, todo despacho do `qa-verifier` era negado ("não há snapshot do builder"; 28 de 28 na eval). O pacote vive em `/tmp` e não depende de harness: o mod agora congela o instantâneo e guarda os pedidos do dono também em `none`, e o ponteiro de 3 linhas confere. Com harness, nada muda.

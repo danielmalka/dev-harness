@@ -1,10 +1,10 @@
 {
   "name": "dev-harness",
-  "version": "1.10.2",
+  "version": "1.10.3",
   "license": "MIT",
   "generated": true,
-  "generated_at": "2026-12-15T01:32:00Z",
-  "content_sha256": "72121ff144c1ed403caaf41bb3894b5bc4ab3b1ca006ef3f191a7b9b877d0916",
+  "generated_at": "2026-12-15T02:48:58Z",
+  "content_sha256": "6b7b417a5ce5ccc6ae7841d2186f4d3df9003f763d2b752a5616896d0e2cc144",
   "source": "dh build",
   "runtime": {
     "primary": "antigravity",
