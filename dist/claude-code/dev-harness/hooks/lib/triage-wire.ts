@@ -14,9 +14,9 @@ const state = freshTriage()
 const blind = { builderSeen: false, snapshots: new Map<string, string>(), prompts: new Map<string, SavedPrompt[]>() }
 
 export type DhRun = (args: string[], stdin?: string) => Promise<{ code: number; out: string; err: string }>
-// sessionDir: the private folder of the session (prompts and packs), undefined when there is no harness or no session id.
-// harness: a harness is resolved (mode repo or global); without one the blind pack lock does not apply (seal `não rodada`).
-export type TriageIo = Io & { setting(): Promise<'on' | 'off'>; row(): Promise<TriageRow | undefined>; root: string; dh: DhRun; sessionDir?: string; harness: boolean }
+// sessionDir: the private folder of the session (prompts and packs, under the system temp folder, so it does not depend on a
+// harness: mode none has it too), undefined when there is no session id.
+export type TriageIo = Io & { setting(): Promise<'on' | 'off'>; row(): Promise<TriageRow | undefined>; root: string; dh: DhRun; sessionDir?: string }
 
 // A new session in this mod instance: the session facts of the blind pack start over (snapshots stay keyed by folder).
 export function triageSessionStart(): void {
@@ -25,7 +25,7 @@ export function triageSessionStart(): void {
 }
 
 // The owner's prompt goes to a private file (600 in a 700 folder outside the repo, by `dh pacote-cego guardar-pedido`), and its
-// path and sha join the session list. Nothing is saved without a harness; with triage off it is, since the reviewer code lock
+// path and sha join the session list. Mode none saves it too (the pack lives in the temp folder); with triage off it is, since the reviewer code lock
 // holds there too (phase 2). Fail open: no file, no list line.
 export async function triageSave(text: string, originKind: unknown, io: () => Promise<TriageIo>): Promise<void> {
   if (!isOwnerPrompt(text, originKind)) return
@@ -113,7 +113,6 @@ export async function triageSpawn(subagentType: unknown, prompt: unknown, io: ()
   if (name === 'builder') {
     blind.builderSeen = true // set before io: an exception keeps the lock on (fail closed)
     const t = await io()
-    if (!t.harness) { blind.builderSeen = false; return undefined } // no harness: no lock, the seal stays `não rodada`
     const dir = packLine(prompt)
     if (dir && !blind.snapshots.has(dir)) {
       const antes = await t.read(`${dir}/ANTES.sha256`)

@@ -1,10 +1,10 @@
 {
   "name": "dev-harness",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "license": "MIT",
   "generated": true,
-  "generated_at": "2026-12-14T19:12:56Z",
-  "content_sha256": "a9a778bc46bdafc0a2c1bb11fbf089607d6d8b330d6211b8fab1e7dd333d770e",
+  "generated_at": "2026-12-15T01:32:37Z",
+  "content_sha256": "b50963452c523ffe7d242f9549f10df0534673463b55e65bbbc563ac3a705c45",
   "source": "dh build",
   "runtime": {
     "primary": "claude-code",
@@ -102,31 +102,31 @@
       "os": "linux",
       "arch": "amd64",
       "path": "bin/linux_amd64/dh",
-      "sha256": "20eaacf92b8b80195ea6c57fbce19d6826de1f0771b5503bcb68f19768b9fa01"
+      "sha256": "4effb3802acbb0f9417e86681d728737a2d99fa1c05831a9844e358000c92bba"
     },
     {
       "os": "linux",
       "arch": "arm64",
       "path": "bin/linux_arm64/dh",
-      "sha256": "02569330d79c07242708faaaf11e6cddb377036b6be882b4481a246e4bfa7e1a"
+      "sha256": "d9677fa881b53757e7751733395f373f4a762c714c6712c458cf5416f43f692a"
     },
     {
       "os": "darwin",
       "arch": "amd64",
       "path": "bin/darwin_amd64/dh",
-      "sha256": "ab3a66c96b12c51abe2562c2b0cb2af10f4a2330e3dc5096e416e75de82a0048"
+      "sha256": "5c0205f10ddeca5dd2f97279327067b619b2ca150ce3895fb56f0b0d2bf6cb8e"
     },
     {
       "os": "darwin",
       "arch": "arm64",
       "path": "bin/darwin_arm64/dh",
-      "sha256": "f310a5ee5b427d6b08e946ae4aaeb4931e6e35363077f1896c16da0a45257367"
+      "sha256": "c4530c681e9905681dbf698824e410c13216887529fd9b2b3f7bb94bc909b936"
     },
     {
       "os": "windows",
       "arch": "amd64",
       "path": "bin/windows_amd64/dh.exe",
-      "sha256": "ef84bb3a3885a283098485a47f83d13a844f564d2e8b5e3e648cf39bd3d728c9"
+      "sha256": "b3139cf667f4ae7f8df11f12863da2fe6429c87b6bdd2ae8045699514a422d82"
     }
   ]
 }

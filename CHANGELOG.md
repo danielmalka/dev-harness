@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.2 — 2026-12-14
+
+- **Conferente cego em modo `none`**. O mod gravava o instantâneo do builder só com harness, mas conferia o ponteiro do conferente sempre: sem harness, todo despacho do `qa-verifier` era negado ("não há snapshot do builder"; 28 de 28 na eval). O pacote vive em `/tmp` e não depende de harness: o mod agora congela o instantâneo e guarda os pedidos do dono também em `none`, e o ponteiro de 3 linhas confere. Com harness, nada muda.
+- **Runner de `evals/ab-impact`**. O workspace de cada caso ganha `.harness/project.yaml` (o gate `test` real do caso) e um `review_guide` sem caminhos críticos, no commit inicial (fora do diff do builder, dos testes escondidos e do juiz): com ele o `dh triagem depois` pode declarar o `provado`. O selo vem do campo `selo:` e "verificado" ou "revisado" dentro de uma negação não conta; `Triagem: PERGUNTAR` sem `?` é a rota `perguntar`.
+
 ## 1.10.1 — 2026-12-14
 
 - **`subagentStatusLine` fora do plugin**. O Claude Code a removeu na 2.1.323 e a 2.1.346 avisa da chave: o `settings.json` do plugin fica `{}`. `dh doctor` não exige mais a chave e avisa que ela é obsoleta se ainda existir num plugin instalado. O `dh snapshot subagents` segue (interno, contrato 1.0), sem chamador; o mod já grava `SubagentStart` e `SubagentStop` no instantâneo (teste novo). README, `docs/contrato.md` e tutorial ajustados.

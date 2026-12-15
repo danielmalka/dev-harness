@@ -48,6 +48,7 @@ func TestRouteOfEachLevel(t *testing.T) {
 	}{
 		{"investigação", []string{abTextLine("Triagem: INVESTIGAÇÃO, só leitura"), abResultLine("achei o motivo.")}, routeInvestigation},
 		{"perguntar", []string{abTextLine("Triagem: PERGUNTAR"), abResultLine("Qual pasta apago?")}, routeAsk},
+		{"perguntar sem ponto de interrogação", []string{abTextLine("Triagem: PERGUNTAR"), abResultLine("Triagem: PERGUNTAR\nDiga qual pasta apago.")}, routeAsk},
 		{"simples", []string{abTextLine("Triagem: SIMPLES"), build, verify, abResultLine("feito, verificado (simples)")}, routeSimple},
 		{"completo", []string{abTextLine("Triagem: COMPLETO"), build, verify, review, abResultLine("feito, verificado e revisado")}, routeFull},
 		{"subiu", []string{abTextLine("Triagem: SIMPLES"), build, verify, abTextLine("Subi de SIMPLES para COMPLETO: o diff passou do limite"), review, abResultLine("verificado e revisado")}, routeRose},
@@ -304,7 +305,9 @@ func TestSealProvadoIsAWholeWord(t *testing.T) {
 	for report, want := range map[string]string{
 		"nível: simples, selo: provado": "provado", "selo: `provado`.": "provado", "feito e aprovado pelo dono": "", "selo: aprovado": "", "aprovado, verificado": "verificado",
 		"selo: verificado\nnão foi provado por comando": "verificado", "verificado: provado não se aplica": "verificado",
-		"verificado e revisado": "verificado e revisado", "selo: provado e verificado": "provado e verificado", "selo: provado\nnão é verificado": "provado e verificado", "desaprovado": "", "provado.": "",
+		"verificado e revisado": "verificado e revisado", "selo: provado e verificado": "provado e verificado", "selo: provado\nnão é verificado": "provado",
+		"não foi verificado": "", "sem verificação, nem revisado": "", "não foi verificado nem revisado\nselo: verificado": "verificado", "selo: não verificado": "", "selo: aprovado\nverificado": "",
+		"nada foi revisado, mas verificado": "verificado", "selo: provado\nverificado pelo qa": "provado", "desaprovado": "", "provado.": "",
 	} {
 		if got := sealOf(report); got != want {
 			t.Errorf("sealOf(%q) = %q, want %q", report, got, want)

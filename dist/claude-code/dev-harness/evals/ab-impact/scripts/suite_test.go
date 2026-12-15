@@ -143,6 +143,14 @@ func TestStagedPluginHidesOraclesAndActivatesCoordinator(t *testing.T) {
 	if err != nil || !strings.HasSuffix(strings.TrimSpace(string(out)), "initial fixture") || strings.Count(strings.TrimSpace(string(out)), "\n") != 0 {
 		t.Fatalf("scaffold: %v\n%s", err, out)
 	}
+	// The harness dir is in the base commit (outside the diff), with the real gate of the node case and a guide with no critical path.
+	for file, want := range map[string]string{".harness/project.yaml": "value: node --test\nreview_guide: .harness/REVIEW.md", ".harness/REVIEW.md": "## Caminhos críticos\n\nNenhum."} {
+		show := exec.Command("git", "show", "HEAD:"+file)
+		show.Dir = workspace
+		if got, err := show.Output(); err != nil || !strings.Contains(string(got), want) {
+			t.Errorf("%s in the base commit = %q (%v), want %q", file, got, err, want)
+		}
+	}
 }
 
 func abTraceLine(tool, key, value string) string {

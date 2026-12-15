@@ -55,7 +55,7 @@ func (f traceFacts) routeByDelegation() string {
 	switch builders := f.countRole("builder"); {
 	case f.countRole("reviewer") > 0:
 		return routeFull
-	case builders == 0 && strings.Contains(f.Report, "?"):
+	case builders == 0 && (strings.Contains(f.Report, "?") || reportAsksByTriage.MatchString(f.Report)):
 		return routeAsk
 	case builders == 0:
 		return routeInvestigation
