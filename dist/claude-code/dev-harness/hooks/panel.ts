@@ -403,7 +403,8 @@ export const register: Register = on => {
   on('prompt.submit', async ($, e, next) => {
     recordPrompt($)
     triageSubmit(e.text, e.origin?.kind, await $.clock.now()) // card 440
-    await triageSave(e.text, e.origin?.kind, () => triageIo($)).catch(() => undefined)
+    // host limit, unproven: `prompt.submit` may not fire under `claude -p`; then no list exists and `--pedido-stdin` packs are accepted
+    await triageSave(e.text, e.origin?.kind, () => triageIo($)).catch(err => console.error('dev-harness: triageSave failed:', err))
     return next(e)
   }).catch(failOpen)
 

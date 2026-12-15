@@ -209,7 +209,9 @@ export async function verifyPack(p: Pointer, snapshot: string | undefined, sessi
   const r = await io.dh(['pacote-cego', 'conferir', p.dir, '--manifest', p.manifest])
   if (r.code !== 0) return { why: `dh pacote-cego conferir: ${(r.err.trim().split('\n')[0] ?? '') || `saída ${r.code}`}` }
   const shas = (await io.read(`${p.dir}/pedido.shas`) ?? '').split('\n').filter(Boolean)
-  const alien = shas.findIndex(s => !session.has(s))
+  // No owner prompt saved (e.g. `claude -p`) and a declared origin (`--pedido-stdin`): nothing to match; the seal stays `não rodada`.
+  const declared = !session.size && (await io.read(`${p.dir}/pedido.origem`))?.trim() === 'declarada'
+  const alien = declared ? -1 : shas.findIndex(s => !session.has(s))
   if (!shas.length || alien >= 0) return { why: `a parte ${Math.max(alien, 0) + 1} do pedido.md não é um prompt do dono desta sessão (use os caminhos da seção dh:triage)` }
   const base = /^sha: ([0-9a-f]{40,64})$/m.exec(await io.read(`${p.dir}/base.txt`) ?? '')?.[1]
   return base ? { base } : { why: 'base.txt sem a linha "sha:"' }
