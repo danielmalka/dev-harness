@@ -212,6 +212,30 @@ test('B14 a part that is not an owner prompt of this session is denied', async (
   expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toContain('a parte 2')
 })
 
+test('B14b no owner prompt saved and pedido.origem declarada: the pointer is accepted; with a list, or origem mod, it is not', async ($, on) => {
+  world(on, { files: { ...pack([shaOf(9)]), [`${PACK}/pedido.origem`]: 'declarada\n' } })
+  await builder($)
+  expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toBe('')
+})
+
+test('B14c origem declarada does not excuse a part outside a non-empty session list', async ($, on) => {
+  world(on, { files: { ...pack([shaOf(9)]), [`${PACK}/pedido.origem`]: 'declarada\n' } })
+  await submit($, 'renomeie foo')
+  await builder($)
+  expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toContain('a parte 1')
+})
+
+test('B14d no owner prompt saved and origem mod (or missing) is still denied', async ($, on) => {
+  world(on, { files: { ...pack([shaOf(9)]), [`${PACK}/pedido.origem`]: 'mod\n' } })
+  await builder($)
+  expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toContain('a parte 1')
+})
+
+test('B14e a failing guardar-pedido never breaks the session (the error goes to the mod stderr; console is read-only in the test sandbox)', async ($, on) => {
+  world(on, { dhThrows: true })
+  expect((await submit($, 'renomeie foo')).text).toBe('renomeie foo')
+})
+
 test('B15 session.end runs limpar-sessao on the private folder of the session', async ($, on) => {
   const w = world(on)
   await $.session.end({ reason: 'other', sessionId: 'S1', resume: {} } as any)

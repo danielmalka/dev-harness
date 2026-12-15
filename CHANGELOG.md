@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.4 — 2026-12-15
+
+- **Conferente cego sem a lista de pedidos (mod do Claude Code)**. Numa execução `claude -p` o mod pode não guardar o prompt do dono, e todo ponteiro de pacote montado com `--pedido-stdin` (`pedido.origem: declarada`) era negado ("a parte 1 do pedido.md não é um prompt do dono desta sessão"), então nenhuma conferência rodava. Agora, sem nenhum prompt guardado e com `pedido.origem: declarada`, o mod aceita o ponteiro; as demais checagens (molde, instantâneo, MANIFEST, `conferir`) continuam e o selo fica `não rodada`. Com a lista presente, nada muda. A falha do `guardar-pedido` deixa de ser engolida: vai para o stderr do mod. Skill `triage` atualizada.
+
 ## 1.10.3 — 2026-12-15
 
 - **`dh triagem`**: no caminho sem hard link, quem perde o `O_EXCL` e abre o `TRIAGE.md` ainda vazio espera o vencedor escrever antes de tratar o arquivo como vazio, então não grava um segundo cabeçalho (teste novo).
