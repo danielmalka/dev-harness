@@ -33,6 +33,7 @@ type traceFacts struct {
 var (
 	// Readers of the triage labels. The writers are .skills/triage/SKILL.md and .agents/coordinator.md; internal/kit/rotulos_test.go pins both ends.
 	triageLine             = regexp.MustCompile(`(?m)^\W*Triagem: (INVESTIGAÇÃO|PERGUNTAR|SIMPLES|COMPLETO|DESLIGADA)([^\n]*)`)
+	reportAsksByTriage     = regexp.MustCompile(`^\W*Triagem: PERGUNTAR`)
 	reportStartsWithTriage = regexp.MustCompile(`^\W*Triagem: (INVESTIGAÇÃO|PERGUNTAR|SIMPLES|COMPLETO|DESLIGADA)`)
 	riseLine               = regexp.MustCompile(`(?m)^\W*Subi de (SIMPLES|simples)`)
 
@@ -182,28 +183,34 @@ func triageLevel(label string) string {
 var (
 	// provadoWord is `provado` as a whole word: "aprovado" contains it and is not the seal.
 	provadoWord = regexp.MustCompile(`(?i)\bprovado\b`)
-	// provadoSeal is the seal field of the report (`selo: provado`, markup allowed): the word alone, as in "não foi provado por
-	// comando", is prose and never the seal.
-	provadoSeal = regexp.MustCompile("(?im)\\bselo:[ \t`*_]*provado\\b([^\n]*)")
+	// sealField is the seal field of the report (`selo: provado`, markup allowed): its value is the seal. The word `provado` in
+	// prose ("não foi provado por comando") is never the seal.
+	sealField = regexp.MustCompile("(?im)\\bselo:[ \t`*_]*([^\n]*)")
+	// provadoValue is a seal value that starts with `provado` as a whole word: "aprovado" is not it.
+	provadoValue = regexp.MustCompile(`(?i)^provado\b`)
+	// negatedSeal is "verificado" or "revisado" inside a negation ("não foi verificado nem revisado"): it is no seal.
+	negatedSeal = regexp.MustCompile(`(?i)\b(?:n[ãa]o|sem|nunca|nem|nenhum|nenhuma)\b[^.\n;,]{0,30}?\b(?:verificado|revisado)\b`)
 )
 
 // sealOf reads the closing seal of the final report: "verificado" (simples), "verificado e revisado" (completo) or "provado"
-// (simples proved by command, no verifier), the last only in the seal field. A seal field that carries both words is
-// "provado e verificado": the two seals never meet.
+// (simples proved by command, no verifier), the last only in the seal field. When the report has a `selo:` field the seal is
+// read from it alone; else the body counts, and a "verificado" or "revisado" inside a negation ("não foi verificado") is no seal.
+// A seal field that carries both words is "provado e verificado": the two seals never meet.
 func sealOf(report string) string {
-	if m := provadoSeal.FindStringSubmatch(report); m != nil {
-		if strings.Contains(m[1], "verificado") {
+	scope, field := report, sealField.FindStringSubmatch(report)
+	if field != nil {
+		scope = field[1]
+	}
+	said := negatedSeal.ReplaceAllString(scope, "")
+	switch {
+	case field != nil && provadoValue.MatchString(scope):
+		if strings.Contains(said, "verificado") {
 			return "provado e verificado"
 		}
-		if !strings.Contains(report, "verificado") {
-			return "provado"
-		}
-		return "provado e verificado"
-	}
-	switch {
-	case strings.Contains(report, "verificado e revisado"):
+		return "provado"
+	case strings.Contains(said, "verificado e revisado"):
 		return "verificado e revisado"
-	case strings.Contains(report, "verificado"):
+	case strings.Contains(said, "verificado"):
 		return "verificado"
 	}
 	return ""

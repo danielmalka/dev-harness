@@ -290,12 +290,13 @@ test('R7 a harness whose session folder is lost (session without a usable id) de
   }
 })
 
-test('R11 without a harness (mode none) the lock does not apply: after a builder the reviewer code and the qa-verifier pass', async ($, on) => {
-  world(on, { mode: 'none' })
+test('R11 mode none: the builder pack is snapshotted like with a harness, the 3-line pointer is accepted and a bare verifier brief is denied', async ($, on) => {
+  const w = world(on, { mode: 'none', files: pack([shaOf(1)]) })
   await submit($, 'renomeie foo')
   await builder($)
-  expect(denied(await spawn($, 'dh:reviewer', 'Revise no modo code.'))).toBe('')
-  expect(denied(await spawn($, 'dh:qa-verifier', BRIEF))).toBe('')
+  expect(denied(await spawn($, 'dh:qa-verifier', BRIEF))).toContain('ponteiro de 3 linhas')
+  expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toBe('')
+  expect(w.dh.some(c => c.args.join(' ') === `pacote-cego conferir ${PACK} --manifest ${MANIFEST}`)).toBe(true)
 })
 
 test('R8 builderVisto on: an exception on the reviewer code path denies it (fail closed)', async ($, on) => {
