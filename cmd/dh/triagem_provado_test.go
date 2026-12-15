@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 const provadoYAML = "review_guide: REVIEW.md\ncommands:\n  test:\n    value: exit 0\n  lint:\n    value: null\n  build:\n    value: \"exit 0\"\n  run:\n    value: exit 0\n"
@@ -163,6 +164,28 @@ func TestAppendTriageRowLinkUnsupported(t *testing.T) {
 	}
 	got, _ := os.ReadFile(p)
 	if strings.Count(string(got), "| data |") != 1 || strings.Count(string(got), "| r |") != 2 {
+		t.Errorf("header or rows:\n%s", got)
+	}
+}
+
+// The O_EXCL winner has created the file but not written yet: the loser sees it empty, waits, and does not write a second header.
+func TestAppendTriageRowWaitsForTheCreatorOfAnEmptyFile(t *testing.T) {
+	old := linkFile
+	linkFile = func(string, string) error { return errors.New("operation not supported") }
+	defer func() { linkFile = old }()
+	p := filepath.Join(t.TempDir(), "TRIAGE.md")
+	if err := os.WriteFile(p, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		time.Sleep(30 * time.Millisecond)
+		os.WriteFile(p, []byte(triageHeader+"| w |\n"), 0o644)
+	}()
+	if err := appendTriageRow(p, []string{"r"}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(p)
+	if strings.Count(string(got), "| data |") != 1 || strings.Count(string(got), "| r |") != 1 || strings.Count(string(got), "| w |") != 1 {
 		t.Errorf("header or rows:\n%s", got)
 	}
 }

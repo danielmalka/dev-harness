@@ -177,6 +177,13 @@ func appendTriageRow(path string, cells []string) error {
 		return err
 	}
 	prefix := ""
+	// The O_EXCL winner (fallback above) creates the file empty and writes after: wait for it before taking an empty file for a stale one.
+	for i := 0; info.Size() == 0 && i < 100; i++ {
+		time.Sleep(5 * time.Millisecond)
+		if info, err = f.Stat(); err != nil {
+			return err
+		}
+	}
 	if info.Size() == 0 {
 		prefix = triageHeader
 	} else {
