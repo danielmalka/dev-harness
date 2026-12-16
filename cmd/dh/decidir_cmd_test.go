@@ -65,3 +65,27 @@ func TestDecidirUsageAndIO(t *testing.T) {
 		}
 	}
 }
+
+// An invalid questions file stops before the answers are read, and unreadable or malformed answers exit 1.
+func TestDecidirValidarCasosDeBorda(t *testing.T) {
+	validResp := `{"versao":1,"tema":"Banco","respondido_em":"2026-12-16T10:00:00Z","itens":[{"id":"db","decisao":"escolhida","opcao_id":"pg"}]}`
+	code, out, errOut := runDecidirFiles(t, `{"versao":2}`, validResp)
+	if code != 1 || out != "" || !strings.Contains(errOut, "versao: versão desconhecida") || strings.Contains(errOut, "itens[0]") {
+		t.Errorf("invalid perguntas: code=%d out=%q err=%q", code, out, errOut)
+	}
+	if code, out, errOut = runDecidirFiles(t, decidirPerguntas, `{`); code != 1 || out != "" || !strings.Contains(errOut, "JSON inválido") {
+		t.Errorf("malformed respostas: code=%d out=%q err=%q", code, out, errOut)
+	}
+	p := filepath.Join(t.TempDir(), "p.json")
+	if err := os.WriteFile(p, []byte(decidirPerguntas), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var o, e strings.Builder
+	if code := run([]string{"decidir", "--validar", p, "/nao/existe.json"}, strings.NewReader(""), &o, &e); code != 1 || o.String() != "" || e.String() == "" {
+		t.Errorf("missing respostas: code=%d out=%q err=%q", code, o.String(), e.String())
+	}
+	if code, _, errOut = runDecidirFiles(t, decidirPerguntas, `{"versao":1,"tema":"Banco","respondido_em":"2026-12-16T10:00:00Z","itens":[{"id":"db","decisao":"escolhida","opcao_id":"nao"},{"id":"x","decisao":"ok"}]}`); code != 1 ||
+		!strings.Contains(errOut, "itens[0].opcao_id") || !strings.Contains(errOut, "itens[1].id: item inexistente") {
+		t.Errorf("respostas violations: code=%d err=%q", code, errOut)
+	}
+}

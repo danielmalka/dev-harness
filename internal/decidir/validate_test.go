@@ -168,3 +168,86 @@ func TestValidarRespostasOK(t *testing.T) {
 		}
 	}
 }
+
+// R10, R11, R15: values exactly at each limit are accepted (counted in runes).
+func TestValidarPerguntasLimites(t *testing.T) {
+	rep := func(s string, n int) string { return strings.Repeat(s, n) }
+	opts := func(n int) string {
+		var o []string
+		for i := range n {
+			o = append(o, fmt.Sprintf(`{"id":"o%d","rotulo":"R"}`, i))
+		}
+		return "[" + strings.Join(o, ",") + "]"
+	}
+	one := func(extra string) string { return `[{"id":"i","titulo":"T","obrigatoria":true,` + extra + `}]` }
+	many := "[" + strings.TrimSuffix(func() string {
+		var b strings.Builder
+		for i := range 50 {
+			fmt.Fprintf(&b, `{"id":"i%d","titulo":"T","tipo":"texto","obrigatoria":true},`, i)
+		}
+		return b.String()
+	}(), ",") + "]"
+	cases := map[string]string{
+		"escolha com 2 opções":     doc("t", one(`"tipo":"escolha","opcoes":`+opts(2))),
+		"escolha com 10 opções":    doc("t", one(`"tipo":"escolha","opcoes":`+opts(10))),
+		"multipla com 2 opções":    doc("t", one(`"tipo":"multipla","opcoes":`+opts(2))),
+		"multipla com 10 opções":   doc("t", one(`"tipo":"multipla","opcoes":`+opts(10))),
+		"texto sem opcoes":         doc("t", one(`"tipo":"texto"`)),
+		"ok_ajustar_rejeitar":      doc("t", one(`"tipo":"ok_ajustar_rejeitar"`)),
+		"50 itens":                 doc("t", many),
+		"id de 40 caracteres":      doc("t", `[{"id":"`+rep("a", 40)+`","titulo":"T","tipo":"texto","obrigatoria":true}]`),
+		"id com _ e -":             doc("t", `[{"id":"a_b-1","titulo":"T","tipo":"texto","obrigatoria":true}]`),
+		"tema de 80 caracteres":    doc(rep("a", 80), baseItens),
+		"tema com barra":           doc("a/b", baseItens),
+		"titulo de 200":            doc("t", `[{"id":"i","titulo":"`+rep("a", 200)+`","tipo":"texto","obrigatoria":true}]`),
+		"contexto de 2000":         doc("t", one(`"tipo":"texto","contexto":"`+rep("é", 2000)+`"`)),
+		"recomendacao de 2000":     doc("t", one(`"tipo":"texto","recomendacao":"`+rep("é", 2000)+`"`)),
+		"descricao de 2000":        doc("t", one(`"tipo":"escolha","opcoes":[{"id":"a","rotulo":"A","descricao":"`+rep("é", 2000)+`"},{"id":"b","rotulo":"B"}]`)),
+		"obrigatoria false":        doc("t", `[{"id":"i","titulo":"T","tipo":"texto","obrigatoria":false}]`),
+		"contexto da raiz de 2000": `{"versao":1,"tema":"t","contexto":"` + rep("é", 2000) + `","itens":` + baseItens + `}`,
+	}
+	for name, in := range cases {
+		t.Run(name, func(t *testing.T) {
+			if vs := ValidarPerguntas([]byte(in)); len(vs) != 0 {
+				t.Errorf("violations: %v", vs)
+			}
+		})
+	}
+}
+
+// R11: an option id follows the same pattern as an item id; R10: a non-list opcoes is refused.
+func TestValidarPerguntasOpcoesInvalidas(t *testing.T) {
+	item := func(extra string) string {
+		return doc("t", `[{"id":"i","titulo":"T","obrigatoria":true,`+extra+`}]`)
+	}
+	cases := []struct{ name, in, path, msg string }{
+		{"id de opção fora do padrão", item(`"tipo":"escolha","opcoes":[{"id":"A B","rotulo":"A"},{"id":"b","rotulo":"B"}]`), "itens[0].opcoes[0].id", "[a-z0-9_-]"},
+		{"opcoes não é lista", item(`"tipo":"escolha","opcoes":"a"`), "itens[0].opcoes", "lista"},
+		{"opção não é objeto", item(`"tipo":"escolha","opcoes":["a","b"]`), "itens[0].opcoes[0]", "objeto"},
+		{"itens não é lista", `{"versao":1,"tema":"t","itens":{}}`, "itens", "lista"},
+		{"itens ausente", `{"versao":1,"tema":"t"}`, "itens", "campo obrigatório"},
+		{"versao como texto", `{"versao":"1","tema":"t","itens":` + baseItens + `}`, "versao", "versão desconhecida"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if vs := ValidarPerguntas([]byte(c.in)); !has(vs, c.path, c.msg) {
+				t.Errorf("want %s: %s, got %v", c.path, c.msg, vs)
+			}
+		})
+	}
+}
+
+// R12, R14: every violation is listed, not only the first, and a multipla may pick every option.
+func TestValidarRespostasListaTudo(t *testing.T) {
+	p, _ := ParsePerguntas([]byte(doc("t", baseItens)))
+	vs := ValidarRespostas(p, []byte(resp(`[{"id":"zz","decisao":"ok"},{"id":"pl","decisao":"ajustar"}]`)))
+	for _, w := range [][2]string{{"itens[0].id", "item inexistente"}, {"itens[1].texto", "preenchido"}, {"itens", `"db"`}} {
+		if !has(vs, w[0], w[1]) {
+			t.Errorf("missing %s: %s in %v", w[0], w[1], vs)
+		}
+	}
+	all := resp(`[{"id":"db","decisao":"escolhida","opcao_id":"a"},{"id":"mu","decisao":"escolhida","opcao_ids":["x","y","z"]}]`)
+	if vs := ValidarRespostas(p, []byte(all)); len(vs) != 0 {
+		t.Errorf("multipla with every option: %v", vs)
+	}
+}
