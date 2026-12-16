@@ -4,7 +4,7 @@ Esta é a lista exata do que congelou na 1.0.0 ([ADR-017](adr/ADR-017-contrato-1
 
 Cada item traz o fato (arquivo:linha) de onde vem. Base histórica do levantamento da superfície: 0.65.0, versão em que o contrato foi redigido.
 
-O teste `internal/kit/contrato_test.go` confere as seções 1 e 2 contra `.commands/` e contra o `usage()` do `dh` (`cmd/dh/main.go`). Quebra o teste: um arquivo novo, removido ou renomeado em `.commands/`; uma marca experimental além dos três comandos e do subcomando `dh triagem`; um subcomando novo, removido ou renomeado no `usage()`; e qualquer mudança no texto de uso de um subcomando no `usage()` ou no uso completo do `dh memory` (`memUsage`, com `--file`, `--expect` e `--from`) ou do `dh pacote-cego` (`pcUsage`) ou do `dh triagem` (`triagemUsage`). O teste não confere saídas, tokens, códigos de saída, campos do JSON nem chaves dos YAML. As linhas que começam com `- \`/dh:`, `- \`dh ` e `- Uso completo do` têm forma fixa, porque o teste as lê.
+O teste `internal/kit/contrato_test.go` confere as seções 1 e 2 contra `.commands/` e contra o `usage()` do `dh` (`cmd/dh/main.go`). Quebra o teste: um arquivo novo, removido ou renomeado em `.commands/`; uma marca experimental além dos três comandos e dos subcomandos `dh triagem` e `dh decidir`; um subcomando novo, removido ou renomeado no `usage()`; e qualquer mudança no texto de uso de um subcomando no `usage()` ou no uso completo do `dh memory` (`memUsage`, com `--file`, `--expect` e `--from`) ou do `dh pacote-cego` (`pcUsage`) ou do `dh triagem` (`triagemUsage`) ou do `dh decidir` (`decidirUsage`). O teste não confere saídas, tokens, códigos de saída, campos do JSON nem chaves dos YAML. As linhas que começam com `- \`/dh:`, `- \`dh ` e `- Uso completo do` têm forma fixa, porque o teste as lê.
 
 ## 1. Comandos `/dh:*`
 
@@ -33,7 +33,7 @@ Estável congela o nome e as formas de argumento citadas. Experimental pode muda
 
 Formas de argumento congeladas:
 
-- `/dh:review pr <n>`: `pr` só como primeiro token exato, seguido de dígitos. Fato: `.commands/review.md:3,27`.
+- `/dh:review pr <n>`: `pr` só como primeiro token exato, seguido de dígitos. Fato: `.commands/review.md:5,17`.
 - `/dh:review feature PRD-<n>`: o argumento inteiro é exatamente `feature PRD-<dígitos>`. Fato: `.commands/review.md:19`.
 - `/dh:setup bootstrap`. Fato: `.commands/setup.md:3,26`.
 
@@ -43,54 +43,56 @@ O resto do texto de argumento de cada comando (`argument-hint`) é orientação,
 
 Público congela o nome, as flags do uso, os códigos de saída, os tokens e os campos do `--json`. Interno pode mudar ou sair numa versão menor. O uso abaixo é o trecho exato do `usage()` (`cmd/dh/main.go`, `usage()`); os públicos vêm antes de `; internos:` e os experimentais depois, em `; experimentais:`. Experimental (ADR-017) é ainda mais livre que interno: nasce fora do congelamento e pode mudar de flags, saída e nome numa versão menor; só o CHANGELOG avisa.
 
-- `dh memory` — público. Uso: `memory <hash|write>`. Fato: `cmd/dh/main.go:169-251`.
-- `dh facts check` — público. Uso: `facts check [pasta-do-projeto]`. Fato: `cmd/dh/main.go:253-298`.
+- `dh memory` — público. Uso: `memory <hash|write>`. Fato: `cmd/dh/main.go:173-255`.
+- `dh facts check` — público. Uso: `facts check [pasta-do-projeto]`. Fato: `cmd/dh/main.go:257-302`.
 - `dh pacote-cego` — público. Uso: `pacote-cego <iniciar|fechar|diff|conferir|limpar|guardar-pedido|limpar-sessao>`. Pacote da conferência cega (cartão 440), camada portátil: funciona sem o mod. Fato: `cmd/dh/pacote_cego.go:15-104`, `internal/blindpack/blindpack.go`.
-- `dh snapshot prune` — público. Uso: `snapshot prune [--days N]`. Fato: `cmd/dh/main.go:74-86,429-441`.
-- `dh doctor` — público. Uso: `doctor [pasta-do-plugin-ou-raiz-do-kit]`. Fato: `cmd/dh/main.go:32-41`, `internal/doctor/doctor.go:24-78`.
-- `dh harness-path` — público. Uso: `harness-path [pasta] [--json]`. Fato: `cmd/dh/main.go:482-536`.
-- `dh link` — público. Uso: `link [nome] [--off] [pasta] [--json]`. Fato: `cmd/dh/main.go:546-585`.
-- `dh projects` — público. Uso: `projects [--json]`. Fato: `cmd/dh/main.go:587-617`.
-- `dh config` — público. Uso: `config [--json]`. Fato: `cmd/dh/main.go:628-665`.
-- `dh config set` — público. Uso: `config set <chave> <valor>`. Fato: `cmd/dh/main.go:628-649`, `internal/harness/config_set.go:9-23`.
-- `dh config unset` — público. Uso: `config unset <chave>`. Fato: `cmd/dh/main.go:628-649`, `internal/harness/config_set.go:9-23`.
-- `dh validate` — interno. Uso: `validate [--source-only] [caminho]`. Manutenção do kit. Fato: `cmd/dh/main.go:137-167`.
-- `dh build` — interno. Uso: `build [--targets os/arch,...] [--no-binaries]`. Manutenção do kit. Fato: `cmd/dh/main.go:93-135`.
+- `dh snapshot prune` — público. Uso: `snapshot prune [--days N]`. Fato: `cmd/dh/main.go:78-90,433-445`.
+- `dh doctor` — público. Uso: `doctor [pasta-do-plugin-ou-raiz-do-kit]`. Fato: `cmd/dh/main.go:32-41`, `internal/doctor/doctor.go:20-74`.
+- `dh harness-path` — público. Uso: `harness-path [pasta] [--json]`. Fato: `cmd/dh/main.go:486-534`.
+- `dh link` — público. Uso: `link [nome] [--off] [pasta] [--json]`. Fato: `cmd/dh/main.go:557-596`.
+- `dh projects` — público. Uso: `projects [--json]`. Fato: `cmd/dh/main.go:598-628`.
+- `dh config` — público. Uso: `config [--json]`. Fato: `cmd/dh/main.go:639-676`.
+- `dh config set` — público. Uso: `config set <chave> <valor>`. Fato: `cmd/dh/main.go:639-659`, `internal/harness/config_set.go:9-45`.
+- `dh config unset` — público. Uso: `config unset <chave>`. Fato: `cmd/dh/main.go:639-659`, `internal/harness/config_set.go:9-45`.
+- `dh validate` — interno. Uso: `validate [--source-only] [caminho]`. Manutenção do kit. Fato: `cmd/dh/main.go:141-171`.
+- `dh build` — interno. Uso: `build [--targets os/arch,...] [--no-binaries]`. Manutenção do kit. Fato: `cmd/dh/main.go:97-139`.
 - `dh triagem` — experimental. Uso: `triagem <antes|depois|fim>`. As três chamadas do caminho curto do nível simples (PRD-037, tarefa C): `antes` grava a linha inicial do `TRIAGE.md` e inicia o pacote cego; `depois` fecha o pacote e imprime arquivos e linhas, vetos V1 a V4 e V8, V5 lido da base, o resultado de cada comando de gate e `dispensa do qa-verifier: sim (selo provado)` ou `não (<motivos>)`, com o veredito `veredito.txt` no pacote quando sim (ADR-022); com `--pr <base>` ou `--sinais <base>` só lê o diff (`base...HEAD` ou a árvore), sem pacote nem gate; `fim` grava a linha final (12 colunas, subida `—` sem subida; resultado `provado` só com o veredito do pacote) e limpa o pacote. Só a sessão principal o roda (o mod nega a subagente). Fato: `cmd/dh/triagem.go`, `cmd/dh/triagem_diff.go`.
-- `dh snapshot subagents` — interno. Uso: `snapshot subagents`. O Claude Code não o chama mais desde a 2.1.323 (removeu a `subagentStatusLine`); fica por contrato, sem chamador. Fato: `cmd/dh/main.go:69-73`.
+- `dh decidir` — experimental. Uso: `decidir --validar <perguntas.json> [<respostas.json>]`. Confere o `perguntas.json` (schema v1, limites em caracteres: `tema` 80, `titulo` e `rotulo` 200, `contexto`, `descricao` e `recomendacao` 2000, `texto` de resposta 10 000, 1 a 50 itens, `id` de até 40, arquivo até 1 MiB: `versao`, `tema`, `itens` com `id`, `titulo`, `tipo`, `obrigatoria` e, em `escolha` e `multipla`, de 2 a 10 `opcoes`) e, se vier, o `respostas.json` contra as perguntas (`decisao` vale `ok`, `ajustar`, `rejeitar`, `escolhida`, `texto` ou `pulada`). Imprime `ok` e sai com 0, ou lista cada violação com o caminho do campo no stderr e sai com 1. O servidor e o formulário vêm em fatias seguintes (PRD-038). Fato: `cmd/dh/decidir.go`, `internal/decidir/validate.go`.
+- `dh snapshot subagents` — interno. Uso: `snapshot subagents`. O Claude Code não o chama mais desde a 2.1.323 (removeu a `subagentStatusLine`); fica por contrato, sem chamador. Fato: `cmd/dh/main.go:73-77`.
 
 Regras comuns aos públicos:
 
-- Sem subcomando, ou com um desconhecido, o `dh` imprime o uso no stderr e sai com 1. Fato: `cmd/dh/main.go:25-28,62-65`.
+- Sem subcomando, ou com um desconhecido, o `dh` imprime o uso no stderr e sai com 1. Fato: `cmd/dh/main.go:25-28,66-69`.
 - Erro de uso ou de E/S sai com 1. As mensagens de erro vão para o stderr, em pt-BR, e não são contrato.
-- Uso completo do `dh memory`: `uso: dh memory hash [--file MEMORY.md|FACTS.md] [pasta-do-projeto] | dh memory write --expect <sha256|absent> [--file MEMORY.md|FACTS.md] [--from <arquivo>] [pasta-do-projeto]`. Fato: `cmd/dh/main.go:174`.
+- Uso completo do `dh memory`: `uso: dh memory hash [--file MEMORY.md|FACTS.md] [pasta-do-projeto] | dh memory write --expect <sha256|absent> [--file MEMORY.md|FACTS.md] [--from <arquivo>] [pasta-do-projeto]`. Fato: `cmd/dh/main.go:178`.
 - Uso completo do `dh triagem`: `uso: dh triagem antes --id <tarefa> --base <ref> [--criterio <arquivo>] [--forcado <nível>] (--pedido-arquivo <arquivo>... | --pedido-stdin) | dh triagem depois (<dir> [--id <tarefa>] | [<dir>] --pr <base> | --sinais <base>) | dh triagem fim <dir> --id <tarefa> --nivel-final <nível> --resultado <valor> [--subida <texto>]`. As flags valem em qualquer posição; rodam no repo da pasta atual. Fato: `cmd/dh/triagem.go`.
+- Uso completo do `dh decidir`: `uso: dh decidir --validar <perguntas.json> [<respostas.json>]`. Fato: `cmd/dh/decidir.go`.
 - Uso completo do `dh pacote-cego`: `uso: dh pacote-cego iniciar --base <ref> (--pedido-arquivo <arquivo>... | --pedido-stdin) [--criterio <arquivo>] [--pasta <dir>] | dh pacote-cego fechar <dir> | dh pacote-cego diff <base> | dh pacote-cego conferir <dir> --manifest <sha256> | dh pacote-cego limpar <dir> | dh pacote-cego guardar-pedido --pasta <dir> | dh pacote-cego limpar-sessao <dir>`. As flags valem em qualquer posição; todos rodam no repo da pasta atual. Fato: `cmd/dh/pacote_cego.go:15`.
-- `harness-path`, `link`, `projects` e `config` aceitam as flags em qualquer posição. `memory` lê as flags antes da pasta. Fato: `cmd/dh/main.go:449-467`, `:180-184`.
+- `harness-path`, `link`, `projects` e `config` aceitam as flags em qualquer posição. `memory` lê as flags antes da pasta. Fato: `cmd/dh/main.go:453-471`, `:185-193,210-220`.
 - O invólucro `bin/dh` (`bin\dh.cmd` no Windows) sem o binário da plataforma avisa no stderr e sai com 1. Fato: `adapters/claude-code/plugin/bin/dh:21-26`, `adapters/claude-code/plugin/bin/dh.cmd:3-7`.
 
 Saídas por subcomando:
 
 | Subcomando | Saída padrão | Códigos de saída | Fato |
 | --- | --- | --- | --- |
-| `dh memory hash [--file MEMORY.md ou FACTS.md] [pasta-do-projeto]` | o sha256 do registro, ou `absent` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:174-203` |
-| `dh memory write --expect <sha256 ou absent> [--file MEMORY.md ou FACTS.md] [--from <arquivo>] [pasta-do-projeto]` | `written <sha256>`; o conteúdo novo vem do `--from` ou da entrada padrão | 0 gravou; 1 uso ou E/S; 3 o arquivo mudou desde a leitura, e nada foi gravado | `cmd/dh/main.go:171-172,205-246` |
-| `dh facts check [pasta-do-projeto]` | linha 1: `ok <n> fatos <m> candidatos` ou `absent`; linha 2: `sha <curto>` ou `sha ausente` (só quando a linha 1 sai ou há violação; nunca no modo none nem em erro de uso ou E/S) | 0 arquivo bom ou ausente; 1 violação, modo none ou erro | `cmd/dh/main.go:253-298` |
-| `dh snapshot prune [--days N]` | `removidos <n>`; padrão de 7 dias | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:74-86,429-441` |
-| `dh pacote-cego iniciar --base <ref> (--pedido-arquivo <arquivo>... ou --pedido-stdin) [--criterio <arquivo>] [--pasta <dir>]` | o caminho absoluto do pacote novo, `<pasta>/pacote-<id>` (padrão da pasta: `dh-pacote-cego` na pasta temporária do sistema; modo 700; nunca dentro do repo). Grava `pedido.md` (as partes na ordem, separadas pela linha `--- dh pacote-cego: parte seguinte ---`), `pedido.shas`, `pedido.origem` (`mod` com `--pedido-arquivo`, `declarada` com `--pedido-stdin`), `base.txt` (`ref:` e `sha:`), `criterio.md` (opcional) e `ANTES.sha256`, com a cópia deste em `$(git rev-parse --git-common-dir)/dh-pacote-cego/<id>/`; apaga pacotes e cópias com mais de 24 h | 0 ok; 1 uso, base inválida, parte vazia ou com a linha separadora, ou E/S | `cmd/dh/pacote_cego.go:106-150`, `internal/blindpack/blindpack.go:159-255` |
-| `dh pacote-cego fechar <dir>` | linha 1: o sha256 do `MANIFEST.sha256`; linha 2: `sinais: <n> arquivos, <m> linhas`. Grava `diff.patch` e `MANIFEST.sha256` (de novo no mesmo pacote numa segunda passagem) | 0 ok; 1 uso, não é pacote, git ou E/S | `cmd/dh/pacote_cego.go:51-58`, `internal/blindpack/blindpack.go:270-314` |
-| `dh pacote-cego diff <base>` | o diff único do pacote: `git diff-index -p --no-renames <base>` e, para cada arquivo não rastreado e não ignorado em ordem alfabética, `git diff --no-index /dev/null <arquivo>`; nunca escreve no índice | 0 ok; 1 uso ou git | `internal/blindpack/blindpack.go:86-119` |
-| `dh pacote-cego conferir <dir> --manifest <sha256>` | `confere`, `origem: <mod ou declarada>` e `dh: <versão> sha256:<sha do binário>`; na falha, nada no stdout e `não confere: <motivo>` no stderr | 0 confere; 1 qualquer erro: uso, MANIFEST, arquivo fora do MANIFEST ou que não bate, `ANTES.sha256` diferente da cópia, `pedido.md` que não é a concatenação das partes, `diff.patch` diferente do diff de agora, git ou E/S | `cmd/dh/pacote_cego.go:67-74`, `internal/blindpack/blindpack.go:354-452` |
-| `dh pacote-cego limpar <dir>` | `removidos <n>`: o pacote e a cópia do `ANTES` | 0 ok; 1 uso, pasta que não é pacote, git ou E/S | `cmd/dh/pacote_cego.go:75-82`, `internal/blindpack/blindpack.go:453-478` |
+| `dh memory hash [--file MEMORY.md ou FACTS.md] [pasta-do-projeto]` | o sha256 do registro, ou `absent` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:178-208` |
+| `dh memory write --expect <sha256 ou absent> [--file MEMORY.md ou FACTS.md] [--from <arquivo>] [pasta-do-projeto]` | `written <sha256>`; o conteúdo novo vem do `--from` ou da entrada padrão | 0 gravou; 1 uso ou E/S; 3 o arquivo mudou desde a leitura, e nada foi gravado | `cmd/dh/main.go:175-176,209-250` |
+| `dh facts check [pasta-do-projeto]` | linha 1: `ok <n> fatos <m> candidatos` ou `absent`; linha 2: `sha <curto>` ou `sha ausente` (só quando a linha 1 sai ou há violação; nunca no modo none nem em erro de uso ou E/S) | 0 arquivo bom ou ausente; 1 violação, modo none ou erro | `cmd/dh/main.go:257-302` |
+| `dh snapshot prune [--days N]` | `removidos <n>`; padrão de 7 dias | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:78-90,433-445` |
+| `dh pacote-cego iniciar --base <ref> (--pedido-arquivo <arquivo>... ou --pedido-stdin) [--criterio <arquivo>] [--pasta <dir>]` | o caminho absoluto do pacote novo, `<pasta>/pacote-<id>` (padrão da pasta: `dh-pacote-cego` na pasta temporária do sistema; modo 700; nunca dentro do repo). Grava `pedido.md` (as partes na ordem, separadas pela linha `--- dh pacote-cego: parte seguinte ---`), `pedido.shas`, `pedido.origem` (`mod` com `--pedido-arquivo`, `declarada` com `--pedido-stdin`), `base.txt` (`ref:` e `sha:`), `criterio.md` (opcional) e `ANTES.sha256`, com a cópia deste em `$(git rev-parse --git-common-dir)/dh-pacote-cego/<id>/`; apaga pacotes e cópias com mais de 24 h | 0 ok; 1 uso, base inválida, parte vazia ou com a linha separadora, ou E/S | `cmd/dh/pacote_cego.go:106-150`, `internal/blindpack/blindpack.go:166-255` |
+| `dh pacote-cego fechar <dir>` | linha 1: o sha256 do `MANIFEST.sha256`; linha 2: `sinais: <n> arquivos, <m> linhas`. Grava `diff.patch` e `MANIFEST.sha256` (de novo no mesmo pacote numa segunda passagem) | 0 ok; 1 uso, não é pacote, git ou E/S | `cmd/dh/pacote_cego.go:51-58`, `internal/blindpack/blindpack.go:299-326` |
+| `dh pacote-cego diff <base>` | o diff único do pacote: `git diff-index -p --no-renames <base>` e, para cada arquivo não rastreado e não ignorado em ordem alfabética, `git diff --no-index /dev/null <arquivo>`; nunca escreve no índice | 0 ok; 1 uso ou git | `internal/blindpack/blindpack.go:89-125` |
+| `dh pacote-cego conferir <dir> --manifest <sha256>` | `confere`, `origem: <mod ou declarada>` e `dh: <versão> sha256:<sha do binário>`; na falha, nada no stdout e `não confere: <motivo>` no stderr | 0 confere; 1 qualquer erro: uso, MANIFEST, arquivo fora do MANIFEST ou que não bate, `ANTES.sha256` diferente da cópia, `pedido.md` que não é a concatenação das partes, `diff.patch` diferente do diff de agora, git ou E/S | `cmd/dh/pacote_cego.go:67-74`, `internal/blindpack/blindpack.go:383-481` |
+| `dh pacote-cego limpar <dir>` | `removidos <n>`: o pacote e a cópia do `ANTES` | 0 ok; 1 uso, pasta que não é pacote, git ou E/S | `cmd/dh/pacote_cego.go:75-82`, `internal/blindpack/blindpack.go:483-507` |
 | `dh pacote-cego guardar-pedido --pasta <dir>` | linha 1: o caminho do arquivo novo `<dir>/pedido-<id>.md` (modo 600) com o stdin; linha 2: o sha256 dele. Uso do mod do Claude Code (`prompt.submit`): `<dir>` é a pasta privada da sessão, com prefixo `sessao-`; o `dh` a cria com modo 700 e uma marca `.dh-sessao` quando falta (e então apaga as pastas de sessão vizinhas com mais de 24 h, como o `limpar-sessao`), e recusa uma pasta existente sem a marca | 0 ok; 1 uso, pedido vazio ou com a linha separadora, nome sem o prefixo, pasta sem a marca, pasta dentro do repo, git ou E/S | `cmd/dh/pacote_cego.go:83-93`, `internal/blindpack/session.go:42-91` |
 | `dh pacote-cego limpar-sessao <dir>` | `removidos <n>`: a pasta da sessão (pedidos e pacotes) e as pastas de sessão vizinhas com mais de 24 h; só pastas com o prefixo `sessao-` e a marca `.dh-sessao`. Pasta já ausente não é erro | 0 ok; 1 uso, nome sem o prefixo, pasta sem a marca ou E/S | `cmd/dh/pacote_cego.go:94-100`, `internal/blindpack/session.go:93-131` |
-| `dh doctor [pasta]` | relatório em Markdown; a última linha é `status: aprovado` ou `status: reprovado (<motivo>)` | 0 aprovado; 1 reprovado | `internal/doctor/doctor.go:72-77` |
-| `dh harness-path [pasta]` | `mode: <repo, global ou none>` e, fora do none, `dir: <caminho>` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:475-480,512-515` |
-| `dh harness-path [pasta] --json` | `{"mode","dir","pdocs","metrics","defaults":{"mode","reviewers","worktree"},"linked_worktree"}`; `metrics` é `<home>/metrics/<nome>` (nome registrado do checkout principal, senão o nome da pasta dele; igual em todo worktree ligado; a pasta não é criada) ou `""` quando o nome do projeto é inválido (sem `<home>` o comando sai com 1, uso ou E/S); `defaults.reviewers` é o bloco YAML cru do `config.yaml` numa string; `defaults.worktree` é o valor efetivo (`on-request` quando ausente); `linked_worktree` é `null` ou `{"main","gitdir","commondir"}` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:516-537,539-545`, `internal/harness/resolve.go:10-13`, `internal/harness/worktree.go:13-17`, `internal/harness/metrics.go:7-24` |
-| `dh link [nome] [--off] [pasta]` | igual ao texto do `harness-path`; com `--json`, `{"mode","dir"}`; o aviso no stderr (saída 0) sai só quando o modo resolvido é `none` com a pasta ligada: `<home>/projects/<nome>/` tem `pdocs/` e nenhum de `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks/`, `prd/`, e `<pasta>/.harness/` não existe; a pasta do projeto vazia, inclusive a que o próprio `dh link` cria, conta como harness (PRD-017 R2): modo `global`, sem aviso | 0 ok; 1 uso, nome em conflito ou E/S | `cmd/dh/main.go:571-585` (aviso em `:579-581`), `internal/harness/pdocs.go:16-27` |
-| `dh projects` | uma linha por projeto: `<nome>`, `<modo>`, `<caminho>` e `<harness>` separados por tab; com `--json`, uma lista de `{"name","path","mode","harness"}` (`[]` quando vazia) | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:606-616`, `internal/harness/projects.go:13-18` |
-| `dh config` | `mode: <valor>` e `worktree: <valor gravado>`; com `--json`, `{"mode","worktree"}` com o `worktree` efetivo | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:656-664` |
-| `dh config set <chave> <valor>` e `dh config unset <chave>` | nada; chaves `mode` (`repo` ou `global`) e `worktree` (`always` ou `on-request`); `reviewers`, `projects` e qualquer outra chave são recusadas com saída 1 (a mensagem não é contrato) | 0 gravou; 1 entrada inválida, e o arquivo não muda | `internal/harness/config_set.go:9-23,39-56` |
+| `dh doctor [pasta]` | relatório em Markdown; a última linha é `status: aprovado` ou `status: reprovado (<motivo>)` | 0 aprovado; 1 reprovado | `internal/doctor/doctor.go:68-73` |
+| `dh harness-path [pasta]` | `mode: <repo, global ou none>` e, fora do none, `dir: <caminho>` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:479-484,516-519` |
+| `dh harness-path [pasta] --json` | `{"mode","dir","pdocs","metrics","defaults":{"mode","reviewers","worktree"},"linked_worktree"}`; `metrics` é `<home>/metrics/<nome>` (nome registrado do checkout principal, senão o nome da pasta dele; igual em todo worktree ligado; a pasta não é criada) ou `""` quando o nome do projeto é inválido (sem `<home>` o comando sai com 1, uso ou E/S); `defaults.reviewers` é o bloco YAML cru do `config.yaml` numa string; `defaults.worktree` é o valor efetivo (`on-request` quando ausente); `linked_worktree` é `null` ou `{"main","gitdir","commondir"}` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:520-534,536-547`, `internal/harness/resolve.go:10-13`, `internal/harness/worktree.go:13-17`, `internal/harness/metrics.go:7-24` |
+| `dh link [nome] [--off] [pasta]` | igual ao texto do `harness-path`; com `--json`, `{"mode","dir"}`; o aviso no stderr (saída 0) sai só quando o modo resolvido é `none` com a pasta ligada: `<home>/projects/<nome>/` tem `pdocs/` e nenhum de `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks/`, `prd/`, e `<pasta>/.harness/` não existe; a pasta do projeto vazia, inclusive a que o próprio `dh link` cria, conta como harness (PRD-017 R2): modo `global`, sem aviso | 0 ok; 1 uso, nome em conflito ou E/S | `cmd/dh/main.go:582-596` (aviso em `:592-594`), `internal/harness/pdocs.go:16-28` |
+| `dh projects` | uma linha por projeto: `<nome>`, `<modo>`, `<caminho>` e `<harness>` separados por tab; com `--json`, uma lista de `{"name","path","mode","harness"}` (`[]` quando vazia) | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:613-627`, `internal/harness/projects.go:13-18` |
+| `dh config` | `mode: <valor>` e `worktree: <valor gravado>`; com `--json`, `{"mode","worktree"}` com o `worktree` efetivo | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:661-675` |
+| `dh config set <chave> <valor>` e `dh config unset <chave>` | nada; chaves `mode` (`repo` ou `global`) e `worktree` (`always` ou `on-request`); `reviewers`, `projects` e qualquer outra chave são recusadas com saída 1 (a mensagem não é contrato) | 0 gravou; 1 entrada inválida, e o arquivo não muda | `internal/harness/config_set.go:9-23,25-59` |
 
 ## 3. Chaves dos três YAML
 
@@ -101,7 +103,7 @@ Congelam o nome, o tipo e o padrão. Um valor novo numa chave existente, ou uma 
 | Chave | Tipo e valores | Padrão | Quem lê | Fato |
 | --- | --- | --- | --- | --- |
 | `profile`, `profile_source` | texto | escrito pelo `/dh:setup` | `project-onboarding`, para comparar num novo setup | `profiles/examples/project.yaml:5-6` |
-| `commands.<nome>.value`, `commands.<nome>.source` | texto ou `null`; nomes usuais `test`, `lint`, `build`, `run`, e outros livres | escrito pelo `/dh:setup` | Coordenador, `qa-verifier`, `/dh:plan-loop`, `external-clis` | `profiles/examples/project.yaml:7-19`, `.commands/plan-loop.md:35` |
+| `commands.<nome>.value`, `commands.<nome>.source` | texto ou `null`; nomes usuais `test`, `lint`, `build`, `run`, e outros livres | escrito pelo `/dh:setup` | Coordenador, `qa-verifier`, `external-clis` | `profiles/examples/project.yaml:7-19`, `.agents/coordinator.md:101-104` |
 | `conventions_applied`, `conflicts`, `notes` | listas de texto | escrito pelo `/dh:setup` | `project-onboarding` | `profiles/examples/project.yaml:20-25` |
 | `review_guide` | caminho relativo ao repositório, sem `..` | `REVIEW.md`, escrito pelo `/dh:setup` | Coordenador (caminho crítico), `qa-verifier`, `reviewer` | `.skills/project-onboarding/SKILL.md:67`, `.agents/reviewer.md:81`, `profiles/examples/project.yaml:36` |
 | `reviewers.code`, `reviewers.document`, `reviewers.security` | lista de `claude`, `"cli:<binário>/<slug>"` ou `{reviewer: "cli:<binário>/<slug>", timeout_minutes: <n>}` | ausente: só Claude | Coordenador, `external-clis`, `/dh:plan-loop` | `.skills/external-clis/references/coordenador.md:5` |
@@ -125,11 +127,11 @@ Idioma: não há chave de idioma. Commits, PRs, código, comentários e docstrin
 | Chave | Tipo e valores | Padrão | Quem lê | Fato |
 | --- | --- | --- | --- | --- |
 | `mode` | `repo` ou `global` | ausente: o `/dh:setup` pergunta | `dh`, `/dh:setup` | `internal/harness/config.go:193-210`, `internal/harness/config_set.go:9` |
-| `worktree` | `always` ou `on-request` | ausente: `on-request` | `dh`, Coordenador | `internal/harness/config.go:193`, `cmd/dh/main.go:538-544` |
+| `worktree` | `always` ou `on-request` | ausente: `on-request` | `dh`, Coordenador | `internal/harness/config.go:193`, `cmd/dh/main.go:549-554` |
 | `reviewers` | bloco YAML com a forma de `reviewers` do `project.yaml` | ausente: o setup não copia nada | `dh harness-path --json`, `/dh:setup` (copia para o `project.yaml` novo) | `internal/harness/config.go:211-215`, `internal/harness/config_set.go:16-17` |
 | `projects` | mapa `"<caminho>": <nome>` | vazio | `dh` | `internal/harness/config.go:216`, `internal/harness/config_set.go:18-19` |
 
-Legado: `dashboard` e `language` são lidas, ignoradas e preservadas ao salvar; `dh config` e `dh doctor` avisam (`cmd/dh/main.go:619-626`).
+Legado: `dashboard` e `language` são lidas, ignoradas e preservadas ao salvar; `dh config` e `dh doctor` avisam (`cmd/dh/main.go:630-637`).
 
 ## 4. Layout da pasta do harness
 
@@ -140,7 +142,7 @@ Congelam os nomes de topo. O conteúdo e os ids dentro de `tasks/` e de `session
 | Caminho | O que é | Fato |
 | --- | --- | --- |
 | `<home>/config.yaml` | registro de projetos e padrões; só o `dh` escreve | `internal/harness/home.go:80` |
-| `<home>/projects/<nome>/` | harness dir no modo global | `internal/harness/home.go:59-75` |
+| `<home>/projects/<nome>/` | harness dir no modo global | `internal/harness/home.go:59-79` |
 | `<home>/projects/<nome>/pdocs/` | documentação do projeto, nos dois modos | `internal/harness/pdocs.go:9-14` |
 | `<home>/sessions/<session-id>.json` | instantâneo de sessão gravado pelo mod; conteúdo livre | `internal/harness/home.go:38` |
 | `<home>/metrics/<nome>/TRIAGE.md` | registro das decisões de triagem, uma linha por pedido; só o Coordenador escreve; não é harness dir | `internal/harness/metrics.go:7-24` |
@@ -153,7 +155,7 @@ Na árvore do projeto: `REVIEW.md` na raiz (o guia de revisão, quando o `review
 ## 5. Fora do contrato
 
 - Agentes, skills, templates e o texto dos comandos.
-- Os comandos experimentais (`/dh:plan-loop`, `/dh:dream`, `/dh:improve`), os subcomandos internos (`dh validate`, `dh build`, `dh snapshot subagents`) e o subcomando experimental `dh triagem`.
+- Os comandos experimentais (`/dh:plan-loop`, `/dh:dream`, `/dh:improve`), os subcomandos internos (`dh validate`, `dh build`, `dh snapshot subagents`) e os subcomandos experimentais `dh triagem` e `dh decidir`.
 - Os ids e o conteúdo de `tasks/` e de `sessions/`.
 - Os adapters `generic` e `antigravity` (e o layout `dist/antigravity/`), que são experimentais (ADR-019). Só o adapter `claude-code` é estável.
 - As mensagens de erro e o corpo do relatório do `dh doctor`, menos a linha `status:`.
