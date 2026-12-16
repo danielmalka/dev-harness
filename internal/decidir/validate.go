@@ -9,13 +9,29 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 )
 
 type walker struct {
 	vs []Violacao
 }
 
-func (w *walker) add(caminho, msg string) { w.vs = append(w.vs, Violacao{caminho, msg}) }
+func (w *walker) add(caminho, msg string) { w.vs = append(w.vs, viol(caminho, msg)) }
+
+// viol builds a violation; keys and values come from the file, so control characters (an ESC reaching the terminal) are escaped.
+func viol(caminho, msg string) Violacao { return Violacao{clean(caminho), clean(msg)} }
+
+func clean(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if unicode.IsControl(r) {
+			fmt.Fprintf(&b, `\u%04x`, r)
+		} else {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
 
 func join(base, campo string) string {
 	if base == "" {
@@ -61,7 +77,7 @@ func dupKeys(dados []byte) []Violacao {
 					if at == "" {
 						at = "(raiz)"
 					}
-					vs = append(vs, Violacao{at, fmt.Sprintf("chave repetida %q", key)})
+					vs = append(vs, viol(at, fmt.Sprintf("chave repetida %q", key)))
 				}
 				seen[key] = true
 				walk(dec, join(caminho, key))

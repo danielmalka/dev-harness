@@ -95,6 +95,8 @@ func TestChaveRepetida(t *testing.T) {
 	cases := []struct{ name, in, path string }{
 		{"raiz", `{"versao":1,"tema":"a","tema":"b","itens":` + baseItens + `}`, "(raiz)"},
 		{"item", doc("t", `[{"id":"i","id":"j","titulo":"T","tipo":"texto","obrigatoria":true}]`), "itens[0]"},
+		{"nested object", `{"versao":1,"tema":"t","extra":{"a":1,"a":2},"itens":` + baseItens + `}`, "extra"},
+		{"second array item", doc("t", `[{"id":"i","titulo":"T","tipo":"texto","obrigatoria":true},{"id":"j","id":"k","titulo":"T","tipo":"texto","obrigatoria":true}]`), "itens[1]"},
 		{"opção", doc("t", `[{"id":"i","titulo":"T","tipo":"escolha","obrigatoria":true,"opcoes":[{"id":"a","rotulo":"A","rotulo":"B"},{"id":"b","rotulo":"B"}]}]`), "itens[0].opcoes[0]"},
 	}
 	for _, c := range cases {
@@ -108,6 +110,22 @@ func TestChaveRepetida(t *testing.T) {
 	in := `{"versao":1,"tema":"t","respondido_em":"2026-12-16T10:00:00Z","itens":[{"id":"db","decisao":"escolhida","opcao_id":"a","opcao_id":"b"}]}`
 	if vs := ValidarRespostas(p, []byte(in)); !has(vs, "itens[0]", `chave repetida "opcao_id"`) {
 		t.Errorf("respostas: %v", vs)
+	}
+}
+
+func TestControlCharsEscaped(t *testing.T) {
+	in := `{"versao":1,"tema":"t","itens":` + baseItens + `,"x\u001b[31m":1,"y\u001b":1,"y\u001b":2}`
+	vs := violacoes([]byte(in))
+	if len(vs) != 3 {
+		t.Fatalf("violations: %v", vs)
+	}
+	for _, v := range vs {
+		if strings.ContainsRune(v.String(), 0x1b) {
+			t.Errorf("raw ESC in %q", v.String())
+		}
+	}
+	if !has(vs, `x\u001b[31m`, "campo desconhecido") || !has(vs, "(raiz)", `chave repetida "y\x1b"`) {
+		t.Errorf("got %v", vs)
 	}
 }
 
