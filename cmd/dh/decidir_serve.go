@@ -1,0 +1,72 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"time"
+
+	"github.com/danielmalka/dev-harness/internal/decidir"
+)
+
+// servirDecidir serves the form on a free loopback port and waits for the owner: the validated answers go to stdout once and
+// the exit is 0; Cancelar, a closed tab or ctx done is 2; `espera` (0 = no limit) running out is 3 (PRD-038 R16 to R20, R35).
+func servirDecidir(ctx context.Context, p decidir.Perguntas, espera time.Duration, stdout, stderr io.Writer) int {
+	srv := decidir.NovoServidor(p, time.Now)
+	return servirComServidor(ctx, srv, espera, stdout, stderr)
+}
+
+func servirComServidor(ctx context.Context, srv *decidir.Servidor, espera time.Duration, stdout, stderr io.Writer) int {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		printError(stderr, err.Error())
+		return decidirErro
+	}
+	srv.DefinirEndereco(ln.Addr().String())
+	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	served := make(chan error, 1)
+	go func() { served <- hs.Serve(ln) }()
+
+	url := "http://" + ln.Addr().String() + "/"
+	fmt.Fprintln(stderr, "dh decidir: formulário em "+url)
+	if err := abrirURL(url); err != nil {
+		fmt.Fprintln(stderr, "dh decidir: não consegui abrir o navegador ("+err.Error()+"); abra a URL acima")
+	}
+
+	var expira <-chan time.Time
+	if espera > 0 {
+		t := time.NewTimer(espera)
+		defer t.Stop()
+		expira = t.C
+	}
+	code := decidirEnviou
+	var saida []byte
+	select {
+	case r := <-srv.Resultado():
+		if r.Cancelada {
+			code = decidirCancelou
+		} else {
+			saida = r.JSON
+		}
+	case <-ctx.Done():
+		code = decidirCancelou
+	case <-expira:
+		code = decidirEsgotou
+	case err := <-served:
+		printError(stderr, err.Error())
+		return decidirErro
+	}
+	srv.Encerrar() // release the /eventos streams so Shutdown does not wait for them
+	sctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := hs.Shutdown(sctx); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		hs.Close()
+	}
+	if saida != nil {
+		fmt.Fprintf(stdout, "%s\n", saida)
+	}
+	return code
+}

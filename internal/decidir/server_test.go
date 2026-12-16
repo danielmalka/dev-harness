@@ -1,0 +1,348 @@
+package decidir
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+const perguntasJSON = `{"versao":1,"tema":"Banco","itens":[
+ {"id":"db","titulo":"Qual <script>alert(1)</script> banco?","tipo":"escolha","obrigatoria":true,"opcoes":[{"id":"pg","rotulo":"Postgres"},{"id":"my","rotulo":"MySQL"}]},
+ {"id":"plano","titulo":"Plano ok?","tipo":"ok_ajustar_rejeitar","obrigatoria":false},
+ {"id":"nota","titulo":"Nota","tipo":"texto","obrigatoria":false}]}`
+
+var relogio = time.Date(2026, 12, 16, 10, 0, 0, 0, time.FixedZone("BRT", -3*3600))
+
+func novo(t *testing.T) (*Servidor, *httptest.Server) {
+	t.Helper()
+	p, vs := ParsePerguntas([]byte(perguntasJSON))
+	if len(vs) > 0 {
+		t.Fatal(vs)
+	}
+	s := NovoServidor(p, func() time.Time { return relogio })
+	s.DefinirCarencia(80 * time.Millisecond)
+	ts := httptest.NewServer(s.Handler())
+	t.Cleanup(ts.Close)
+	if err := s.DefinirEndereco(ts.Listener.Addr().String()); err != nil {
+		t.Fatal(err)
+	}
+	return s, ts
+}
+
+func post(t *testing.T, url, body string) (int, string) {
+	t.Helper()
+	resp, err := http.Post(url, "application/json", strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, string(b)
+}
+
+func esperaResultado(t *testing.T, s *Servidor, d time.Duration) (Resposta, bool) {
+	t.Helper()
+	select {
+	case r := <-s.Resultado():
+		return r, true
+	case <-time.After(d):
+		return Resposta{}, false
+	}
+}
+
+func abreEventos(t *testing.T, ts *httptest.Server) context.CancelFunc {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	req, _ := http.NewRequestWithContext(ctx, "GET", ts.URL+"/eventos", nil)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ct := resp.Header.Get("Content-Type"); ct != "text/event-stream" {
+		t.Fatalf("content-type = %q", ct)
+	}
+	t.Cleanup(func() { cancel(); resp.Body.Close() })
+	return cancel
+}
+
+const envioValido = `{"itens":[{"id":"nota","decisao":"texto","texto":"ok"},{"id":"db","decisao":"escolhida","opcao_id":"pg"}]}`
+
+func TestEnviarValidoCompletaOrdenaEUmaVez(t *testing.T) {
+	s, ts := novo(t)
+	if code, body := post(t, ts.URL+"/enviar", envioValido); code != 200 || !strings.Contains(body, `"ok":true`) {
+		t.Fatalf("code=%d body=%s", code, body)
+	}
+	r, ok := esperaResultado(t, s, time.Second)
+	if !ok || r.Cancelada {
+		t.Fatalf("resultado = %+v ok=%v", r, ok)
+	}
+	var got struct {
+		Versao       int
+		Tema         string
+		RespondidoEm string `json:"respondido_em"`
+		Itens        []struct{ ID, Decisao string }
+	}
+	if err := json.Unmarshal(r.JSON, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Versao != 1 || got.Tema != "Banco" || got.RespondidoEm != "2026-12-16T10:00:00-03:00" {
+		t.Errorf("cabeçalho = %+v", got)
+	}
+	want := []string{"db:escolhida", "plano:pulada", "nota:texto"}
+	for i, it := range got.Itens {
+		if i >= len(want) || it.ID+":"+it.Decisao != want[i] {
+			t.Errorf("itens = %+v, want %v", got.Itens, want)
+			break
+		}
+	}
+	if !strings.Contains(string(r.JSON), "\n  ") {
+		t.Errorf("JSON não está indentado: %s", r.JSON)
+	}
+	if vs := ValidarRespostas(s.p, r.JSON); len(vs) > 0 {
+		t.Errorf("a saída não valida: %v", vs)
+	}
+	// R20: a second send gets 409 and produces no second result.
+	if code, _ := post(t, ts.URL+"/enviar", envioValido); code != 409 {
+		t.Errorf("segundo envio = %d, quero 409", code)
+	}
+	if _, ok := esperaResultado(t, s, 50*time.Millisecond); ok {
+		t.Error("segundo resultado entregue")
+	}
+}
+
+func TestEnviarInvalidoDevolve422EContinuaEsperando(t *testing.T) {
+	s, ts := novo(t)
+	for _, body := range []string{
+		`{"itens":[{"id":"plano","decisao":"ok"}]}`,                // mandatory db missing
+		`{"itens":[{"id":"db","decisao":"escolhida"},{"id":"x"}]}`, // missing option, unknown item
+		`{"itens":[{"id":"db","decisao":"escolhida","opcao_id":"pg"}],"extra":1}`,
+		`{"x":1}`, `[]`, `nao json`, `{"itens":3}`,
+	} {
+		code, out := post(t, ts.URL+"/enviar", body)
+		var v struct {
+			Violacoes []struct{ Caminho, Mensagem string }
+		}
+		if code != 422 || json.Unmarshal([]byte(out), &v) != nil || len(v.Violacoes) == 0 || v.Violacoes[0].Caminho == "" || v.Violacoes[0].Mensagem == "" {
+			t.Errorf("%s: code=%d out=%s", body, code, out)
+		}
+	}
+	if _, ok := esperaResultado(t, s, 50*time.Millisecond); ok {
+		t.Fatal("um envio inválido encerrou a sessão")
+	}
+	if code, _ := post(t, ts.URL+"/enviar", envioValido); code != 200 {
+		t.Errorf("envio válido depois do inválido = %d", code)
+	}
+}
+
+func TestCancelar(t *testing.T) {
+	s, ts := novo(t)
+	if code, _ := post(t, ts.URL+"/cancelar", ""); code != 200 {
+		t.Fatalf("code=%d", code)
+	}
+	if r, ok := esperaResultado(t, s, time.Second); !ok || !r.Cancelada || r.JSON != nil {
+		t.Errorf("resultado = %+v ok=%v", r, ok)
+	}
+	if code, _ := post(t, ts.URL+"/enviar", envioValido); code != 409 {
+		t.Errorf("envio depois de cancelar = %d, quero 409", code)
+	}
+}
+
+func TestHostEOrigemEstranhosSaoRecusados(t *testing.T) {
+	_, ts := novo(t)
+	porta := ts.Listener.Addr().String()[strings.LastIndexByte(ts.Listener.Addr().String(), ':'):]
+	get := func(host, origin string) int {
+		req, _ := http.NewRequest("GET", ts.URL+"/perguntas.json", nil)
+		if host != "" {
+			req.Host = host
+		}
+		if origin != "" {
+			req.Header.Set("Origin", origin)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	for _, h := range []string{"127.0.0.1" + porta, "localhost" + porta, "LOCALHOST" + porta} {
+		if c := get(h, ""); c != 200 {
+			t.Errorf("Host %s = %d", h, c)
+		}
+	}
+	for _, h := range []string{"evil.example" + porta, "127.0.0.1:1", "localhost", "127.0.0.1", "0.0.0.0" + porta, "evil.example"} {
+		if c := get(h, ""); c != http.StatusMisdirectedRequest {
+			t.Errorf("Host %s = %d, quero 421", h, c)
+		}
+	}
+	if c := get("", "http://evil.example"); c != 403 {
+		t.Errorf("Origin estranha = %d, quero 403", c)
+	}
+	if c := get("", ts.URL); c != 200 {
+		t.Errorf("Origin própria = %d", c)
+	}
+}
+
+func TestSemEnderecoTudoERecusado(t *testing.T) {
+	p, _ := ParsePerguntas([]byte(perguntasJSON))
+	s := NovoServidor(p, time.Now)
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, httptest.NewRequest("GET", "http://127.0.0.1:80/", nil))
+	if rec.Code != http.StatusMisdirectedRequest {
+		t.Errorf("code = %d", rec.Code)
+	}
+}
+
+func TestCorpoAcimaDeUmMiBERecusado(t *testing.T) {
+	s, ts := novo(t)
+	big := `{"itens":[{"id":"nota","decisao":"texto","texto":"` + strings.Repeat("a", MaxCorpo) + `"}]}`
+	if code, _ := post(t, ts.URL+"/enviar", big); code != http.StatusRequestEntityTooLarge {
+		t.Errorf("code = %d, quero 413", code)
+	}
+	if _, ok := esperaResultado(t, s, 50*time.Millisecond); ok {
+		t.Error("corpo grande encerrou a sessão")
+	}
+}
+
+func TestCabecalhosDeSegurancaEmTodaResposta(t *testing.T) {
+	_, ts := novo(t)
+	cases := []struct{ method, path, body string }{
+		{"GET", "/", ""}, {"GET", "/app.js", ""}, {"GET", "/app.css", ""}, {"GET", "/perguntas.json", ""}, {"GET", "/nao-existe", ""},
+		{"POST", "/enviar", "{"}, {"POST", "/perguntas.json", ""}, {"GET", "/enviar", ""},
+	}
+	for _, c := range cases {
+		req, _ := http.NewRequest(c.method, ts.URL+c.path, strings.NewReader(c.body))
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		for k, want := range map[string]string{"Content-Security-Policy": "default-src 'self'", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"} {
+			if got := resp.Header.Get(k); got != want {
+				t.Errorf("%s %s: %s = %q", c.method, c.path, k, got)
+			}
+		}
+	}
+	rec := httptest.NewRecorder()
+	novoSemRede(t).Handler().ServeHTTP(rec, httptest.NewRequest("GET", "http://x/", nil)) // refused requests carry them too
+	if rec.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Error("recusa sem cabeçalhos")
+	}
+}
+
+func novoSemRede(t *testing.T) *Servidor {
+	p, _ := ParsePerguntas([]byte(perguntasJSON))
+	return NovoServidor(p, time.Now)
+}
+
+func TestPaginaEAtivosEPerguntasComoTexto(t *testing.T) {
+	_, ts := novo(t)
+	resp, err := http.Get(ts.URL + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/html") || !strings.Contains(string(b), "<html") {
+		t.Errorf("página: %d %q", resp.StatusCode, resp.Header.Get("Content-Type"))
+	}
+	resp, err = http.Get(ts.URL + "/perguntas.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ = io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+		t.Errorf("content-type = %q", ct)
+	}
+	var got struct {
+		Tema  string
+		Itens []struct {
+			ID, Titulo, Tipo string
+			Obrigatoria      bool
+		}
+	}
+	if err := json.Unmarshal(b, &got); err != nil || got.Tema != "Banco" || len(got.Itens) != 3 ||
+		got.Itens[0].Titulo != "Qual <script>alert(1)</script> banco?" || !got.Itens[0].Obrigatoria {
+		t.Errorf("perguntas.json = %s (%v)", b, err)
+	}
+}
+
+// R19: the watch starts at the first /eventos connection, a reload (drop and reconnect inside the grace) does not cancel,
+// and the last connection dropping for longer than the grace does.
+func TestAbaFechadaCancelaERecarregarNao(t *testing.T) {
+	s, ts := novo(t)
+	if _, ok := esperaResultado(t, s, 200*time.Millisecond); ok {
+		t.Fatal("cancelou sem nunca ter havido conexão")
+	}
+	fecha := abreEventos(t, ts)
+	fecha() // reload: the old tab drops, the new page reconnects inside the grace period
+	time.Sleep(20 * time.Millisecond)
+	fecha2 := abreEventos(t, ts)
+	if _, ok := esperaResultado(t, s, 250*time.Millisecond); ok {
+		t.Fatal("recarregar cancelou")
+	}
+	outra := abreEventos(t, ts) // two tabs: closing one is not closing the form
+	fecha2()
+	if _, ok := esperaResultado(t, s, 250*time.Millisecond); ok {
+		t.Fatal("fechar uma de duas conexões cancelou")
+	}
+	t0 := time.Now()
+	outra()
+	r, ok := esperaResultado(t, s, 2*time.Second)
+	if !ok || !r.Cancelada {
+		t.Fatalf("aba fechada não cancelou: %+v ok=%v", r, ok)
+	}
+	if d := time.Since(t0); d < 60*time.Millisecond {
+		t.Errorf("cancelou antes da carência: %v", d)
+	}
+}
+
+func TestEncerrarLiberaOsEventos(t *testing.T) {
+	s, ts := novo(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, "GET", ts.URL+"/eventos", nil)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Encerrar()
+	done := make(chan struct{})
+	go func() { io.Copy(io.Discard, resp.Body); close(done) }() // the stream ends by itself once the server lets go
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("o fluxo /eventos não terminou depois de Encerrar")
+	}
+}
+
+func TestEnviarSemRaceComEventos(t *testing.T) {
+	s, ts := novo(t)
+	abreEventos(t, ts)
+	go http.Post(ts.URL+"/enviar", "application/json", strings.NewReader(envioValido))
+	if r, ok := esperaResultado(t, s, 2*time.Second); !ok || r.Cancelada {
+		t.Fatalf("resultado = %+v ok=%v", r, ok)
+	}
+}
+
+// A timer armed by an earlier drop must not cut short the grace period of a later one.
+func TestCarenciaContaDaUltimaQueda(t *testing.T) {
+	s, ts := novo(t)
+	abreEventos(t, ts)()
+	time.Sleep(50 * time.Millisecond)
+	fecha := abreEventos(t, ts)
+	t0 := time.Now()
+	fecha()
+	if r, ok := esperaResultado(t, s, 2*time.Second); !ok || !r.Cancelada {
+		t.Fatalf("resultado = %+v ok=%v", r, ok)
+	}
+	if d := time.Since(t0); d < 60*time.Millisecond {
+		t.Errorf("a carência da última queda foi encurtada: %v", d)
+	}
+}

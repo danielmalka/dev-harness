@@ -1,33 +1,68 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
 
 	"github.com/danielmalka/dev-harness/internal/decidir"
 )
 
-const decidirUsage = "uso: dh decidir --validar <perguntas.json> [<respostas.json>]"
+const decidirUsage = "uso: dh decidir [--validar] <perguntas.json> [<respostas.json>] [--espera <duração>]"
 
-// runDecidir is `dh decidir` (PRD-038 A, experimental, ADR-017): for now only `--validar`, which checks a questions file
-// and, when given, an answers file against it. Prints `ok` on success; each violation goes to stderr and exits 1.
+// Exit codes of `dh decidir` (PRD-038 R18); they do not change between minors.
+const (
+	decidirEnviou   = 0
+	decidirErro     = 1
+	decidirCancelou = 2
+	decidirEsgotou  = 3
+)
+
+// runDecidir is `dh decidir` (PRD-038, experimental, ADR-017). With `--validar` it checks a questions file and, when
+// given, an answers file against it; otherwise it serves the form and prints the validated answers (decidir_serve.go).
 func runDecidir(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	if len(args) < 2 || len(args) > 3 || args[0] != "--validar" {
-		printError(stderr, decidirUsage)
-		return 1
+	var pos []string
+	var validar bool
+	var espera time.Duration
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; {
+		case a == "--validar":
+			validar = true
+		case a == "--espera" && i+1 < len(args):
+			i++
+			d, err := time.ParseDuration(args[i])
+			if err != nil || d <= 0 {
+				printError(stderr, "--espera pede uma duração positiva, como 30m")
+				return decidirErro
+			}
+			espera = d
+		case strings.HasPrefix(a, "--"):
+			printError(stderr, decidirUsage)
+			return decidirErro
+		default:
+			pos = append(pos, a)
+		}
 	}
-	perguntas, err := readLimited(args[1])
+	if len(pos) == 0 || validar && (len(pos) > 2 || espera > 0) || !validar && len(pos) > 1 {
+		printError(stderr, decidirUsage)
+		return decidirErro
+	}
+	perguntas, err := readLimited(pos[0])
 	if err != nil {
 		printError(stderr, err.Error())
-		return 1
+		return decidirErro
 	}
 	p, vs := decidir.ParsePerguntas(perguntas)
-	if len(vs) == 0 && len(args) == 3 {
-		respostas, err := readLimited(args[2])
+	if len(vs) == 0 && len(pos) == 2 {
+		respostas, err := readLimited(pos[1])
 		if err != nil {
 			printError(stderr, err.Error())
-			return 1
+			return decidirErro
 		}
 		vs = decidir.ValidarRespostas(p, respostas)
 	}
@@ -35,10 +70,15 @@ func runDecidir(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		for _, v := range vs {
 			printError(stderr, v.String())
 		}
-		return 1
+		return decidirErro
+	}
+	if !validar {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		return servirDecidir(ctx, p, espera, stdout, stderr)
 	}
 	fmt.Fprintln(stdout, "ok")
-	return 0
+	return decidirEnviou
 }
 
 // readLimited reads a file but never more than one byte past the schema limit, so a huge file is refused without loading it.
