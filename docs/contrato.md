@@ -33,7 +33,7 @@ Estável congela o nome e as formas de argumento citadas. Experimental pode muda
 
 Formas de argumento congeladas:
 
-- `/dh:review pr <n>`: `pr` só como primeiro token exato, seguido de dígitos. Fato: `.commands/review.md:3,27`.
+- `/dh:review pr <n>`: `pr` só como primeiro token exato, seguido de dígitos. Fato: `.commands/review.md:5,17`.
 - `/dh:review feature PRD-<n>`: o argumento inteiro é exatamente `feature PRD-<dígitos>`. Fato: `.commands/review.md:19`.
 - `/dh:setup bootstrap`. Fato: `.commands/setup.md:3,26`.
 
@@ -103,7 +103,7 @@ Congelam o nome, o tipo e o padrão. Um valor novo numa chave existente, ou uma 
 | Chave | Tipo e valores | Padrão | Quem lê | Fato |
 | --- | --- | --- | --- | --- |
 | `profile`, `profile_source` | texto | escrito pelo `/dh:setup` | `project-onboarding`, para comparar num novo setup | `profiles/examples/project.yaml:5-6` |
-| `commands.<nome>.value`, `commands.<nome>.source` | texto ou `null`; nomes usuais `test`, `lint`, `build`, `run`, e outros livres | escrito pelo `/dh:setup` | Coordenador, `qa-verifier`, `/dh:plan-loop`, `external-clis` | `profiles/examples/project.yaml:7-19`, `.commands/plan-loop.md:35` |
+| `commands.<nome>.value`, `commands.<nome>.source` | texto ou `null`; nomes usuais `test`, `lint`, `build`, `run`, e outros livres | escrito pelo `/dh:setup` | Coordenador, `qa-verifier`, `/dh:plan-loop`, `external-clis` | `profiles/examples/project.yaml:7-19`, `.agents/coordinator.md:101-104` |
 | `conventions_applied`, `conflicts`, `notes` | listas de texto | escrito pelo `/dh:setup` | `project-onboarding` | `profiles/examples/project.yaml:20-25` |
 | `review_guide` | caminho relativo ao repositório, sem `..` | `REVIEW.md`, escrito pelo `/dh:setup` | Coordenador (caminho crítico), `qa-verifier`, `reviewer` | `.skills/project-onboarding/SKILL.md:67`, `.agents/reviewer.md:81`, `profiles/examples/project.yaml:36` |
 | `reviewers.code`, `reviewers.document`, `reviewers.security` | lista de `claude`, `"cli:<binário>/<slug>"` ou `{reviewer: "cli:<binário>/<slug>", timeout_minutes: <n>}` | ausente: só Claude | Coordenador, `external-clis`, `/dh:plan-loop` | `.skills/external-clis/references/coordenador.md:5` |
