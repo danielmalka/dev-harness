@@ -80,7 +80,7 @@ O ticket que um agente recebe. Tudo que ele precisa para começar sem perguntar 
 ### Fica de fora
 
 - Comportamento inventado quando há decisão aberta. Parar e reportar.
-- Mais de seis rodadas de correção sem sucesso. Devolver ao Coordenador com evidência.
+- Mais de dez rodadas de correção sem sucesso. Devolver ao Coordenador com evidência.
 - Fechar bug sem reprodução. Fica inconclusivo com a lacuna declarada.
 - Commit, push ou deploy sem autorização explícita.
 
@@ -159,7 +159,7 @@ Fluxo de engenharia com os comandos do kit. Nem toda tarefa passa por todas as e
 3. **Plan** o planejador fatia; o arquiteto entra se houver decisão cara de reverter e escreve o ADR. O Coordenador consulta MEMORY e, em área de risco, RISKS.
 4. **Tickets** um por fatia, cada um com sua lane; toda regra observável é citada por um ticket de teste.
 5. **Build** o implementador entrega a fatia com checks executados.
-6. **Verify e review** QA e revisor avaliam o estado estabilizado. Até seis rodadas de correção; depois, replanejar.
+6. **Verify e review** QA e revisor avaliam o estado estabilizado. Até dez rodadas de correção; depois, replanejar.
 7. **Revisão final** `/dh:review feature PRD-<n>` julga integração e aderência ao PRD; ao fechar, o Coordenador escreve o "Resumo executado" no PRD.
 8. **Release e handoff** prontidão sem publicar; estado transportável para a próxima sessão.
 
@@ -180,7 +180,7 @@ flowchart TB
     build --> review["/dh:review<br/>reviewer (modo code)"]
     verify --> ok{Aceite e revisão<br/>aprovados?}
     review --> ok
-    ok -->|não, até 6 rodadas| build
+    ok -->|não, até 10 rodadas| build
     ok -->|sim, todos os tickets| final["/dh:review feature PRD-007<br/>FEATURE APROVADA / REPROVADA / BLOQUEADA"]
     final -->|aprovada| release["/dh:release<br/>release-manager"]
     final -->|reprovada| build
