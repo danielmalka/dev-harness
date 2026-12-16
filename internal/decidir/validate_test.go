@@ -130,9 +130,9 @@ func TestControlCharsEscaped(t *testing.T) {
 }
 
 func TestFormatCharsEscaped(t *testing.T) {
-	in := `{"versao":"a\u202eb","tema":"t","itens":` + baseItens + `,"k\u202e":1,"acentuação":2}`
+	in := `{"versao":"a\u202eb","tema":"t","itens":` + baseItens + `,"k\u202e":1,"acentuação":2,"t\udb40\udc01":3}`
 	vs := violacoes([]byte(in))
-	if !has(vs, `k\u202e`, "campo desconhecido") || !has(vs, "versao", `a\u202eb`) || !has(vs, "acentuação", "campo desconhecido") {
+	if !has(vs, `k\u202e`, "campo desconhecido") || !has(vs, "versao", `a\u202eb`) || !has(vs, "acentuação", "campo desconhecido") || !has(vs, `t\U000e0001`, "campo desconhecido") {
 		t.Errorf("got %v", vs)
 	}
 	for _, v := range vs {
