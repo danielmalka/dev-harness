@@ -51,7 +51,7 @@ Os casos atuais deste kit, do id antigo de arquivo único para o novo local (10 
 | --- | --- |
 | `doc-validator-clean` | `evals/cases/doc-validator-clean/` |
 | `doc-validator-gap` | `evals/cases/doc-validator-gap/` |
-| `doc-validator-round-cap` | `evals/not-run/doc-validator-round-cap/` — a rejeição na sexta rodada precisa de uma falha real e não determinística no primeiro rascunho; nenhum prompt autocontido consegue roteirizá-la |
+| `doc-validator-round-cap` | `evals/not-run/doc-validator-round-cap/` — a rejeição na segunda rodada precisa de uma falha real e não determinística no primeiro rascunho; nenhum prompt autocontido consegue roteirizá-la |
 | `external-clis-attribution` | `evals/cases/external-clis-attribution/` |
 | `external-clis-merge-blocker` | `evals/cases/external-clis-merge-blocker/` |
 | `external-clis-missing-binary` | `evals/cases/external-clis-missing-binary/` |
