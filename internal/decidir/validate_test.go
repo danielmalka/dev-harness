@@ -142,6 +142,27 @@ func TestFormatCharsEscaped(t *testing.T) {
 	}
 }
 
+func TestLineSeparatorsAndReadErrorsEscaped(t *testing.T) {
+	in := `{"versao":1,"tema":"t","itens":` + baseItens + `,"a\u2028b":1,"c\u2029d":2}`
+	vs := violacoes([]byte(in))
+	if !has(vs, `a\u2028b`, "campo desconhecido") || !has(vs, `c\u2029d`, "campo desconhecido") {
+		t.Errorf("got %v", vs)
+	}
+	// a raw ESC inside a JSON string is a decoder error that quotes the byte; it must reach the output escaped
+	bad := "{\"versao\":1,\"tema\":\"a\x1bb\"}"
+	p, _ := ParsePerguntas([]byte(doc("t", baseItens)))
+	for _, got := range [][]Violacao{violacoes([]byte(bad)), ValidarRespostas(p, []byte(bad))} {
+		if len(got) != 1 || got[0].Caminho != "(arquivo)" {
+			t.Fatalf("got %v", got)
+		}
+		for _, r := range got[0].String() {
+			if r == 0x1b || r == 0x2028 || r == 0x2029 {
+				t.Errorf("raw %U in %q", r, got[0].String())
+			}
+		}
+	}
+}
+
 func TestValidarPerguntasOK(t *testing.T) {
 	in := `{"versao":1,"tema":"Ação — árvore","contexto":"c","itens":` + baseItens + `}`
 	if vs := violacoes([]byte(in)); len(vs) != 0 {

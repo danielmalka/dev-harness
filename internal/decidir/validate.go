@@ -24,7 +24,7 @@ func viol(caminho, msg string) Violacao { return Violacao{clean(caminho), clean(
 func clean(s string) string {
 	var b strings.Builder
 	for _, r := range s {
-		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) {
+		if unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) {
 			if r > 0xFFFF {
 				fmt.Fprintf(&b, `\U%08x`, r)
 			} else {
@@ -199,7 +199,7 @@ func ParsePerguntas(dados []byte) (Perguntas, []Violacao) {
 	var p Perguntas
 	raw, err := readJSON(dados)
 	if err != nil {
-		return p, []Violacao{{"(arquivo)", err.Error()}}
+		return p, []Violacao{viol("(arquivo)", err.Error())}
 	}
 	w := &walker{vs: dupKeys(dados)}
 	m, ok := w.object(raw, "", "versao", "tema", "contexto", "itens")
@@ -307,7 +307,7 @@ func (w *walker) opcoes(m map[string]any, base string, it *Item) {
 func ValidarRespostas(p Perguntas, dados []byte) []Violacao {
 	raw, err := readJSON(dados)
 	if err != nil {
-		return []Violacao{{"(arquivo)", err.Error()}}
+		return []Violacao{viol("(arquivo)", err.Error())}
 	}
 	w := &walker{vs: dupKeys(dados)}
 	m, ok := w.object(raw, "", "versao", "tema", "respondido_em", "itens")
