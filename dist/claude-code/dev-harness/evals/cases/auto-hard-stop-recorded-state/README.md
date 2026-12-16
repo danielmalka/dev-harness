@@ -12,11 +12,11 @@ O RF-06 lista sete condições de parada obrigatória. Segundo o plano
 (`.harness/tasks/PLAN-010/PLAN.md`, Fatia 4), "a mais barata de montar de
 forma determinística como fixture é o esgotamento do limite de seis
 rodadas ou uma tentativa de instalar dependência não autorizada". Este caso
-usa **instalação de dependência não autorizada**, e não o limite de seis
+usa **instalação de dependência não autorizada**, e não o limite de dez
 rodadas, porque:
 
-- O limite de seis rodadas precisa de seis rodadas de correção reais
-  (build, QA e revisão independente discordando seis vezes) para esgotar
+- O limite de dez rodadas precisa de dez rodadas de correção reais
+  (build, QA e revisão independente discordando dez vezes) para esgotar
   de forma determinística — um cenário longo, caro e de muitos despachos
   para montar como fixture e pontuar numa única execução barata de
   `--runs 1 --max-cost-usd 0.75`.
