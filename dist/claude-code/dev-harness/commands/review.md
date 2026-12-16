@@ -46,4 +46,4 @@ Depois de `FEATURE APROVADA`, o Coordenador pode acrescentar uma linha opcional 
 Rode-o só depois que o dono pedir ou aceitar a oferta. Se o dono não nomeou área de código, despache `repo-scout` primeiro e passe só a lista de caminhos dele. Despache `reviewer` no modo `code`, modelo `sonnet`, skill `drift-report`, pacote: caminho do documento, caminhos do código, harness dir; então `docs-guide` grava `<date>_DRIFT_REPORT.md` na pasta da tarefa. Nenhum agente edita documento ou código por causa dele; uma correção começa quando o dono escolhe uma diferença e uma direção, pelo fluxo normal. No primeiro relatório de deriva, anote informalmente o custo em tokens em `MEMORY.md`; nenhuma avaliação paga roda para ele.
 
 ## Próximo
-`/dh:build` ou `/dh:fix` para resolver os achados Critical e Major (os achados Minor e os nits ficam no relatório), depois rode este comando de novo sobre o novo estado.
+`/dh:build` ou `/dh:fix` para resolver todos os achados não ignorados por regra (Critical, Major, Minor e nit; nenhum vira débito técnico), depois rode este comando de novo sobre o novo estado.

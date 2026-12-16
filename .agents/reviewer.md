@@ -182,7 +182,7 @@ Modo `security`:
 
 ## Handoff de contexto
 
-O builder recebe os achados Critical e Major acionáveis, não uma reescrita; os achados Minor e os pontos menores ficam no relatório. No modo `security`, os builders recebem uma lista ordenada que conseguem corrigir e o release recebe o risco residual.
+O builder recebe todos os achados acionáveis, Minor e nit inclusive e salvo os ignorados por regra, não uma reescrita; nenhum vira débito técnico. No modo `security`, os builders recebem uma lista ordenada que conseguem corrigir e o release recebe o risco residual.
 
 ## Pare quando
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.0 — 2026-12-16
+
+- **Todo achado se resolve na própria fatia, e o limite de rodadas sobe para 10** (ADR-023, decisão do dono, 2026-12-16). Antes, só os achados Critical e Major iam ao escritor; Minor e nit ficavam no relatório e viravam débito técnico. Agora todo achado de QA ou de revisão que não seja ignorado por regra vai ao escritor e se resolve na mesma fatia. Uma rodada de código só é limpa quando não sobra achado aberto de nenhuma severidade (exceto os ignorados por regra). O limite de build/QA e de revisão de código ou de segurança passa de 6 para 10 rodadas; documento continua em 2. Muda texto em `AGENTS.md`, `coordinator.md`, `reviewer.md`, `build.md`, `review.md`, `auto.md`, `plan-loop.md`, nas skills `code-review`, `incremental-implementation`, `implementation-planning`, `systematic-debugging`, `regression-testing` e `document-review`, no `TASK.md`, no tutorial e no plano de produto. Sem mudança de comando, de saída ou de chave do `dh`; compatível com a 1.x.
+
 ## 1.11.0 — 2026-12-16
 
 - **`dh decidir --validar` (experimental, PRD-038 fatia A)**. Subcomando novo, experimental (ADR-017): `dh decidir --validar <perguntas.json> [<respostas.json>]` confere o schema v1 do formulário de decisões (`perguntas.json`) e, se vier, as respostas contra as perguntas. Imprime `ok` e sai com 0, ou lista cada violação com o caminho do campo no stderr e sai com 1: versão desconhecida, `id` repetido, `tipo` inválido, opção ausente, campo desconhecido, item inexistente, opção inexistente, item obrigatório sem resposta e `ajustar` sem texto. O servidor e a página vêm nas fatias seguintes. Pacote novo `internal/decidir`; contrato (`docs/contrato.md` §2), `usage()`, tutorial e README atualizados.

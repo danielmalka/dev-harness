@@ -24,7 +24,7 @@ O relatório do `incremental-implementation` (conclusão, evidência, arquivos a
 - Construa só dentro do conjunto de escrita autorizado; nomear um arquivo não autoriza editá-lo.
 - Nenhuma instalação, atualização ou remoção de dependência, nem commit, push, publicação ou deploy, sem autorização registrada para esta fatia.
 - O QA escreve testes depois que o builder termina e nunca edita código de produção; qualquer edição posterior invalida a evidência e a revisão afetadas, então rode as duas de novo sobre o novo estado. Num ticket de lane `teste (unitário)`, `teste (integração)` ou `teste (unitário e integração)`, uma correção roda de novo só a matriz do `qa-verifier`; `reviewer` nunca é despachado para essa lane.
-- Depois de seis rodadas de correção malsucedidas sobre o mesmo problema, reporte `blocked` ou `partial` e replaneje com o dono; trocar o modelo não zera esse limite.
+- Depois de dez rodadas de correção malsucedidas sobre o mesmo problema, reporte `blocked` ou `partial` e replaneje com o dono; trocar o modelo não zera esse limite.
 - Uma checagem obrigatória `failed` ou `not-run` significa `partial` ou `blocked`, nunca verificado.
 - Só o Coordenador escreve `.harness/MEMORY.md`, `EPOCHAL.md` e `RISKS.md`.
 
