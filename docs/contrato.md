@@ -103,7 +103,7 @@ Congelam o nome, o tipo e o padrão. Um valor novo numa chave existente, ou uma 
 | Chave | Tipo e valores | Padrão | Quem lê | Fato |
 | --- | --- | --- | --- | --- |
 | `profile`, `profile_source` | texto | escrito pelo `/dh:setup` | `project-onboarding`, para comparar num novo setup | `profiles/examples/project.yaml:5-6` |
-| `commands.<nome>.value`, `commands.<nome>.source` | texto ou `null`; nomes usuais `test`, `lint`, `build`, `run`, e outros livres | escrito pelo `/dh:setup` | Coordenador, `qa-verifier`, `/dh:plan-loop`, `external-clis` | `profiles/examples/project.yaml:7-19`, `.agents/coordinator.md:101-104` |
+| `commands.<nome>.value`, `commands.<nome>.source` | texto ou `null`; nomes usuais `test`, `lint`, `build`, `run`, e outros livres | escrito pelo `/dh:setup` | Coordenador, `qa-verifier`, `external-clis` | `profiles/examples/project.yaml:7-19`, `.agents/coordinator.md:101-104` |
 | `conventions_applied`, `conflicts`, `notes` | listas de texto | escrito pelo `/dh:setup` | `project-onboarding` | `profiles/examples/project.yaml:20-25` |
 | `review_guide` | caminho relativo ao repositório, sem `..` | `REVIEW.md`, escrito pelo `/dh:setup` | Coordenador (caminho crítico), `qa-verifier`, `reviewer` | `.skills/project-onboarding/SKILL.md:67`, `.agents/reviewer.md:81`, `profiles/examples/project.yaml:36` |
 | `reviewers.code`, `reviewers.document`, `reviewers.security` | lista de `claude`, `"cli:<binário>/<slug>"` ou `{reviewer: "cli:<binário>/<slug>", timeout_minutes: <n>}` | ausente: só Claude | Coordenador, `external-clis`, `/dh:plan-loop` | `.skills/external-clis/references/coordenador.md:5` |
