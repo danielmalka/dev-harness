@@ -24,7 +24,7 @@ func viol(caminho, msg string) Violacao { return Violacao{clean(caminho), clean(
 func clean(s string) string {
 	var b strings.Builder
 	for _, r := range s {
-		if unicode.IsControl(r) {
+		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) {
 			fmt.Fprintf(&b, `\u%04x`, r)
 		} else {
 			b.WriteRune(r)

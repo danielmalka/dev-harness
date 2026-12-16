@@ -129,6 +129,19 @@ func TestControlCharsEscaped(t *testing.T) {
 	}
 }
 
+func TestFormatCharsEscaped(t *testing.T) {
+	in := `{"versao":"a\u202eb","tema":"t","itens":` + baseItens + `,"k\u202e":1,"acentuação":2}`
+	vs := violacoes([]byte(in))
+	if !has(vs, `k\u202e`, "campo desconhecido") || !has(vs, "versao", `a\u202eb`) || !has(vs, "acentuação", "campo desconhecido") {
+		t.Errorf("got %v", vs)
+	}
+	for _, v := range vs {
+		if strings.ContainsRune(v.String(), 0x202e) {
+			t.Errorf("raw U+202E in %q", v.String())
+		}
+	}
+}
+
 func TestValidarPerguntasOK(t *testing.T) {
 	in := `{"versao":1,"tema":"Ação — árvore","contexto":"c","itens":` + baseItens + `}`
 	if vs := violacoes([]byte(in)); len(vs) != 0 {
