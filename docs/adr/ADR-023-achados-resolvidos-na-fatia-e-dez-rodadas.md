@@ -30,7 +30,7 @@
 - Fica mais fácil: nenhum achado fica esquecido no relatório.
 - Fica mais difícil: mais rodadas e mais custo por fatia; o teto de 10 é limite, não meta.
 - Textos que mudam no mesmo PR: `AGENTS.md`, `.agents/coordinator.md` (item 8, "Limites", "Convergência", Dúvida), `.agents/reviewer.md`, `.commands/build.md`, `.commands/review.md`, `.commands/auto.md`, `.commands/plan-loop.md`, as skills `code-review`, `incremental-implementation`, `implementation-planning`, `systematic-debugging`, `regression-testing` e `document-review`, `templates/TASK.md`, `docs/tutorial.html`, `docs/tutoriais/templates.*`, `docs/plano-produto.html`, `CHANGELOG.md` (1.12.0) e o roadmap.
-- Fica como história, sem edição: PRDs, ADRs e relatórios de revisão anteriores que citam 6 rodadas, e os casos de `evals/`.
+- Fica como história, sem edição: PRDs, ADRs e relatórios de revisão anteriores que citam 6 rodadas, e as menções antigas em `evals/` (resultados e `REASON.md` de execuções passadas). O README de `evals/cases/auto-hard-stop-recorded-state/`, o caso `evals/not-run/doc-validator-round-cap/` e a referência rápida de `harness-evaluation` descrevem o limite vigente e foram atualizados.
 
 ## 4. Validação
 
