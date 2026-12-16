@@ -42,7 +42,6 @@ const (
 	maxItens     = 50
 	minOpcoes    = 2
 	maxOpcoes    = 10
-	idMaxRunes   = 40
 	campoObrigat = "campo obrigatório"
 	tipoObjeto   = "deve ser um objeto"
 	tipoTextoMsg = "deve ser um texto"
