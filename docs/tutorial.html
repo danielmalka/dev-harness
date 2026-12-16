@@ -726,6 +726,23 @@ agy --agent coordinator --model gemini-pro-orchestrator-neon</code></pre></div>
       <p>Para arquivar a memória, achar o que se repete entre tarefas ou consertar o próprio kit, veja <a href="#manutencao">Manutenção e avaliação</a>, na seção Avançado.</p>
       <h3>Entender antes de mexer: /dh:understand</h3>
       <p>Pergunte em forma de comportamento ("onde o reset de senha passa?"). O <code>repo-scout</code> devolve entradas, dependências e fluxo, só leitura.</p>
+      <h3>Decidir num formulário: dh decidir (experimental)</h3>
+      <p>Para levar ao dono várias decisões independentes de uma vez, o agente grava um <code>perguntas.json</code> e o confere com <code>dh decidir --validar perguntas.json</code>. O subcomando é experimental desde a 1.11.0 e, por ora, só valida: o formulário no navegador vem em fatias seguintes (PRD-038). Saída <code>ok</code> e código 0 quando o arquivo vale; senão uma violação por linha no stderr, com o caminho do campo (<code>itens[2].opcoes[0].id</code>), e código 1. Campo desconhecido, <code>id</code> repetido, <code>versao</code> diferente de 1 e opção ausente em <code>escolha</code> são recusados.</p>
+      <p>Schema v1 de <code>perguntas.json</code>: <code>versao</code> (1), <code>tema</code> (1 a 80 caracteres), <code>contexto</code> (opcional), <code>itens</code> (1 a 50). Cada item tem <code>id</code> (<code>[a-z0-9_-]</code>, até 40), <code>titulo</code>, <code>tipo</code>, <code>obrigatoria</code> (sem padrão) e, opcionais, <code>contexto</code> e <code>recomendacao</code>. O <code>tipo</code> vale <code>escolha</code> (uma opção), <code>multipla</code> (uma ou mais), ambos com 2 a 10 <code>opcoes</code> (<code>id</code>, <code>rotulo</code>, <code>descricao</code> opcional com a consequência), <code>ok_ajustar_rejeitar</code> ou <code>texto</code> (os dois sem <code>opcoes</code>).</p>
+      <div class="table-wrap"><pre><code>{
+  "versao": 1,
+  "tema": "Banco de dados",
+  "itens": [
+    {"id": "db", "titulo": "Qual banco?", "tipo": "escolha", "obrigatoria": true,
+     "recomendacao": "Postgres, já está no CI.",
+     "opcoes": [
+       {"id": "pg", "rotulo": "Postgres", "descricao": "Migrações com transação."},
+       {"id": "my", "rotulo": "MySQL"}
+     ]},
+    {"id": "plano", "titulo": "O plano está certo?", "tipo": "ok_ajustar_rejeitar", "obrigatoria": false}
+  ]
+}</code></pre></div>
+      <p>Schema v1 de <code>respostas.json</code>: <code>versao</code>, <code>tema</code> (igual ao das perguntas), <code>respondido_em</code> (RFC 3339 com fuso) e <code>itens</code> com <code>id</code>, <code>decisao</code> e, conforme ela, <code>opcao_id</code>, <code>opcao_ids</code> e <code>texto</code>. A <code>decisao</code> vale <code>ok</code>, <code>ajustar</code> (exige <code>texto</code>) ou <code>rejeitar</code> (<code>texto</code> opcional) no tipo <code>ok_ajustar_rejeitar</code>; <code>escolhida</code> em <code>escolha</code> (com <code>opcao_id</code>) e <code>multipla</code> (com <code>opcao_ids</code>, sem repetição); <code>texto</code> (com <code>texto</code> preenchido) em <code>texto</code>; e <code>pulada</code> só em item não obrigatório, que também pode faltar. Com os dois arquivos, <code>dh decidir --validar perguntas.json respostas.json</code> recusa item inexistente, opção inexistente, item obrigatório sem resposta e <code>ajustar</code> sem texto.</p>
 
       <h2 id="configuracao"><span class="n">06</span>Configuração</h2>
       <h3><code>.harness/project.yaml</code></h3>

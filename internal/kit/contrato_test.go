@@ -21,6 +21,8 @@ var (
 	memUsageConst          = regexp.MustCompile(`(?m)^\tconst memUsage = "([^"\n]+)"$`)
 	contractMemUsageLine   = regexp.MustCompile("(?m)^- Uso completo do `dh memory`: `([^`]+)`\\.")
 	triagemUsageConst      = regexp.MustCompile(`(?m)^const triagemUsage = "([^"\n]+)"$`)
+	decidirUsageConst      = regexp.MustCompile(`(?m)^const decidirUsage = "([^"\n]+)"$`)
+	contractDecidirLine    = regexp.MustCompile("(?m)^- Uso completo do `dh decidir`: `([^`]+)`\\.")
 	contractTriagemLine    = regexp.MustCompile("(?m)^- Uso completo do `dh triagem`: `([^`]+)`\\.")
 	pcUsageConst           = regexp.MustCompile(`(?m)^const pcUsage = "([^"\n]+)"$`)
 	contractPcUsageLine    = regexp.MustCompile("(?m)^- Uso completo do `dh pacote-cego`: `([^`]+)`\\.")
@@ -221,7 +223,7 @@ func TestContractPacoteCegoFullUsage(t *testing.T) {
 	}
 }
 
-// PRD-037 C: `dh triagem` is the only experimental subcommand (ADR-017); it hides its flags in triagemUsage, quoted whole in the contract.
+// PRD-037 C, PRD-038 A: triagem and decidir are the only experimental subcommands (ADR-017); each quotes its whole usage from its const in the contract.
 func TestContractExperimentalSubcommand(t *testing.T) {
 	var experimental []string
 	for key := range contractSubcommands(readRepoFile(t, "docs/contrato.md")) {
@@ -229,8 +231,9 @@ func TestContractExperimentalSubcommand(t *testing.T) {
 			experimental = append(experimental, name)
 		}
 	}
-	if got := strings.Join(experimental, ","); got != "triagem" {
-		t.Errorf("experimental subcommands = %q, want only triagem", got)
+	sort.Strings(experimental)
+	if got := strings.Join(experimental, ","); got != "decidir,triagem" {
+		t.Errorf("experimental subcommands = %q, want decidir,triagem", got)
 	}
 	m := triagemUsageConst.FindStringSubmatch(readRepoFile(t, "cmd/dh/triagem.go"))
 	if m == nil {
@@ -242,6 +245,17 @@ func TestContractExperimentalSubcommand(t *testing.T) {
 	}
 	if c[1] != m[1] {
 		t.Errorf("dh triagem: contract %q, triagemUsage %q", c[1], m[1])
+	}
+	d := decidirUsageConst.FindStringSubmatch(readRepoFile(t, "cmd/dh/decidir.go"))
+	if d == nil {
+		t.Fatal("const decidirUsage not found in cmd/dh/decidir.go")
+	}
+	cd := contractDecidirLine.FindStringSubmatch(readRepoFile(t, "docs/contrato.md"))
+	if cd == nil {
+		t.Fatal("docs/contrato.md section 2 has no line `- Uso completo do dh decidir`")
+	}
+	if cd[1] != d[1] {
+		t.Errorf("dh decidir: contract %q, decidirUsage %q", cd[1], d[1])
 	}
 }
 

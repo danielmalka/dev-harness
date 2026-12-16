@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.0 — 2026-12-16
+
+- **`dh decidir --validar` (experimental, PRD-038 fatia A)**. Subcomando novo, experimental (ADR-017): `dh decidir --validar <perguntas.json> [<respostas.json>]` confere o schema v1 do formulário de decisões (`perguntas.json`) e, se vier, as respostas contra as perguntas. Imprime `ok` e sai com 0, ou lista cada violação com o caminho do campo no stderr e sai com 1: versão desconhecida, `id` repetido, `tipo` inválido, opção ausente, campo desconhecido, item inexistente, opção inexistente, item obrigatório sem resposta e `ajustar` sem texto. O servidor e a página vêm nas fatias seguintes. Pacote novo `internal/decidir`; contrato (`docs/contrato.md` §2), `usage()`, tutorial e README atualizados.
+
 ## 1.10.4 — 2026-12-15
 
 - **Conferente cego sem a lista de pedidos (mod do Claude Code)**. Numa execução `claude -p` o mod pode não guardar o prompt do dono, e todo ponteiro de pacote montado com `--pedido-stdin` (`pedido.origem: declarada`) era negado ("a parte 1 do pedido.md não é um prompt do dono desta sessão"), então nenhuma conferência rodava. Agora, sem nenhum prompt guardado e com `pedido.origem: declarada`, o mod aceita o ponteiro; as demais checagens (molde, instantâneo, MANIFEST, `conferir`) continuam e o selo fica `não rodada`. Com a lista presente, nada muda. A falha do `guardar-pedido` deixa de ser engolida: vai para o stderr do mod. Skill `triage` atualizada.
