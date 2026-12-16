@@ -92,8 +92,8 @@ Termos: **dono** é quem responde ao formulário; **agente** é quem grava as pe
 - R8 Quando um `id` de item ou de opção se repete dentro do seu nível, então o `dh` recusa o arquivo.
 - R9 Quando um campo não pertence ao schema, então o `dh` recusa o arquivo (campo desconhecido é erro, para pegar erro de digitação).
 - R10 Quando `tipo` é `escolha` ou `multipla`, então o item deve ter de 2 a 10 opções; quando é `ok_ajustar_rejeitar` ou `texto`, então não deve ter opções.
-- R11 O `id` de item e de opção deve casar `[a-z0-9_-]{1,40}`. A entrada deve ter de 1 a 50 itens; `titulo` até 200 caracteres; `contexto`, `descricao` e `recomendacao` até 2000 caracteres cada. Os limites são premissa do PRD e o planejador pode ajustá-los com justificativa.
-- R12 Quando `respostas` não responde um item com `obrigatoria: true`, então a validação recusa. Quando um item não obrigatório fica sem resposta, então a validação o aceita com `decisao: pulada`.
+- R11 O `id` de item e de opção deve casar `[a-z0-9_-]{1,40}`. A entrada deve ter de 1 a 50 itens; `titulo` até 200 caracteres; `contexto`, `descricao` e `recomendacao` até 2000 caracteres cada. Os limites são premissa do PRD e o planejador pode ajustá-los com justificativa. Decisão de implementação da fatia A: o `texto` de uma resposta tem até 10 000 caracteres.
+- R12 Quando `respostas` não responde um item com `obrigatoria: true`, então a validação recusa. Quando um item não obrigatório fica sem resposta, então a validação o aceita com `decisao: pulada`. Decisão de implementação da fatia A: `obrigatoria` é campo obrigatório de cada item no schema, sem valor padrão.
 - R13 Quando a decisão é `ajustar`, então o `texto` deve vir preenchido (ajustar sem dizer o quê não dá ação ao agente). Quando é `rejeitar`, então o `texto` pode vir vazio.
 - R14 Quando `opcao_id` ou `opcao_ids` citam uma opção que o item não tem, então a validação recusa. Um item `escolha` deve ter exatamente 1 opção; um item `multipla` deve ter de 1 a N opções.
 - R15 O `tema` deve ter de 1 a 80 caracteres. O `dh` deriva o nome de arquivo do `tema` por slug (`[a-z0-9-]`, sem barra, sem ponto inicial); `tema` que vira slug vazio é recusado.

@@ -245,12 +245,6 @@ func (w *walker) opcoes(m map[string]any, base string, it *Item) {
 	}
 }
 
-// ValidarPerguntas lists every violation of the questions file; empty means valid.
-func ValidarPerguntas(dados []byte) []Violacao {
-	_, vs := ParsePerguntas(dados)
-	return vs
-}
-
 // ValidarRespostas lists every violation of an answers file against its (valid) questions; empty means valid.
 func ValidarRespostas(p Perguntas, dados []byte) []Violacao {
 	raw, err := readJSON(dados)

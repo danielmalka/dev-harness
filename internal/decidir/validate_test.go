@@ -16,6 +16,12 @@ func doc(tema, itens string) string {
 	return fmt.Sprintf(`{"versao":1,"tema":%q,"itens":%s}`, tema, itens)
 }
 
+// violacoes is the violation list of a questions file.
+func violacoes(dados []byte) []Violacao {
+	_, vs := ParsePerguntas(dados)
+	return vs
+}
+
 // has reports whether some violation is at caminho and mentions msg.
 func has(vs []Violacao, caminho, msg string) bool {
 	for _, v := range vs {
@@ -78,7 +84,7 @@ func TestValidarPerguntas(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if vs := ValidarPerguntas([]byte(c.in)); !has(vs, c.path, c.msg) {
+			if vs := violacoes([]byte(c.in)); !has(vs, c.path, c.msg) {
 				t.Errorf("want %s: %s, got %v", c.path, c.msg, vs)
 			}
 		})
@@ -87,12 +93,12 @@ func TestValidarPerguntas(t *testing.T) {
 
 func TestValidarPerguntasOK(t *testing.T) {
 	in := `{"versao":1,"tema":"Ação — árvore","contexto":"c","itens":` + baseItens + `}`
-	if vs := ValidarPerguntas([]byte(in)); len(vs) != 0 {
+	if vs := violacoes([]byte(in)); len(vs) != 0 {
 		t.Fatalf("violations: %v", vs)
 	}
 	// limits count runes, not bytes: 200 two-byte runes are fine
 	titulo := strings.Repeat("é", 200)
-	if vs := ValidarPerguntas([]byte(doc("t", `[{"id":"i","titulo":"`+titulo+`","tipo":"texto","obrigatoria":true}]`))); len(vs) != 0 {
+	if vs := violacoes([]byte(doc("t", `[{"id":"i","titulo":"`+titulo+`","tipo":"texto","obrigatoria":true}]`))); len(vs) != 0 {
 		t.Errorf("rune limit: %v", vs)
 	}
 }
@@ -208,7 +214,7 @@ func TestValidarPerguntasLimites(t *testing.T) {
 	}
 	for name, in := range cases {
 		t.Run(name, func(t *testing.T) {
-			if vs := ValidarPerguntas([]byte(in)); len(vs) != 0 {
+			if vs := violacoes([]byte(in)); len(vs) != 0 {
 				t.Errorf("violations: %v", vs)
 			}
 		})
@@ -230,7 +236,7 @@ func TestValidarPerguntasOpcoesInvalidas(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if vs := ValidarPerguntas([]byte(c.in)); !has(vs, c.path, c.msg) {
+			if vs := violacoes([]byte(c.in)); !has(vs, c.path, c.msg) {
 				t.Errorf("want %s: %s, got %v", c.path, c.msg, vs)
 			}
 		})
