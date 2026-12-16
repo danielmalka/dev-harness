@@ -94,6 +94,15 @@ func (w *walker) str(m map[string]any, campo, base string, required bool, max in
 	return s, true
 }
 
+// nonEmpty is a required string field that must not be empty or only spaces.
+func (w *walker) nonEmpty(m map[string]any, campo, base string, max int) string {
+	s, ok := w.str(m, campo, base, true, max)
+	if ok && strings.TrimSpace(s) == "" {
+		w.add(join(base, campo), tipoNaoVazio)
+	}
+	return s
+}
+
 func (w *walker) id(m map[string]any, base string) (string, bool) {
 	s, ok := w.str(m, "id", base, true, 0)
 	if ok && !idPattern.MatchString(s) {
@@ -174,7 +183,7 @@ func (w *walker) item(raw any, base string, seen map[string]bool) Item {
 		}
 		seen[it.ID] = true
 	}
-	it.Titulo, _ = w.str(m, "titulo", base, true, maxTitulo)
+	it.Titulo = w.nonEmpty(m, "titulo", base, maxTitulo)
 	it.Contexto, _ = w.str(m, "contexto", base, false, maxLongo)
 	it.Recomendacao, _ = w.str(m, "recomendacao", base, false, maxLongo)
 	if v, present := m["obrigatoria"]; !present {
@@ -182,13 +191,13 @@ func (w *walker) item(raw any, base string, seen map[string]bool) Item {
 	} else if it.Obrigatoria, ok = v.(bool); !ok {
 		w.add(join(base, "obrigatoria"), tipoBoolMsg)
 	}
-	it.Tipo, _ = w.str(m, "tipo", base, true, 0)
-	switch it.Tipo {
-	case "":
-	case TipoEscolha, TipoMultipla, TipoOAR, TipoTexto:
+	tipo, present := w.str(m, "tipo", base, true, 0)
+	switch {
+	case !present:
+	case tipo == TipoEscolha || tipo == TipoMultipla || tipo == TipoOAR || tipo == TipoTexto:
+		it.Tipo = tipo
 	default:
-		w.add(join(base, "tipo"), fmt.Sprintf("tipo inválido %q: use escolha, multipla, ok_ajustar_rejeitar ou texto", it.Tipo))
-		it.Tipo = ""
+		w.add(join(base, "tipo"), fmt.Sprintf("tipo inválido %q: use escolha, multipla, ok_ajustar_rejeitar ou texto", tipo))
 	}
 	w.opcoes(m, base, &it)
 	return it
@@ -230,7 +239,7 @@ func (w *walker) opcoes(m map[string]any, base string, it *Item) {
 			}
 			seen[o.ID] = true
 		}
-		o.Rotulo, _ = w.str(om, "rotulo", ob, true, maxRotulo)
+		o.Rotulo = w.nonEmpty(om, "rotulo", ob, maxRotulo)
 		o.Descricao, _ = w.str(om, "descricao", ob, false, maxLongo)
 		it.Opcoes = append(it.Opcoes, o)
 	}

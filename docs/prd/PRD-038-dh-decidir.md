@@ -130,7 +130,7 @@ Termos: **dono** é quem responde ao formulário; **agente** é quem grava as pe
 - `docs/tutorial.html`: seção nova "Decidir num formulário", com o schema v1, um `perguntas.json` de exemplo, os códigos de saída, o modo sem navegador e o aviso de rodar sem tempo limite do shell (R33).
 - `docs/contrato.md` §2: linha `dh decidir` como `experimental`, com o uso completo e o fato `cmd/dh/decidir*.go`; mais `internal/kit/contrato_test.go` e `cmd/dh/main.go` (`usage()`). Recomendação: manter experimental até a fatia C provar o desenho; promover a público numa minor posterior, por decisão do dono, depois de uso real (promover congela flags, códigos de saída e campos até a 2.0).
 - `CHANGELOG.md`: uma entrada por fatia, dizendo que o subcomando é experimental.
-- `docs/glossario.md` §7 (e `internal/kit/rotulos_test.go`): `perguntas.json`, `respostas.json` e os valores de `decisao`, porque agentes os leem; o planejador confere se a lista pede a inclusão.
+- `docs/glossario.md` §7 (e `internal/kit/rotulos_test.go`): `perguntas.json`, `respostas.json` e os valores de `decisao`, porque agentes os leem; o planejador confere se a lista pede a inclusão. Conferido em 2026-12-16: sem inclusão (`rotuloPar` exige forma antiga em inglês e não há par); a cobertura fica no teste do pacote `internal/decidir`.
 - `.skills/requirements-discovery/SKILL.md` e `.commands/discover.md` (fatia C): oferta do formulário, quem o roda e a fronteira (R30 a R32).
 - `cmd/dh/main.go`, `cmd/dh/decidir*.go` e `internal/decidir/` (nome do pacote a critério do planejador): código e testes.
 - `AGENTS.md`: sem mudança prevista. Se o dono fixar a decisão P2 ou P3 como regra, o planejador acrescenta a linha ao `AGENTS.md`.
