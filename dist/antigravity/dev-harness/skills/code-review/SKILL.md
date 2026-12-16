@@ -37,7 +37,7 @@ Uma fatia estabilizada precisa de um juiz que não seja o autor (merge, handoff,
 9. **Devolva, somente leitura.** Nunca edite o produto, os testes, as fontes do kit nem os registros do harness. Você não tem a ferramenta Write e não escreve arquivo de relatório; devolva o relatório inline: a linha `Status da revisão:`, as contagens por severidade e no máximo 5 achados bloqueantes como `local · título` (conte o restante), dentro do limite de resposta. Um revisor de CLI nunca escreve; quem executa a chamada escreve o relatório. Só o Coordenador escreve `.harness/MEMORY.md`, `EPOCHAL.md` e `RISKS.md`; reporte de volta um incidente real.
 
 ## Reentrada
-Os estados são `open`, `closed`, `escalated`; um achado é identificado por local e título. Leia só o delta desde o último estado revisado, o estado de cada achado anterior e os achados Critical ou Major novos no delta.
+Os estados são `open`, `closed`, `escalated`; um achado é identificado por local e título. Leia só o delta desde o último estado revisado, o estado de cada achado anterior e todos os achados novos no delta, de qualquer severidade.
 
 - Só você fecha um achado: o relato do autor de que foi corrigido o deixa `open`. `closed` cobre corrigido e confirmado e resolvido com evidência (`intentional`, `noise`).
 - Não reabra um achado `closed` no mesmo local e cenário sem evidência nova; cite evidência nova para mudar uma severidade.
