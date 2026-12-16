@@ -40,6 +40,44 @@ func readJSON(dados []byte) (any, error) {
 	return v, nil
 }
 
+// dupKeys lists every key repeated inside one object (the decoder into a map would keep the last value silently).
+// The data already decoded as valid JSON, so token errors cannot happen here.
+func dupKeys(dados []byte) []Violacao {
+	var vs []Violacao
+	var walk func(dec *json.Decoder, caminho string)
+	walk = func(dec *json.Decoder, caminho string) {
+		tok, err := dec.Token()
+		if err != nil {
+			return
+		}
+		switch tok {
+		case json.Delim('{'):
+			seen := map[string]bool{}
+			for dec.More() {
+				k, _ := dec.Token()
+				key, _ := k.(string)
+				if seen[key] {
+					at := caminho
+					if at == "" {
+						at = "(raiz)"
+					}
+					vs = append(vs, Violacao{at, fmt.Sprintf("chave repetida %q", key)})
+				}
+				seen[key] = true
+				walk(dec, join(caminho, key))
+			}
+			dec.Token() // closing brace
+		case json.Delim('['):
+			for i := 0; dec.More(); i++ {
+				walk(dec, fmt.Sprintf("%s[%d]", caminho, i))
+			}
+			dec.Token() // closing bracket
+		}
+	}
+	walk(json.NewDecoder(bytes.NewReader(dados)), "")
+	return vs
+}
+
 // object checks v is an object whose keys are all in allowed (an unknown field is an error, R9).
 func (w *walker) object(v any, caminho string, allowed ...string) (map[string]any, bool) {
 	m, ok := v.(map[string]any)
@@ -143,7 +181,7 @@ func ParsePerguntas(dados []byte) (Perguntas, []Violacao) {
 	if err != nil {
 		return p, []Violacao{{"(arquivo)", err.Error()}}
 	}
-	w := &walker{}
+	w := &walker{vs: dupKeys(dados)}
 	m, ok := w.object(raw, "", "versao", "tema", "contexto", "itens")
 	if !ok {
 		return p, w.vs
@@ -251,7 +289,7 @@ func ValidarRespostas(p Perguntas, dados []byte) []Violacao {
 	if err != nil {
 		return []Violacao{{"(arquivo)", err.Error()}}
 	}
-	w := &walker{}
+	w := &walker{vs: dupKeys(dados)}
 	m, ok := w.object(raw, "", "versao", "tema", "respondido_em", "itens")
 	if !ok {
 		return w.vs

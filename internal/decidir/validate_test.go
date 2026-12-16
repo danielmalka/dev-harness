@@ -91,6 +91,26 @@ func TestValidarPerguntas(t *testing.T) {
 	}
 }
 
+func TestChaveRepetida(t *testing.T) {
+	cases := []struct{ name, in, path string }{
+		{"raiz", `{"versao":1,"tema":"a","tema":"b","itens":` + baseItens + `}`, "(raiz)"},
+		{"item", doc("t", `[{"id":"i","id":"j","titulo":"T","tipo":"texto","obrigatoria":true}]`), "itens[0]"},
+		{"opção", doc("t", `[{"id":"i","titulo":"T","tipo":"escolha","obrigatoria":true,"opcoes":[{"id":"a","rotulo":"A","rotulo":"B"},{"id":"b","rotulo":"B"}]}]`), "itens[0].opcoes[0]"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if vs := violacoes([]byte(c.in)); !has(vs, c.path, "chave repetida") {
+				t.Errorf("want %s: chave repetida, got %v", c.path, vs)
+			}
+		})
+	}
+	p, _ := ParsePerguntas([]byte(doc("t", baseItens)))
+	in := `{"versao":1,"tema":"t","respondido_em":"2026-12-16T10:00:00Z","itens":[{"id":"db","decisao":"escolhida","opcao_id":"a","opcao_id":"b"}]}`
+	if vs := ValidarRespostas(p, []byte(in)); !has(vs, "itens[0]", `chave repetida "opcao_id"`) {
+		t.Errorf("respostas: %v", vs)
+	}
+}
+
 func TestValidarPerguntasOK(t *testing.T) {
 	in := `{"versao":1,"tema":"Ação — árvore","contexto":"c","itens":` + baseItens + `}`
 	if vs := violacoes([]byte(in)); len(vs) != 0 {

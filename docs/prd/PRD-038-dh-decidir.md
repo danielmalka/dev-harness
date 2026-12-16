@@ -90,7 +90,7 @@ Termos: **dono** é quem responde ao formulário; **agente** é quem grava as pe
 
 - R7 Quando `versao` é diferente de 1 ou ausente, então o `dh` recusa o arquivo e diz qual versão sabe ler.
 - R8 Quando um `id` de item ou de opção se repete dentro do seu nível, então o `dh` recusa o arquivo.
-- R9 Quando um campo não pertence ao schema, então o `dh` recusa o arquivo (campo desconhecido é erro, para pegar erro de digitação).
+- R9 Quando um campo não pertence ao schema, então o `dh` recusa o arquivo (campo desconhecido é erro, para pegar erro de digitação). Decisão de implementação da fatia A: chave repetida no mesmo objeto também é recusada, com o caminho do objeto e a chave, em `perguntas` e em `respostas`.
 - R10 Quando `tipo` é `escolha` ou `multipla`, então o item deve ter de 2 a 10 opções; quando é `ok_ajustar_rejeitar` ou `texto`, então não deve ter opções.
 - R11 O `id` de item e de opção deve casar `[a-z0-9_-]{1,40}`. A entrada deve ter de 1 a 50 itens; `titulo` até 200 caracteres; `contexto`, `descricao` e `recomendacao` até 2000 caracteres cada. Os limites são premissa do PRD e o planejador pode ajustá-los com justificativa. Decisão de implementação da fatia A: o `texto` de uma resposta tem até 10 000 caracteres.
 - R12 Quando `respostas` não responde um item com `obrigatoria: true`, então a validação recusa. Quando um item não obrigatório fica sem resposta, então a validação o aceita com `decisao: pulada`. Decisão de implementação da fatia A: `obrigatoria` é campo obrigatório de cada item no schema, sem valor padrão.
