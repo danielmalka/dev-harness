@@ -203,6 +203,7 @@ async function carregar() {
     const r = await fetch('/perguntas.json');
     if (!r.ok) throw new Error(String(r.status));
     const p = await r.json();
+    if (fim) return; /* Cancelar or Enviar finished the session while the questions were loading */
     document.title = p.tema + ' · dh decidir';
     $('titulo').textContent = p.tema;
     if (p.contexto) {
@@ -215,6 +216,7 @@ async function carregar() {
     estado('');
     $('enviar').disabled = false;
   } catch (err) {
+    if (fim) return;
     estado('Não consegui carregar as perguntas. Feche esta aba e rode o comando de novo.');
   }
 }
