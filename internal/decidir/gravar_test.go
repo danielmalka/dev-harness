@@ -98,3 +98,40 @@ func TestGravarFalhaDeEscritaNaoDeixaArquivo(t *testing.T) {
 		t.Errorf("sobrou arquivo parcial: %v", es)
 	}
 }
+
+func TestGravarRecusaSymlinkParaForaDaRaiz(t *testing.T) {
+	for _, alvo := range []string{"decisoes", "docs"} {
+		raiz, fora := t.TempDir(), t.TempDir()
+		var link string
+		if alvo == "docs" {
+			link = filepath.Join(raiz, "docs")
+		} else {
+			os.MkdirAll(filepath.Join(raiz, "docs"), 0o755)
+			link = filepath.Join(raiz, "docs", "decisoes")
+		}
+		if err := os.Symlink(fora, link); err != nil {
+			t.Skipf("symlink indisponível: %v", err)
+		}
+		if _, err := Gravar(raiz, "x", dia, []byte("{}")); err == nil {
+			t.Errorf("%s: devia recusar", alvo)
+		}
+		if alvo == "docs" {
+			if es, _ := os.ReadDir(filepath.Join(fora, "decisoes")); len(es) != 0 {
+				t.Errorf("gravou fora: %v", es)
+			}
+		} else if es, _ := os.ReadDir(fora); len(es) != 0 {
+			t.Errorf("gravou fora: %v", es)
+		}
+	}
+}
+
+func TestGravarAceitaSymlinkParaDentroDaRaiz(t *testing.T) {
+	raiz := t.TempDir()
+	os.MkdirAll(filepath.Join(raiz, "real"), 0o755)
+	if err := os.Symlink(filepath.Join(raiz, "real"), filepath.Join(raiz, "docs")); err != nil {
+		t.Skipf("symlink indisponível: %v", err)
+	}
+	if _, err := Gravar(raiz, "x", dia, []byte("{}")); err != nil {
+		t.Error(err)
+	}
+}

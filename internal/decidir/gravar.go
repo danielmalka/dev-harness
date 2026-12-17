@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -23,6 +24,9 @@ func Gravar(raiz, tema string, hoje time.Time, conteudo []byte) (string, error) 
 	}
 	dir := filepath.Join(raiz, "docs", "decisoes")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	if err := dentroDaRaiz(raiz, dir); err != nil {
 		return "", err
 	}
 	base := hoje.Format("2006-01-02") + "-" + slug
@@ -50,4 +54,22 @@ func Gravar(raiz, tema string, hoje time.Time, conteudo []byte) (string, error) 
 		return caminho, nil
 	}
 	return "", fmt.Errorf("não achei nome livre em %s para %s", dir, base)
+}
+
+// dentroDaRaiz refuses a folder that, after resolving symlinks, is outside the repository root: a planted docs/ or docs/decisoes
+// symlink would send the copy elsewhere (MkdirAll follows it; O_EXCL only guards the last component).
+func dentroDaRaiz(raiz, dir string) error {
+	r, err := filepath.EvalSymlinks(raiz)
+	if err != nil {
+		return err
+	}
+	d, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return err
+	}
+	rel, err := filepath.Rel(r, d)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return fmt.Errorf("%s resolve para fora do repositório (%s); recusado", dir, d)
+	}
+	return nil
 }
