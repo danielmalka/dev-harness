@@ -23,7 +23,7 @@ func externa(u string) bool {
 }
 
 var (
-	reAttrURL = regexp.MustCompile(`(?i)\b(?:src|href|action|poster|srcset|data)\s*=\s*["']([^"']*)["']`)
+	reAttrURL = regexp.MustCompile(`(?i)\b(?:src|href|action|poster|srcset|data)\s*=\s*(?:["']([^"']*)["']|([^\s"'>]+))`)
 	reCSSURL  = regexp.MustCompile(`(?i)url\(\s*["']?([^)"']*)`)
 	reImport  = regexp.MustCompile(`(?i)@import\s+(?:url\()?\s*["']?([^)"';\s]*)|\bimport\s*\(?\s*["']([^"']*)`)
 	reJSURL   = regexp.MustCompile(`(?:fetch|EventSource|WebSocket|XMLHttpRequest|open|importScripts|sendBeacon)\s*\(\s*(?:[^,)'"]*,\s*)?["'` + "`" + `]([^"'` + "`" + `]*)`)
@@ -63,7 +63,7 @@ func TestAtivosEmbutidosSemURLExterna(t *testing.T) {
 
 var (
 	reTabHTML  = regexp.MustCompile(`(?i)\btabindex\s*=\s*["']?\s*(-?\d+)`)
-	reTabJS    = regexp.MustCompile(`(?i)\btabindex\s*(?:=|,)\s*["']?\s*(-?\d+)`)
+	reTabJS    = regexp.MustCompile(`(?i)\btabindex["']?\s*(?:=|,)\s*["']?\s*(-?\d+)`)
 	reTagHTML  = regexp.MustCompile(`(?is)<(input|textarea)\b[^>]*>`)
 	reInputJS  = regexp.MustCompile(`(?:const|let|var)\s+(\w+)\s*=\s*document\.createElement\(\s*['"](input|textarea)['"]\s*\)`)
 	rePreHTML  = regexp.MustCompile(`(?i)<[^>]*\s(checked|selected|value)\b[^>]*>`)
