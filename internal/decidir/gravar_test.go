@@ -116,8 +116,8 @@ func TestGravarRecusaSymlinkParaForaDaRaiz(t *testing.T) {
 			t.Errorf("%s: devia recusar", alvo)
 		}
 		if alvo == "docs" {
-			if es, _ := os.ReadDir(filepath.Join(fora, "decisoes")); len(es) != 0 {
-				t.Errorf("gravou fora: %v", es)
+			if _, err := os.Stat(filepath.Join(fora, "decisoes")); err == nil {
+				t.Error("criou a pasta fora da raiz")
 			}
 		} else if es, _ := os.ReadDir(fora); len(es) != 0 {
 			t.Errorf("gravou fora: %v", es)

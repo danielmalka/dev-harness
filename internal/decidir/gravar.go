@@ -23,6 +23,18 @@ func Gravar(raiz, tema string, hoje time.Time, conteudo []byte) (string, error) 
 		return "", err
 	}
 	dir := filepath.Join(raiz, "docs", "decisoes")
+	// Check the closest existing ancestor before creating anything, so a planted symlink makes nothing outside the root; check
+	// the folder again after, to close a race.
+	existente := dir
+	for {
+		if _, err := os.Stat(existente); err == nil {
+			break
+		}
+		existente = filepath.Dir(existente)
+	}
+	if err := dentroDaRaiz(raiz, existente); err != nil {
+		return "", err
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
