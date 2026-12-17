@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.0 — 2026-12-17
+
+- **Correção do incidente INC-2026-12-16-02 (conferência cega e triagem)**. (1) O mod aceita o ponteiro de um pacote com `pedido.origem = declarada` também numa sessão que tem prompts do dono (sessão retomada); sem origem declarada, parte estranha à sessão segue negada, e o selo no Claude Code segue `não rodada`. (2) Uma linha `completo` do `TRIAGE.md` vale qualquer que seja a idade (o nível nunca desce); a linha `simples` segue exigindo ser posterior à última mensagem do dono. (3) `dh triagem antes --nivel <nível>` grava o nível proposto (padrão `simples`), sem gravar a linha à mão. (4) A skill `external-clis` manda o diff do prompt de revisão sem `dist/` nem arquivos gerados e, acima de 60 KB, só a lista de arquivos.
+
 ## 1.14.0 — 2026-12-17
 
 - **`dh decidir --sem-navegador`, `--respostas` e `--gravar` (experimental, PRD-038 fatia C)**. `--sem-navegador` não tenta abrir o navegador: imprime a URL no stderr e segue servindo em `127.0.0.1` (túnel `ssh -L` ou abrir à mão); nenhuma flag escuta fora do loopback. `--respostas <arquivo|->` não sobe servidor: confere o arquivo (ou o stdin) como `respostas.json` das perguntas e imprime o mesmo JSON indentado no stdout (0 válido, 1 inválido). `--gravar` grava a cópia exata do stdout em `docs/decisoes/<AAAA-MM-DD>-<slug do tema>.json` na raiz do repositório git da pasta atual, com criação exclusiva e sufixo `-2`, `-3` sem sobrescrever; fora de git falha com 1 antes de subir o servidor ou ler `--respostas`; nunca grava no harness dir, recusa um `docs/` ou `docs/decisoes` que seja link simbólico para fora do repositório, e sem a flag nada é criado. As flags não se combinam com `--validar`; `--respostas` não se combina com `--sem-navegador` nem `--espera`. Uso em `docs/contrato.md` e `usage()` mudaram juntos; sem dependência nova.

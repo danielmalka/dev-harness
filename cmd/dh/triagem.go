@@ -16,7 +16,7 @@ import (
 	"github.com/danielmalka/dev-harness/internal/harness"
 )
 
-const triagemUsage = "uso: dh triagem antes --id <tarefa> --base <ref> [--criterio <arquivo>] [--forcado <nível>] (--pedido-arquivo <arquivo>... | --pedido-stdin) | dh triagem depois (<dir> [--id <tarefa>] | [<dir>] --pr <base> | --sinais <base>) | dh triagem fim <dir> --id <tarefa> --nivel-final <nível> --resultado <valor> [--subida <texto>]"
+const triagemUsage = "uso: dh triagem antes --id <tarefa> --base <ref> [--criterio <arquivo>] [--forcado <nível>] [--nivel <nível>] (--pedido-arquivo <arquivo>... | --pedido-stdin) | dh triagem depois (<dir> [--id <tarefa>] | [<dir>] --pr <base> | --sinais <base>) | dh triagem fim <dir> --id <tarefa> --nivel-final <nível> --resultado <valor> [--subida <texto>]"
 
 // runTriagem is `dh triagem` (PRD-037 C, experimental, ADR-017): the three calls of the simples short path. It reuses the blind
 // pack (`pacote-cego`) and the metrics folder of `harness-path`; the TRIAGE.md keeps the 12 columns of the skill `triage`.
@@ -33,7 +33,7 @@ func runTriagem(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	var err error
 	switch args[0] {
 	case "antes":
-		if len(pos) == 0 && len(flags["--id"]) == 1 && len(flags["--base"]) == 1 && len(flags["--criterio"]) <= 1 && len(flags["--forcado"]) <= 1 {
+		if len(pos) == 0 && len(flags["--id"]) == 1 && len(flags["--base"]) == 1 && len(flags["--criterio"]) <= 1 && len(flags["--forcado"]) <= 1 && len(flags["--nivel"]) <= 1 {
 			err = triagemAntes(flags, stdin, stdout)
 			break
 		}
@@ -93,7 +93,7 @@ func triagemArgs(args []string) (pos []string, flags map[string][]string, ok boo
 				return nil, nil, false
 			}
 			flags[a] = []string{}
-		case "--id", "--base", "--criterio", "--forcado", "--pedido-arquivo", "--pr", "--sinais", "--nivel-final", "--resultado", "--subida":
+		case "--id", "--base", "--criterio", "--forcado", "--nivel", "--pedido-arquivo", "--pr", "--sinais", "--nivel-final", "--resultado", "--subida":
 			if i+1 == len(args) {
 				return nil, nil, false
 			}
@@ -254,6 +254,11 @@ func triagemAntes(flags map[string][]string, stdin io.Reader, stdout io.Writer) 
 		return triagemError("--id inválido: vazio, ou com | ou quebra de linha")
 	}
 	proposed, forced := "simples", "não"
+	if n := first(flags["--nivel"]); n != "" {
+		if proposed = level(n); proposed == "" {
+			return triagemError("--nivel deve ser investigação, perguntar, simples ou completo")
+		}
+	}
 	if f := first(flags["--forcado"]); f != "" {
 		if proposed = level(f); proposed == "" {
 			return triagemError("--forcado deve ser investigação, perguntar, simples ou completo")

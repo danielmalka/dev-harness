@@ -83,7 +83,8 @@ test('T7 levelInForce order: off, force completo, rise, planner/architect/review
 
 test('T8 a row older than the last prompt does not count (the stamp is compared by second)', () => {
   const s = { ...freshTriage(), submittedAt: T0 + 500 }
-  expect(levelInForce(s, { at: T0 - 1000, level: 'completo' }).presumed).toBe(true)
+  expect(levelInForce(s, { at: T0 - 1000, level: 'simples' }).presumed).toBe(true)
+  expect(levelInForce(s, { at: T0 - 1000, level: 'completo' })).toEqual({ level: 'completo', presumed: false, accepted: [] })
   expect(levelInForce(s, { at: T0, level: 'completo' })).toEqual({ level: 'completo', presumed: false, accepted: [] })
 })
 
@@ -197,7 +198,7 @@ const triageText = async ($: any) => (((await $.prompt.compose(INPUT)) as any).s
 const spawn = ($: any, subagentType: string, prompt = BRIEF) => $.agent.spawn({ prompt, description: 'd', subagentType } as any) as Promise<any>
 const denied = (r: any) => String(r.deny ?? '')
 const fresh = `${HEADER}${row('2026-12-11T19:04:00Z', 'simples')}\n`
-const stale = `${HEADER}${row('2026-12-11T18:00:00Z', 'completo')}\n`
+const stale = `${HEADER}${row('2026-12-11T18:00:00Z', 'simples')}\n`
 
 test('E1 a prompt with a veto word adds the triage section; a clean prompt adds none', async ($, on) => {
   world(on)
@@ -250,7 +251,7 @@ test('E7 no `metrics` in dh harness-path: source 7 undecidable, presumed simples
   expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toContain('presume SIMPLES')
 })
 
-test('E8 source 7: a fresh completo row lifts the brief; a fresh simples row asks for it; an old row is ignored', async ($, on) => {
+test('E8 source 7: a fresh completo row lifts the brief; a fresh simples row asks for it; an old simples row is ignored', async ($, on) => {
   const w = { triage: `${HEADER}${row('2026-12-11T19:04:00Z', 'completo')}\n` }
   world(on, w)
   await submit($, 'renomeie foo')

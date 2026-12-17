@@ -594,7 +594,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-17</b></span>
-          <span class="chip">status <b>1.14.0 · vivo</b></span>
+          <span class="chip">status <b>1.15.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -631,6 +631,13 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>1.15.0 · correção do INC-2026-12-16-02 (conferência cega e triagem)</h3>
+        <p><strong>Status:</strong> entregue.</p>
+        <p><strong>Resumo:</strong> origem declarada aceita em sessão retomada; linha <code>completo</code> do <code>TRIAGE.md</code> vale em qualquer idade; <code>dh triagem antes --nivel</code>; teto de 60 KB no diff do prompt de revisão por CLI.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 1.15.0, INC-2026-12-16-02, ADR-020, ADR-021.</p>
+      </div>
 
       <div class="card">
         <h3>1.14.0 · <code>dh decidir</code> sem navegador, por arquivo e com cópia (experimental)</h3>
@@ -2318,7 +2325,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.14.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.15.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>
