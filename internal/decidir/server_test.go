@@ -505,10 +505,10 @@ func TestEncerrarDevolveOEnvioPendenteERecusaOSeguinte(t *testing.T) {
 // The cap counts the final newline the command prints: n+1 bytes pass a cap of n+1 and fail a cap of n.
 func TestSaidaNoLimiteContaONewlineFinal(t *testing.T) {
 	envio := func(teto int) (int, int) {
-		old := tetoSaida
-		tetoSaida = teto
-		defer func() { tetoSaida = old }()
 		s, ts := novo(t)
+		s.mu.Lock()
+		s.teto = teto
+		s.mu.Unlock()
 		code, _ := post(t, ts.URL+"/enviar", `{"itens":[{"id":"db","decisao":"escolhida","opcao_id":"pg"}]}`)
 		r, _ := esperaResultado(t, s, 20*time.Millisecond)
 		return code, len(r.JSON)
