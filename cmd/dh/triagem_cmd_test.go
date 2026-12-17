@@ -247,7 +247,6 @@ func TestYamlScalar(t *testing.T) {
 	}
 }
 
-// Correction D: fim takes the id from its flag and the "forçado" from that task's own row, not from the last row of the file;
 // antes --nivel records the proposed level without marking it forced; no flag means simples.
 func TestTriagemAntesNivel(t *testing.T) {
 	_, triage := triagemRepo(t)
@@ -266,8 +265,16 @@ func TestTriagemAntesNivel(t *testing.T) {
 	if code, _, _ := dhIn("x", "triagem", "antes", "--id", "N-4", "--base", "HEAD", "--nivel", "enorme", "--pedido-stdin"); code == 0 {
 		t.Error("invalid --nivel: exit 0")
 	}
+	// --forcado runs after --nivel and overwrites the proposed level; the forced column says sim.
+	if code, _, e := dhIn("x", "triagem", "antes", "--id", "N-5", "--base", "HEAD", "--nivel", "simples", "--forcado", "completo", "--pedido-stdin"); code != 0 {
+		t.Fatal(e)
+	}
+	if rows := triagemCells(t, triage); rows[3][2] != "completo" || !strings.HasPrefix(rows[3][6], "sim") {
+		t.Errorf("--forcado over --nivel: %v", rows[3])
+	}
 }
 
+// Correction D: fim takes the id from its flag and the "forçado" from that task's own row, not from the last row of the file;
 // antes --forcado records the owner's level.
 func TestTriagemFimOwnCycle(t *testing.T) {
 	_, triage := triagemRepo(t)
