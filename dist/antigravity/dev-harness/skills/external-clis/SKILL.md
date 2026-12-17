@@ -67,7 +67,7 @@ Toda chamada é um único comando de shell que começa com o nome do binário. N
 
 Um prompt de revisão contém, literalmente e no corpo, nunca só num campo de frontmatter nem numa instrução de despacho que o ambiente de execução da CLI se confie a fazer cumprir: o corpo do prompt de papel, o texto da skill de revisão da etapa, o pacote de contexto como limitado em Entradas, a linha de tag do revisor, a cláusula anti-delegação, o bloco "Ler é permitido" e o contrato de veredito, todos abaixo. Um revisor de CLI lê o formato de saída da etapa como uma seção entre muitas e parafraseia o sinal de veredito a menos que o prompt o declare como exigência; uma execução medida (2026-09-22) devolveu um veredito bloqueante correto escrito como `- **Request changes**` sem linha `Status da revisão:`, que a classificação teria descartado. Um revisor a quem ninguém diz a própria tag inventa uma, então a tag é uma linha do prompt que nomeia a string exata que ele deve escrever no campo `Reportado por:` de cada achado. Uma chamada num clone também leva o bloco `commands.test`/`commands.lint`, que roda no clone.
 
-O diff do prompt exclui `dist/` e arquivos gerados (`-- . ':!dist' ':!harness-manifest.json'`). Acima de 60 KB (115 KB travou o `opencode`) o prompt leva só a lista de arquivos (`--name-status`) e a CLI lê o resto.
+O prompt leva sempre a lista `--name-status` completa, com os omitidos marcados. O diff só omite `dist/` e `harness-manifest.json` (`-- . ':!dist' ':!harness-manifest.json'`) quando o PR prova que são gerados (build sem diferença, como neste kit); senão entram. Acima de 60 KB (115 KB travou o `opencode`) só a lista, e a CLI lê o resto.
 
 ## A cláusula anti-delegação
 

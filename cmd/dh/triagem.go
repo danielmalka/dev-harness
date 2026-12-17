@@ -51,7 +51,7 @@ func runTriagem(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			err = errUsage
 		}
 	case "fim":
-		if len(pos) == 1 && len(flags["--id"]) == 1 && len(flags["--nivel-final"]) == 1 && len(flags["--resultado"]) == 1 && len(flags["--subida"]) <= 1 {
+		if len(pos) == 1 && len(flags["--id"]) == 1 && len(flags["--nivel-final"]) == 1 && len(flags["--resultado"]) == 1 && len(flags["--subida"]) <= 1 && len(flags["--nivel"]) == 0 {
 			err = triagemFim(pos[0], flags, stdout)
 			break
 		}
@@ -254,12 +254,13 @@ func triagemAntes(flags map[string][]string, stdin io.Reader, stdout io.Writer) 
 		return triagemError("--id inválido: vazio, ou com | ou quebra de linha")
 	}
 	proposed, forced := "simples", "não"
-	if n := first(flags["--nivel"]); n != "" {
-		if proposed = level(n); proposed == "" {
+	if len(flags["--nivel"]) > 0 {
+		if proposed = level(flags["--nivel"][0]); proposed == "" {
 			return triagemError("--nivel deve ser investigação, perguntar, simples ou completo")
 		}
 	}
-	if f := first(flags["--forcado"]); f != "" {
+	if len(flags["--forcado"]) > 0 {
+		f := flags["--forcado"][0]
 		if proposed = level(f); proposed == "" {
 			return triagemError("--forcado deve ser investigação, perguntar, simples ou completo")
 		}

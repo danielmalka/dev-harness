@@ -142,7 +142,7 @@ func TestTriagemFimRiseAndUsage(t *testing.T) {
 	for _, args := range [][]string{
 		{"triagem"}, {"triagem", "nada"}, {"triagem", "antes", "--base", "HEAD", "--pedido-stdin"}, {"triagem", "antes", "--id", "a|b", "--base", "HEAD", "--pedido-stdin"},
 		{"triagem", "depois"}, {"triagem", "depois", dir, "--pr", "HEAD", "--id", "x"}, {"triagem", "depois", "--sinais", "HEAD", "--pr", "HEAD"}, {"triagem", "depois", "--sinais", "-x"}, {"triagem", "depois", dir, "--id", "a", "--id", "b"}, {"triagem", "fim", dir, "--id", "T-2", "--resultado", "x"}, {"triagem", "fim", dir, "--nivel-final", "simples", "--resultado", "x"},
-		{"triagem", "fim", dir, "--id", "T-2", "--nivel-final", "enorme", "--resultado", "x"}, {"triagem", "antes", "--id", "T-3", "--base", "HEAD", "--forcado", "enorme", "--pedido-stdin"}, {"triagem", "depois", dir, "--pr", "--x"},
+		{"triagem", "fim", dir, "--id", "T-2", "--nivel-final", "enorme", "--resultado", "x"}, {"triagem", "antes", "--id", "T-3", "--base", "HEAD", "--forcado", "enorme", "--pedido-stdin"}, {"triagem", "antes", "--id", "T-3", "--base", "HEAD", "--nivel", "", "--pedido-stdin"}, {"triagem", "antes", "--id", "T-3", "--base", "HEAD", "--forcado", "", "--pedido-stdin"}, {"triagem", "fim", dir, "--id", "T-2", "--nivel-final", "simples", "--resultado", "x", "--nivel", "completo"}, {"triagem", "depois", dir, "--pr", "--x"},
 	} {
 		if code, _, _ := dhIn("x", args...); code == 0 {
 			t.Errorf("%v: exit 0, want non-zero", args)
