@@ -2,9 +2,9 @@
 
 | Campo | Valor |
 |---|---|
-| Status | aprovado em 2026-12-16 |
+| Status | entregue em 2026-12-17 |
 | Responsável | Daniel Malka |
-| Criado / atualizado | 2026-12-16 / 2026-12-16 |
+| Criado / atualizado | 2026-12-16 / 2026-12-17 |
 | Tickets | PRD-038-A, PRD-038-TA (fatia A); PRD-038-B, PRD-038-TB, PRD-038-BF, PRD-038-TBF (fatia B); PRD-038-C, PRD-038-TC, PRD-038-CK, PRD-038-TCK (fatia C); plano em `tasks/PRD-038/PLAN.md` |
 | Origem | cartão 490 do Organizar (projeto "Dev - Dev Harness"); decisões do dono de 2026-12-16 (lote 2.0 do dh: uma minor por fatia, sem 2.0 salvo quebra real) |
 | Depende de | ADR-017 (contrato 1.0; subcomando novo nasce experimental), ADR-011 (pt-BR) |
@@ -174,3 +174,30 @@ Termos: **dono** é quem responde ao formulário; **agente** é quem grava as pe
 - P3, oferta no `/dh:discover`: uma linha com pelo menos 3 perguntas independentes (R32).
 
 Resolvidos pela exploração, sem pergunta: acessibilidade por teclado (R24, requisito, porque o custo é a escolha de controles nativos); sem navegador (R26, R27, R28, pelo formato que o cartão já descreve); estrutura de `multipla` e `ajustar` (R13, R14, premissa a validar).
+
+## Resumo executado
+
+- **Entregue**: o `dh decidir` experimental, em três fatias de uma minor cada (A `--validar` e schema v1, B servidor e formulário embutido, C `--sem-navegador`, `--respostas`, `--gravar` e a oferta no `/dh:discover`), como a Solução descreve. Nenhuma regra ficou sem honrar.
+- **Regras**:
+  - R1 a R4, R6: honradas. Texto do kit em pt-BR; sem dependência nova (só `net/http` e `go:embed`); cada fatia saiu com docs no próprio PR e com o `dist/` regenerado, e as versões dos PRs foram a próxima minor livre no merge (A 1.11.0, B 1.13.0, C 1.14.0, CK 1.16.0; `CHANGELOG.md`). Clone limpo com sha256 igual: `tasks/PRD-038-TB/reports/qa-2.md` (B), `tasks/PRD-038-TBF/reports/qa-2.md` (BF) e QA r2 do CK (relato do Coordenador).
+  - R5: honrada. `dh decidir` entra como `experimental` em `docs/contrato.md` §2, no `usage()` e em `contrato_test.go`; cada entrada do `CHANGELOG.md` diz que é experimental. O uso completo mudou junto com o `usage()` em cada fatia (`tasks/PRD-038-TB/reports/qa-2.md`, critério 7).
+  - R7 a R15: honradas (schema e validação, fatia A, PR #128; testes de tabela do TA). Os limites de `rotulo`, `texto` e arquivo ficam como decisões da A, registradas na seção 3.
+  - R16 a R18, R20, R35: honradas. `TestDecidirServeEscutaSoEmLoopback`, stdout só com o JSON, saídas 0 a 3 e `--espera` (`tasks/PRD-038-TB/reports/qa-2.md`, critérios 1 a 4 e 6, com `go test -race` verde).
+  - R19: honrada por teste, com relógio e carência injetáveis (`AbaFechadaCancelaERecarregarNao`, `qa-2.md` do TB; mecanismo `EventSource` com carência de 3 s). Limitação: a medição no navegador do dono (aba em segundo plano por mais de 5 min) não está registrada nos relatórios; só o Chromium do QA do BF exercitou a página.
+  - R21 a R25: honradas. Texto como texto, sem URL externa, nada pré-marcado, rótulos ligados e sem `tabindex` maior que 0, provados por testes estáticos e por Chromium: `<img onerror>` sai literal, 0 requisição externa, 0 `:checked` ao carregar, 360 px sem rolagem horizontal (`tasks/PRD-038-TBF/reports/qa-2.md`). Firefox e WebKit: não rodados.
+  - R26: honrada no código (`comandoAbrir` por `runtime.GOOS`; falha ao abrir não falha o comando, teste do TB). A hipótese 1 do §1 (o shim `xdg-open` do WSL alcança o servidor) segue não verificada nos relatórios.
+  - R27 a R29: honradas (fatia C, PR #131): loopback fixo e sem flag de host; `--respostas` sem servidor; `--gravar` em `docs/decisoes/` com `O_EXCL` e sufixo. A revisão de segurança achou 1 LOW (link simbólico em `docs/` ou `docs/decisoes`), corrigido na própria fatia.
+  - R30 a R34: honradas (CK, PR #133, 1.16.0). Texto portátil, sem ferramenta de adaptador, e nenhum arquivo em `adapters/**/hooks/` mudou (`code-opencode-2.md` do CK: critérios 1 a 5 cobertos por `internal/kit/decidir_prose_test.go`).
+- **Tickets** (todos concluídos em 2026-12-17; veredito e evidência do Coordenador, `MEMORY.md`, e dos relatórios em `tasks/<id>/reports/`):
+  - PRD-038-A (backend): entregue na PR #128, v1.11.0. Os relatórios de revisão CLI da A em `tasks/PRD-038-A/reports/` que li saíram `not-run` por falta de autenticação; o veredito final da A vem só do Coordenador.
+  - PRD-038-TA (teste): testes de tabela por regra, mesma PR #128; evidência em `tasks/PRD-038-TA/reports/qa-refs.md`.
+  - PRD-038-B (backend, doubt trust boundary): PR #130, v1.13.0. Code r2 approve; segurança, `claude` opus approve (a CLI `codex` ficou `not-run`, `rate_limited`). Uma rodada anterior pediu 3 mudanças, resolvidas na fatia (`tasks/PRD-038-B/reports/doubt-opencode-3.md`).
+  - PRD-038-TB (teste): QA r2 APPROVED 7/7, sem achados, clone limpo igual (`tasks/PRD-038-TB/reports/qa-2.md`).
+  - PRD-038-BF (frontend, doubt trust boundary): PR #130; code r2 approve; segurança R21 `claude` opus approve.
+  - PRD-038-TBF (teste): QA r1 e r2 APPROVED, com mutações; 2 achados Minor da r1 corrigidos (`tasks/PRD-038-TBF/reports/qa-2.md`).
+  - PRD-038-C (backend): PR #131, v1.14.0. Code r6 approve sem achados (`tasks/PRD-038-C/reports/code-opencode-6.md`); segurança `claude` opus approve, mais 1 LOW corrigido.
+  - PRD-038-TC (teste): QA r1 a r6 APPROVED (corpo da PR #131; sem pasta de relatório).
+  - PRD-038-CK (skill e comando, `harness-maintainer`): PR #133, v1.16.0. Code r1 e r2 approve sem achados (`tasks/PRD-038-CK/reports/code-opencode-2.md`).
+  - PRD-038-TCK (teste de prosa): QA r2 APPROVED com clone limpo (sem pasta de relatório).
+- **Docs**: `README.md`, `docs/tutorial.html` (seção "Decidir num formulário"), `docs/contrato.md` §2 e uso completo, `CHANGELOG.md` (1.11.0, 1.13.0, 1.14.0, 1.16.0), `docs/roadmap.html` por fatia, `.skills/requirements-discovery/SKILL.md` e `.commands/discover.md`. `docs/glossario.md` §7 sem inclusão, como já conferido no §4.
+- **Fora de escopo**: tudo o que o Apêndice lista. Decisão do dono ainda aberta: promover `dh decidir` a público (hoje experimental, depois de uso real).
