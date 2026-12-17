@@ -52,6 +52,10 @@ func runDecidir(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			gravar = true
 		case a == "--respostas" && i+1 < len(args):
 			i++
+			if args[i] == "" {
+				printError(stderr, decidirUsage)
+				return decidirErro
+			}
 			respostasPath = args[i]
 		case strings.HasPrefix(a, "--"):
 			printError(stderr, decidirUsage)
@@ -129,6 +133,9 @@ func readLimited(path string) ([]byte, error) {
 	return io.ReadAll(io.LimitReader(f, decidir.MaxBytes+1))
 }
 
+// maxSaida caps the indented answers; a variable so a test can lower it.
+var maxSaida = decidir.MaxBytes
+
 // imprimirRespostas is `--respostas <arquivo|->`: no server; it validates the file (or stdin, with "-") as the answers to p and
 // prints it indented, once, like the server does (PRD-038 R28), then saves the exact stdout when asked.
 func imprimirRespostas(p decidir.Perguntas, path string, guardar func([]byte) error, stdin io.Reader, stdout, stderr io.Writer) int {
@@ -152,6 +159,10 @@ func imprimirRespostas(p decidir.Perguntas, path string, guardar func([]byte) er
 	var ind bytes.Buffer
 	if err := json.Indent(&ind, bytes.TrimSpace(dados), "", "  "); err != nil {
 		printError(stderr, err.Error())
+		return decidirErro
+	}
+	if ind.Len() > maxSaida { // same cap as the server: a later --validar reads this back and refuses a file above it
+		printError(stderr, "o respostas.json indentado passa de 1 MiB")
 		return decidirErro
 	}
 	ind.WriteByte('\n')

@@ -85,3 +85,16 @@ func TestGravarTemaHostilNaoEscapa(t *testing.T) {
 		t.Error("slug vazio devia falhar")
 	}
 }
+
+func TestGravarFalhaDeEscritaNaoDeixaArquivo(t *testing.T) {
+	old := escreverCopia
+	escreverCopia = func(f *os.File, b []byte) error { f.Write(b[:1]); return os.ErrInvalid }
+	defer func() { escreverCopia = old }()
+	raiz := t.TempDir()
+	if _, err := Gravar(raiz, "x", dia, []byte("{}")); err == nil {
+		t.Fatal("devia falhar")
+	}
+	if es, _ := os.ReadDir(filepath.Join(raiz, "docs", "decisoes")); len(es) != 0 {
+		t.Errorf("sobrou arquivo parcial: %v", es)
+	}
+}

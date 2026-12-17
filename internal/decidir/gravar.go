@@ -10,6 +10,9 @@ import (
 // maxSufixo bounds the "-2", "-3" search for a free file name.
 const maxSufixo = 1000
 
+// escreverCopia writes the copy; a variable so a test can make it fail.
+var escreverCopia = func(f *os.File, b []byte) error { _, err := f.Write(b); return err }
+
 // Gravar saves conteudo as <raiz>/docs/decisoes/<AAAA-MM-DD>-<Slug(tema)>.json and returns the path. The folder is fixed and the
 // name part is a slug ([a-z0-9-]), so nothing escapes it. An existing file is never overwritten: creation is exclusive (O_EXCL) and
 // the name gets "-2", "-3" and so on (PRD-038 R29).
@@ -36,11 +39,15 @@ func Gravar(raiz, tema string, hoje time.Time, conteudo []byte) (string, error) 
 		if err != nil {
 			return "", err
 		}
-		if _, err := f.Write(conteudo); err != nil {
-			f.Close()
+		err = escreverCopia(f, conteudo)
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+		if err != nil {
+			os.Remove(caminho) // no partial copy left behind
 			return "", err
 		}
-		return caminho, f.Close()
+		return caminho, nil
 	}
 	return "", fmt.Errorf("não achei nome livre em %s para %s", dir, base)
 }
