@@ -44,13 +44,9 @@ func servirComServidor(ctx context.Context, srv *decidir.Servidor, espera time.D
 	}
 	code := decidirEnviou
 	var saida []byte
+	var r decidir.Resposta
 	select {
-	case r := <-srv.Resultado():
-		if r.Cancelada {
-			code = decidirCancelou
-		} else {
-			saida = r.JSON
-		}
+	case r = <-srv.Resultado():
 	case <-ctx.Done():
 		code = decidirCancelou
 	case <-expira:
@@ -58,6 +54,20 @@ func servirComServidor(ctx context.Context, srv *decidir.Servidor, espera time.D
 	case err := <-served:
 		printError(stderr, err.Error())
 		return decidirErro
+	}
+	if code != decidirEnviou { // an accepted send wins over an interrupt or a timeout that fired at the same moment: the browser already got its 200
+		select {
+		case r = <-srv.Resultado():
+			code = decidirEnviou
+		default:
+		}
+	}
+	if code == decidirEnviou {
+		if r.Cancelada {
+			code = decidirCancelou
+		} else {
+			saida = r.JSON
+		}
 	}
 	srv.Encerrar() // release the /eventos streams so Shutdown does not wait for them
 	sctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)

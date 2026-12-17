@@ -287,3 +287,24 @@ func TestComandoAbrir(t *testing.T) {
 		}
 	}
 }
+
+// An accepted send wins over an interrupt that is ready at the same moment: the browser already got its 200.
+func TestDecidirServeEnvioAceitoVenceCtrlCSimultaneo(t *testing.T) {
+	for i := 0; i < 30; i++ {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		old := abrirURL
+		abrirURL = func(u string) error {
+			if postJSON(t, u+"enviar", envio) != 200 {
+				t.Error("envio recusado")
+			}
+			return nil
+		}
+		var o, e safeBuf
+		code := servirComServidor(ctx, decidir.NovoServidor(decidirParse(t), time.Now), 0, &o, &e)
+		abrirURL = old
+		if code != 0 || !strings.HasPrefix(o.String(), "{") {
+			t.Fatalf("rodada %d: código=%d stdout=%q", i, code, o.String())
+		}
+	}
+}

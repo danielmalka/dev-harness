@@ -346,3 +346,80 @@ func TestCarenciaContaDaUltimaQueda(t *testing.T) {
 		t.Errorf("a carência da última queda foi encurtada: %v", d)
 	}
 }
+
+func TestEnviarRecusaItensNuloEChaveRepetida(t *testing.T) {
+	s, ts := novo(t)
+	for _, body := range []string{
+		`{"itens":null}`,
+		`{"itens":[{"id":"db","decisao":"escolhida","opcao_id":"pg"}],"itens":[]}`,
+		`{"itens":[{"id":"db","decisao":"escolhida","opcao_id":"my","opcao_id":"pg"}]}`,
+	} {
+		code, out := post(t, ts.URL+"/enviar", body)
+		if code != 422 || !strings.Contains(out, `"violacoes"`) {
+			t.Errorf("%s: code=%d out=%s", body, code, out)
+		}
+	}
+	if _, out := post(t, ts.URL+"/enviar", `{"itens":null}`); !strings.Contains(out, "deve ser uma lista") {
+		t.Errorf("null sem a violação de tipo: %s", out)
+	}
+	if _, out := post(t, ts.URL+"/enviar", `{"itens":[{"id":"db","decisao":"escolhida","opcao_id":"my","opcao_id":"pg"}]}`); !strings.Contains(out, "chave repetida") {
+		t.Errorf("chave repetida sem violação: %s", out)
+	}
+	if _, ok := esperaResultado(t, s, 50*time.Millisecond); ok {
+		t.Fatal("um envio inválido encerrou a sessão")
+	}
+}
+
+// The indented stdout is what `dh decidir --validar` reads back, so it must stay within MaxBytes too.
+func TestEnviarRecusaSaidaIndentadaAcimaDeUmMiB(t *testing.T) {
+	p := Perguntas{Versao: Versao, Tema: "T"}
+	for i := 0; i < maxItens; i++ {
+		p.Itens = append(p.Itens, Item{ID: "i" + strings.Repeat("x", i%5) + string(rune('a'+i/5)) + string(rune('a'+i%5)), Titulo: "t", Tipo: TipoTexto})
+	}
+	s := NovoServidor(p, func() time.Time { return relogio })
+	corpo := func(textos []string) []byte {
+		var b strings.Builder
+		b.WriteString(`{"itens":[`)
+		for i, it := range p.Itens {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			b.WriteString(`{"id":"` + it.ID + `","decisao":"texto","texto":"` + textos[i] + `"}`)
+		}
+		b.WriteString(`]}`)
+		return []byte(b.String())
+	}
+	textos := make([]string, len(p.Itens))
+	for i := range textos {
+		textos[i] = strings.Repeat("€", 6900)
+	}
+	final, vs := s.montar(corpo(textos))
+	if len(vs) > 0 {
+		t.Fatal(vs)
+	}
+	deficit := MaxBytes - 100 - len(final)
+	for i := range textos {
+		n := min(deficit, 3000)
+		textos[i] += strings.Repeat("a", n)
+		deficit -= n
+	}
+	final, _ = s.montar(corpo(textos))
+	if len(final) > MaxBytes || len(final) < MaxBytes-200 || len(corpo(textos)) > MaxCorpo {
+		t.Fatalf("preparo do teste: compacto=%d corpo=%d", len(final), len(corpo(textos)))
+	}
+	if vs := ValidarRespostas(p, final); len(vs) > 0 {
+		t.Fatalf("o compacto deveria valer: %v", vs[0])
+	}
+	rec := httptest.NewRecorder()
+	s.mu.Lock()
+	s.hosts = map[string]bool{"127.0.0.1:1": true}
+	s.mu.Unlock()
+	req := httptest.NewRequest("POST", "http://127.0.0.1:1/enviar", strings.NewReader(string(corpo(textos))))
+	s.Handler().ServeHTTP(rec, req)
+	if rec.Code != 422 || !strings.Contains(rec.Body.String(), "1 MiB") {
+		t.Errorf("code=%d body=%.200s", rec.Code, rec.Body.String())
+	}
+	if _, ok := esperaResultado(t, s, 20*time.Millisecond); ok {
+		t.Error("saída grande encerrou a sessão")
+	}
+}

@@ -202,6 +202,10 @@ func (s *Servidor) enviar(w http.ResponseWriter, r *http.Request) {
 		escrever(w, http.StatusInternalServerError, map[string]any{"erro": err.Error()})
 		return
 	}
+	if ind.Len() > MaxBytes { // the indented output is what a later --validar reads back, and readJSON refuses a file above MaxBytes
+		responderViolacoes(w, []Violacao{viol("(corpo)", "o respostas.json indentado passa de 1 MiB")})
+		return
+	}
 	s.terminar(Resposta{JSON: ind.Bytes()})
 	escrever(w, http.StatusOK, map[string]any{"ok": true})
 }
@@ -213,7 +217,7 @@ func (s *Servidor) montar(corpo []byte) ([]byte, []Violacao) {
 	if err := json.Unmarshal(corpo, &in); err != nil || in == nil {
 		return nil, []Violacao{viol("(corpo)", "deve ser um objeto JSON com itens")}
 	}
-	var vs []Violacao
+	vs := dupKeys(corpo) // the map above would keep the last of a repeated key silently
 	for k := range in {
 		if k != "itens" {
 			vs = append(vs, viol(k, "campo desconhecido"))
@@ -222,6 +226,8 @@ func (s *Servidor) montar(corpo []byte) ([]byte, []Violacao) {
 	var itens []json.RawMessage
 	if raw, ok := in["itens"]; !ok {
 		vs = append(vs, viol("itens", campoObrigat))
+	} else if string(raw) == "null" {
+		vs = append(vs, viol("itens", tipoListaMsg))
 	} else if err := json.Unmarshal(raw, &itens); err != nil {
 		vs = append(vs, viol("itens", tipoListaMsg))
 	}
