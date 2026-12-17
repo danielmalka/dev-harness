@@ -48,12 +48,12 @@ Público congela o nome, as flags do uso, os códigos de saída, os tokens e os 
 - `dh pacote-cego` — público. Uso: `pacote-cego <iniciar|fechar|diff|conferir|limpar|guardar-pedido|limpar-sessao>`. Pacote da conferência cega (cartão 440), camada portátil: funciona sem o mod. Fato: `cmd/dh/pacote_cego.go:15-104`, `internal/blindpack/blindpack.go`.
 - `dh snapshot prune` — público. Uso: `snapshot prune [--days N]`. Fato: `cmd/dh/main.go:78-90,433-445`.
 - `dh doctor` — público. Uso: `doctor [pasta-do-plugin-ou-raiz-do-kit]`. Fato: `cmd/dh/main.go:32-41`, `internal/doctor/doctor.go:20-74`.
-- `dh harness-path` — público. Uso: `harness-path [pasta] [--json]`. Fato: `cmd/dh/main.go:486-534`.
-- `dh link` — público. Uso: `link [nome] [--off] [pasta] [--json]`. Fato: `cmd/dh/main.go:557-596`.
-- `dh projects` — público. Uso: `projects [--json]`. Fato: `cmd/dh/main.go:598-628`.
-- `dh config` — público. Uso: `config [--json]`. Fato: `cmd/dh/main.go:639-676`.
-- `dh config set` — público. Uso: `config set <chave> <valor>`. Fato: `cmd/dh/main.go:639-659`, `internal/harness/config_set.go:9-45`.
-- `dh config unset` — público. Uso: `config unset <chave>`. Fato: `cmd/dh/main.go:639-659`, `internal/harness/config_set.go:9-45`.
+- `dh harness-path` — público. Uso: `harness-path [pasta] [--json]`. Fato: `cmd/dh/main.go:486-539`.
+- `dh link` — público. Uso: `link [nome] [--off] [pasta] [--json]`. Fato: `cmd/dh/main.go:562-601`.
+- `dh projects` — público. Uso: `projects [--json]`. Fato: `cmd/dh/main.go:603-633`.
+- `dh config` — público. Uso: `config [--json]`. Fato: `cmd/dh/main.go:644-681`.
+- `dh config set` — público. Uso: `config set <chave> <valor>`. Fato: `cmd/dh/main.go:644-664`, `internal/harness/config_set.go:9-45`.
+- `dh config unset` — público. Uso: `config unset <chave>`. Fato: `cmd/dh/main.go:644-664`, `internal/harness/config_set.go:9-45`.
 - `dh validate` — interno. Uso: `validate [--source-only] [caminho]`. Manutenção do kit. Fato: `cmd/dh/main.go:141-171`.
 - `dh build` — interno. Uso: `build [--targets os/arch,...] [--no-binaries]`. Manutenção do kit. Fato: `cmd/dh/main.go:97-139`.
 - `dh triagem` — experimental. Uso: `triagem <antes|depois|fim>`. As três chamadas do caminho curto do nível simples (PRD-037, tarefa C): `antes` grava a linha inicial do `TRIAGE.md` e inicia o pacote cego; `depois` fecha o pacote e imprime arquivos e linhas, vetos V1 a V4 e V8, V5 lido da base, o resultado de cada comando de gate e `dispensa do qa-verifier: sim (selo provado)` ou `não (<motivos>)`, com o veredito `veredito.txt` no pacote quando sim (ADR-022); com `--pr <base>` ou `--sinais <base>` só lê o diff (`base...HEAD` ou a árvore), sem pacote nem gate; `fim` grava a linha final (12 colunas, subida `—` sem subida; resultado `provado` só com o veredito do pacote) e limpa o pacote. Só a sessão principal o roda (o mod nega a subagente). Fato: `cmd/dh/triagem.go`, `cmd/dh/triagem_diff.go`.
@@ -88,10 +88,10 @@ Saídas por subcomando:
 | `dh pacote-cego limpar-sessao <dir>` | `removidos <n>`: a pasta da sessão (pedidos e pacotes) e as pastas de sessão vizinhas com mais de 24 h; só pastas com o prefixo `sessao-` e a marca `.dh-sessao`. Pasta já ausente não é erro | 0 ok; 1 uso, nome sem o prefixo, pasta sem a marca ou E/S | `cmd/dh/pacote_cego.go:94-100`, `internal/blindpack/session.go:93-131` |
 | `dh doctor [pasta]` | relatório em Markdown; a última linha é `status: aprovado` ou `status: reprovado (<motivo>)` | 0 aprovado; 1 reprovado | `internal/doctor/doctor.go:68-73` |
 | `dh harness-path [pasta]` | `mode: <repo, global ou none>` e, fora do none, `dir: <caminho>` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:479-484,516-519` |
-| `dh harness-path [pasta] --json` | `{"mode","dir","pdocs","global","metrics","defaults":{"mode","reviewers","worktree"},"linked_worktree"}`; `global` é `<home>/projects/<nome>` (nome registrado do checkout principal, igual em todo worktree ligado; nos modos `repo` e `global`; no modo `global` é igual a `dir`; `""` no modo `none` ou com nome inválido; a pasta não é criada; desde a 1.17.0, PRD-040); `metrics` é `<home>/metrics/<nome>` (nome registrado do checkout principal, senão o nome da pasta dele; igual em todo worktree ligado; a pasta não é criada) ou `""` quando o nome do projeto é inválido (sem `<home>` o comando sai com 1, uso ou E/S); `defaults.reviewers` é o bloco YAML cru do `config.yaml` numa string; `defaults.worktree` é o valor efetivo (`on-request` quando ausente); `linked_worktree` é `null` ou `{"main","gitdir","commondir"}` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:520-534,536-547`, `internal/harness/global.go`, `internal/harness/resolve.go:10-13`, `internal/harness/worktree.go:13-17`, `internal/harness/metrics.go:7-24` |
-| `dh link [nome] [--off] [pasta]` | igual ao texto do `harness-path`; com `--json`, `{"mode","dir"}`; o aviso no stderr (saída 0) sai só quando o modo resolvido é `none` com a pasta ligada: `<home>/projects/<nome>/` tem só dado sempre global (`pdocs/`, `mocks/` ou `local.yaml`) e nenhum de `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks/`, `prd/`, e `<pasta>/.harness/` não existe; a pasta do projeto vazia, inclusive a que o próprio `dh link` cria, conta como harness (PRD-017 R2): modo `global`, sem aviso | 0 ok; 1 uso, nome em conflito ou E/S | `cmd/dh/main.go:582-596` (aviso em `:592-594`), `internal/harness/pdocs.go:18-36` |
-| `dh projects` | uma linha por projeto: `<nome>`, `<modo>`, `<caminho>` e `<harness>` separados por tab; com `--json`, uma lista de `{"name","path","mode","harness"}` (`[]` quando vazia) | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:613-627`, `internal/harness/projects.go:13-18` |
-| `dh config` | `mode: <valor>` e `worktree: <valor gravado>`; com `--json`, `{"mode","worktree"}` com o `worktree` efetivo | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:661-675` |
+| `dh harness-path [pasta] --json` | `{"mode","dir","pdocs","global","metrics","defaults":{"mode","reviewers","worktree"},"linked_worktree"}`; `global` é `<home>/projects/<nome>` (nome registrado do checkout principal, igual em todo worktree ligado; nos modos `repo` e `global`; no modo `global` é igual a `dir`; `""` no modo `none` ou com nome inválido; a pasta não é criada; desde a 1.17.0, PRD-040); `metrics` é `<home>/metrics/<nome>` (nome registrado do checkout principal, senão o nome da pasta dele; igual em todo worktree ligado; a pasta não é criada) ou `""` quando o nome do projeto é inválido (sem `<home>` o comando sai com 1, uso ou E/S); `defaults.reviewers` é o bloco YAML cru do `config.yaml` numa string; `defaults.worktree` é o valor efetivo (`on-request` quando ausente); `linked_worktree` é `null` ou `{"main","gitdir","commondir"}` | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:520-539,541-552`, `internal/harness/global.go:7-12`, `internal/harness/resolve.go:10-13`, `internal/harness/worktree.go:13-17`, `internal/harness/metrics.go:7-24` |
+| `dh link [nome] [--off] [pasta]` | igual ao texto do `harness-path`; com `--json`, `{"mode","dir"}`; o aviso no stderr (saída 0) sai só quando o modo resolvido é `none` com a pasta ligada: `<home>/projects/<nome>/` tem só dado sempre global (`pdocs/`, `mocks/` ou `local.yaml`) e nenhum de `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks/`, `prd/`, e `<pasta>/.harness/` não existe; a pasta do projeto vazia, inclusive a que o próprio `dh link` cria, conta como harness (PRD-017 R2): modo `global`, sem aviso | 0 ok; 1 uso, nome em conflito ou E/S | `cmd/dh/main.go:587-601` (aviso em `:597-599`), `internal/harness/pdocs.go:17-33` |
+| `dh projects` | uma linha por projeto: `<nome>`, `<modo>`, `<caminho>` e `<harness>` separados por tab; com `--json`, uma lista de `{"name","path","mode","harness"}` (`[]` quando vazia) | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:618-632`, `internal/harness/projects.go:13-18` |
+| `dh config` | `mode: <valor>` e `worktree: <valor gravado>`; com `--json`, `{"mode","worktree"}` com o `worktree` efetivo | 0 ok; 1 uso ou E/S | `cmd/dh/main.go:666-680` |
 | `dh config set <chave> <valor>` e `dh config unset <chave>` | nada; chaves `mode` (`repo` ou `global`) e `worktree` (`always` ou `on-request`); `reviewers`, `projects` e qualquer outra chave são recusadas com saída 1 (a mensagem não é contrato) | 0 gravou; 1 entrada inválida, e o arquivo não muda | `internal/harness/config_set.go:9-23,25-59` |
 
 ## 3. Chaves dos três YAML
@@ -127,11 +127,11 @@ Idioma: não há chave de idioma. Commits, PRs, código, comentários e docstrin
 | Chave | Tipo e valores | Padrão | Quem lê | Fato |
 | --- | --- | --- | --- | --- |
 | `mode` | `repo` ou `global` | ausente: o `/dh:setup` pergunta | `dh`, `/dh:setup` | `internal/harness/config.go:193-210`, `internal/harness/config_set.go:9` |
-| `worktree` | `always` ou `on-request` | ausente: `on-request` | `dh`, Coordenador | `internal/harness/config.go:193`, `cmd/dh/main.go:549-554` |
+| `worktree` | `always` ou `on-request` | ausente: `on-request` | `dh`, Coordenador | `internal/harness/config.go:193`, `cmd/dh/main.go:554-559` |
 | `reviewers` | bloco YAML com a forma de `reviewers` do `project.yaml` | ausente: o setup não copia nada | `dh harness-path --json`, `/dh:setup` (copia para o `project.yaml` novo) | `internal/harness/config.go:211-215`, `internal/harness/config_set.go:16-17` |
 | `projects` | mapa `"<caminho>": <nome>` | vazio | `dh` | `internal/harness/config.go:216`, `internal/harness/config_set.go:18-19` |
 
-Legado: `dashboard` e `language` são lidas, ignoradas e preservadas ao salvar; `dh config` e `dh doctor` avisam (`cmd/dh/main.go:630-637`).
+Legado: `dashboard` e `language` são lidas, ignoradas e preservadas ao salvar; `dh config` e `dh doctor` avisam (`cmd/dh/main.go:635-642`).
 
 ## 4. Layout da pasta do harness
 
@@ -142,15 +142,15 @@ Congelam os nomes de topo. O conteúdo e os ids dentro de `tasks/` e de `session
 | Caminho | O que é | Fato |
 | --- | --- | --- |
 | `<home>/config.yaml` | registro de projetos e padrões; só o `dh` escreve | `internal/harness/home.go:80` |
-| `<home>/projects/<nome>/` | pasta global do projeto (`global` do `dh harness-path --json`); harness dir no modo global | `internal/harness/global.go`, `internal/harness/home.go:59-79` |
-| `<home>/projects/<nome>/pdocs/` | documentação do projeto; dado sempre global, nos dois modos | `internal/harness/pdocs.go:9-16` |
+| `<home>/projects/<nome>/` | pasta global do projeto (`global` do `dh harness-path --json`); harness dir no modo global | `internal/harness/global.go:7-12`, `internal/harness/home.go:59-79` |
+| `<home>/projects/<nome>/pdocs/` | documentação do projeto; dado sempre global, nos dois modos | `internal/harness/pdocs.go:8-15` |
 | `<home>/projects/<nome>/mocks/` | mocks do projeto (PRD-039); dado sempre global, conteúdo livre (como `tasks/`) | `docs/prd/PRD-040-dados-sempre-globais.md` |
 | `<home>/projects/<nome>/local.yaml` | configuração local do projeto (fatia C do PRD-040); dado sempre global | `docs/prd/PRD-040-dados-sempre-globais.md` |
 | `<home>/sessions/<session-id>.json` | instantâneo de sessão gravado pelo mod; conteúdo livre | `internal/harness/home.go:38` |
 | `<home>/metrics/<nome>/TRIAGE.md` | registro das decisões de triagem, uma linha por pedido; só o Coordenador escreve; não é harness dir | `internal/harness/metrics.go:7-24` |
 | `<repo>/.harness/` | harness dir no modo repo; vence o modo global | `docs/adr/ADR-007-harness-global.md`, `AGENTS.md:21` |
 
-Dentro do harness dir, os nomes de topo: `project.yaml`, `local.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `FACTS.md`, `REPO-MAP.md`, `tasks/`, `prd/`, `adr/`, `rfc/` e `proposals/`. Um destes marca a pasta como harness dir: `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks`, `prd` (`internal/harness/pdocs.go:25`). A pasta global só com `pdocs/`, `mocks/` e `local.yaml` (ao menos um, em qualquer combinação) é dado sempre global (ADR-007, emenda; PRD-040) e não conta como harness dir; a pasta vazia conta. Os três nomes de topo da pasta global são esses; o conteúdo de `mocks/` é livre.
+Dentro do harness dir, os nomes de topo: `project.yaml`, `local.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `FACTS.md`, `REPO-MAP.md`, `tasks/`, `prd/`, `adr/`, `rfc/` e `proposals/`. Um destes marca a pasta como harness dir: `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks`, `prd` (`internal/harness/pdocs.go:24-29`). A pasta global só com `pdocs/`, `mocks/` e `local.yaml` (ao menos um, em qualquer combinação) é dado sempre global (ADR-007, emenda; PRD-040) e não conta como harness dir; a pasta vazia conta. Os três nomes de topo da pasta global são esses; o conteúdo de `mocks/` é livre.
 
 Na árvore do projeto: `REVIEW.md` na raiz (o guia de revisão, quando o `review_guide` aponta para ele; `.skills/project-onboarding/SKILL.md:67`) e `.worktrees/<id>/`, ignorado pelo git (`.commands/setup.md:20,45`, `.commands/build.md:35-36`).
 
