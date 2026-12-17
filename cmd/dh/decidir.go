@@ -161,7 +161,7 @@ func imprimirRespostas(p decidir.Perguntas, path string, guardar func([]byte) er
 		printError(stderr, err.Error())
 		return decidirErro
 	}
-	if ind.Len()+1 > maxSaida { // the final newline counts: the file read back by --validar is what is capped // same cap as the server: a later --validar reads this back and refuses a file above it
+	if ind.Len()+1 > maxSaida { // same cap as the server, final newline included: a later --validar reads the file back and refuses one above it
 		printError(stderr, "o respostas.json indentado passa de 1 MiB")
 		return decidirErro
 	}

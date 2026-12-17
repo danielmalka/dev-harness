@@ -75,10 +75,10 @@ func (s *Servidor) DefinirCarencia(d time.Duration) {
 	s.mu.Unlock()
 }
 
-// Resultado delivers the single outcome of the session.
 // tetoSaida caps the printed answers, newline included; a variable so a test can lower it.
 var tetoSaida = MaxBytes
 
+// Resultado delivers the single outcome of the session.
 func (s *Servidor) Resultado() <-chan Resposta { return s.resultado }
 
 // Encerrar closes the session under the same lock as the send, so a POST that arrives later gets 409 and one already inside
