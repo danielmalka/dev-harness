@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.16.0 — 2026-12-17
 
 - **A skill `requirements-discovery` e o `/dh:discover` oferecem o formulário do `dh decidir` (PRD-038, texto do kit)**. Na rodada com pelo menos 3 perguntas independentes, o Coordenador oferece o formulário em uma linha; a prosa numerada segue padrão e vale se o dono recusar ou não responder. O Coordenador, na sessão principal, monta o `perguntas.json` de uma só fronteira, confere com `--validar` e roda o comando sem que o tempo limite do shell o interrompa; o `product-discovery` devolve as decisões e não o roda. O `/dh:auto` não ganha parada. Tutorial atualizado; sem mudança de comando nem de saída do `dh`.
 
