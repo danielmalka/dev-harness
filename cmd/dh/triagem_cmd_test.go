@@ -142,7 +142,7 @@ func TestTriagemFimRiseAndUsage(t *testing.T) {
 	for _, args := range [][]string{
 		{"triagem"}, {"triagem", "nada"}, {"triagem", "antes", "--base", "HEAD", "--pedido-stdin"}, {"triagem", "antes", "--id", "a|b", "--base", "HEAD", "--pedido-stdin"},
 		{"triagem", "depois"}, {"triagem", "depois", dir, "--pr", "HEAD", "--id", "x"}, {"triagem", "depois", "--sinais", "HEAD", "--pr", "HEAD"}, {"triagem", "depois", "--sinais", "-x"}, {"triagem", "depois", dir, "--id", "a", "--id", "b"}, {"triagem", "fim", dir, "--id", "T-2", "--resultado", "x"}, {"triagem", "fim", dir, "--nivel-final", "simples", "--resultado", "x"},
-		{"triagem", "fim", dir, "--id", "T-2", "--nivel-final", "enorme", "--resultado", "x"}, {"triagem", "antes", "--id", "T-3", "--base", "HEAD", "--forcado", "enorme", "--pedido-stdin"}, {"triagem", "depois", dir, "--pr", "--x"},
+		{"triagem", "fim", dir, "--id", "T-2", "--nivel-final", "enorme", "--resultado", "x"}, {"triagem", "antes", "--id", "T-3", "--base", "HEAD", "--forcado", "enorme", "--pedido-stdin"}, {"triagem", "antes", "--id", "T-3", "--base", "HEAD", "--nivel", "", "--pedido-stdin"}, {"triagem", "antes", "--id", "T-3", "--base", "HEAD", "--forcado", "", "--pedido-stdin"}, {"triagem", "fim", dir, "--id", "T-2", "--nivel-final", "simples", "--resultado", "x", "--nivel", "completo"}, {"triagem", "depois", dir, "--pr", "--x"},
 	} {
 		if code, _, _ := dhIn("x", args...); code == 0 {
 			t.Errorf("%v: exit 0, want non-zero", args)
@@ -244,6 +244,33 @@ func TestYamlScalar(t *testing.T) {
 		if got := yamlScalar(in); got != want {
 			t.Errorf("yamlScalar(%s) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// antes --nivel records the proposed level without marking it forced; no flag means simples.
+func TestTriagemAntesNivel(t *testing.T) {
+	_, triage := triagemRepo(t)
+	for i, c := range []struct{ id, lvl, want string }{{"N-1", "completo", "completo"}, {"N-2", "investigação", "investigação"}, {"N-3", "", "simples"}} {
+		args := []string{"triagem", "antes", "--id", c.id, "--base", "HEAD", "--pedido-stdin"}
+		if c.lvl != "" {
+			args = append(args, "--nivel", c.lvl)
+		}
+		if code, _, e := dhIn("x", args...); code != 0 {
+			t.Fatalf("%s: %s", c.id, e)
+		}
+		if r := triagemCells(t, triage); r[i][2] != c.want || r[i][6] != "não" {
+			t.Errorf("%s: %v", c.id, r[i])
+		}
+	}
+	if code, _, _ := dhIn("x", "triagem", "antes", "--id", "N-4", "--base", "HEAD", "--nivel", "enorme", "--pedido-stdin"); code == 0 {
+		t.Error("invalid --nivel: exit 0")
+	}
+	// --forcado runs after --nivel and overwrites the proposed level; the forced column says sim.
+	if code, _, e := dhIn("x", "triagem", "antes", "--id", "N-5", "--base", "HEAD", "--nivel", "simples", "--forcado", "completo", "--pedido-stdin"); code != 0 {
+		t.Fatal(e)
+	}
+	if rows := triagemCells(t, triage); rows[3][2] != "completo" || !strings.HasPrefix(rows[3][6], "sim") {
+		t.Errorf("--forcado over --nivel: %v", rows[3])
 	}
 }
 

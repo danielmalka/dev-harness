@@ -212,14 +212,21 @@ test('B14 a part that is not an owner prompt of this session is denied', async (
   expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toContain('a parte 2')
 })
 
-test('B14b no owner prompt saved and pedido.origem declarada: the pointer is accepted; with a list, or origem mod, it is not', async ($, on) => {
+test('B14b no owner prompt saved and pedido.origem declarada: the pointer is accepted', async ($, on) => {
   world(on, { files: { ...pack([shaOf(9)]), [`${PACK}/pedido.origem`]: 'declarada\n' } })
   await builder($)
   expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toBe('')
 })
 
-test('B14c origem declarada does not excuse a part outside a non-empty session list', async ($, on) => {
+test('B14c origem declarada is accepted in a session that has owner prompts; without it a foreign part is still denied', async ($, on) => {
   world(on, { files: { ...pack([shaOf(9)]), [`${PACK}/pedido.origem`]: 'declarada\n' } })
+  await submit($, 'renomeie foo')
+  await builder($)
+  expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toBe('')
+})
+
+test('B14f no declared origin in a session with prompts: a foreign part is denied', async ($, on) => {
+  world(on, { files: pack([shaOf(9)]) })
   await submit($, 'renomeie foo')
   await builder($)
   expect(denied(await spawn($, 'dh:qa-verifier', POINTER))).toContain('a parte 1')
