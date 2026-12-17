@@ -155,6 +155,7 @@ async function enviar(ev) {
   ev.preventDefault();
   if (ocupado || fim) return;
   limpar();
+  estado('');
   const itens = [];
   const respondidos = [];
   const locais = [];
@@ -212,7 +213,6 @@ async function carregar() {
     }
     estados = p.itens.map(montar);
     $('itens').replaceChildren(...estados.map((e) => e.fs));
-    if (!estados.length) return estado('Este formulário não tem perguntas. Use Cancelar ou feche a aba.');
     estado('');
     $('enviar').disabled = false;
   } catch (err) {
