@@ -423,3 +423,45 @@ func TestEnviarRecusaSaidaIndentadaAcimaDeUmMiB(t *testing.T) {
 		t.Error("saída grande encerrou a sessão")
 	}
 }
+
+// R22: the embedded page may not reach outside 127.0.0.1 (no CDN, remote font or script).
+func TestAtivosEmbutidosSemURLExterna(t *testing.T) {
+	ents, err := webFS.ReadDir("web")
+	if err != nil || len(ents) == 0 {
+		t.Fatalf("web vazio: %v", err)
+	}
+	for _, e := range ents {
+		b, err := webFS.ReadFile("web/" + e.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, bad := range []string{"http://", "https://", "//cdn", "@import"} {
+			if strings.Contains(string(b), bad) {
+				t.Errorf("%s referencia %q", e.Name(), bad)
+			}
+		}
+	}
+}
+
+// A second cancel, or a cancel after a send, is a 409 and delivers no second result (R20).
+func TestCancelarDuasVezesEDepoisDeEnviar(t *testing.T) {
+	s, ts := novo(t)
+	post(t, ts.URL+"/cancelar", "")
+	if code, _ := post(t, ts.URL+"/cancelar", ""); code != 409 {
+		t.Errorf("segundo cancelar = %d, quero 409", code)
+	}
+	if r, ok := esperaResultado(t, s, time.Second); !ok || !r.Cancelada {
+		t.Fatalf("resultado = %+v ok=%v", r, ok)
+	}
+	if _, ok := esperaResultado(t, s, 50*time.Millisecond); ok {
+		t.Error("segundo resultado entregue")
+	}
+	s2, ts2 := novo(t)
+	post(t, ts2.URL+"/enviar", envioValido)
+	if code, _ := post(t, ts2.URL+"/cancelar", ""); code != 409 {
+		t.Errorf("cancelar depois de enviar = %d, quero 409", code)
+	}
+	if r, _ := esperaResultado(t, s2, time.Second); r.Cancelada {
+		t.Error("o cancelar tardio virou o resultado")
+	}
+}

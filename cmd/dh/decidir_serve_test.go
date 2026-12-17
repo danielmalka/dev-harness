@@ -308,3 +308,15 @@ func TestDecidirServeEnvioAceitoVenceCtrlCSimultaneo(t *testing.T) {
 		}
 	}
 }
+
+// R35: a send inside --espera exits 0 with the JSON on stdout, not 3.
+func TestDecidirServeEnvioDentroDaEsperaSai0(t *testing.T) {
+	fakeOpener(t, nil)
+	s := start(t, context.Background(), "--espera", "30s")
+	if postJSON(t, s.url+"enviar", envio) != 200 {
+		t.Fatal("envio válido não deu 200")
+	}
+	if c := wait(t, s); c != 0 || !strings.HasPrefix(s.out.String(), "{\n  \"versao\": 1,") {
+		t.Errorf("código=%d stdout=%q", c, s.out.String())
+	}
+}
