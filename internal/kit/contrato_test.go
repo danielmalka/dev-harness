@@ -259,6 +259,16 @@ func TestContractExperimentalSubcommand(t *testing.T) {
 	}
 }
 
+// PRD-040: the contract names the global folder field and the three always-global top-level names.
+func TestContractNamesGlobalData(t *testing.T) {
+	c := readRepoFile(t, "docs/contrato.md")
+	for _, want := range []string{`"global"`, "`pdocs/`", "`mocks/`", "`local.yaml`"} {
+		if !strings.Contains(c, want) {
+			t.Errorf("docs/contrato.md does not mention %s", want)
+		}
+	}
+}
+
 func TestUsageParsing(t *testing.T) {
 	got, err := parseUsage("uso: dh <memory <hash|write>|config set <chave> <valor>>; internos: dh <build [--x]>; experimentais: dh <triagem <antes|fim>>")
 	if err != nil {

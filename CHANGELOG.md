@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.0 — 2026-12-17
+
+- **`dh harness-path --json` traz o campo `global` (PRD-040 fatia A)**. É `<home>/projects/<nome>` do nome registrado do checkout principal (igual em todo worktree ligado), nos modos `repo` e `global`; `""` no modo `none` ou com nome inválido; a pasta não é criada. Campo novo no JSON é minor (ADR-017); os demais campos não mudam. A pasta global que tem só `pdocs/`, `mocks/` e `local.yaml` (ao menos um) deixa de contar como harness dir: o resolvedor, o `dh link` e o `doctor` a tratam como dado sempre global (ADR-007, emenda). `docs/contrato.md` lista o campo e os três nomes de topo.
+
 ## 1.16.0 — 2026-12-17
 
 - **A skill `requirements-discovery` e o `/dh:discover` oferecem o formulário do `dh decidir` (PRD-038, texto do kit)**. Na rodada com pelo menos 3 perguntas independentes, o Coordenador oferece o formulário em uma linha; a prosa numerada segue padrão e vale se o dono recusar ou não responder. O Coordenador, na sessão principal, monta o `perguntas.json` de uma só fronteira, confere com `--validar` e roda o comando sem que o tempo limite do shell o interrompa; o `product-discovery` devolve as decisões e não o roda. O `/dh:auto` não ganha parada. Tutorial atualizado; sem mudança de comando nem de saída do `dh`.

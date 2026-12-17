@@ -364,3 +364,33 @@ func TestConfigReadsLegacyDashboardSpritesWithWarning(t *testing.T) {
 		t.Errorf("no legacy block, no warning: %q", e)
 	}
 }
+
+// docs/contrato.md section 2: global is <home>/projects/<name> in repo and global modes (also from a linked worktree),
+// "" in none mode, and the folder is never created.
+func TestHarnessPathGlobalField(t *testing.T) {
+	home, _ := env(t)
+	main, wt, _ := fakeWT(t)
+	if g := hp(t, main); g.Mode != "none" || g.Global != "" {
+		t.Errorf("none: %s %q", g.Mode, g.Global)
+	}
+	if c, _, e := dh(t, "link", "proj", main); c != 0 {
+		t.Fatal(e)
+	}
+	want := filepath.Join(home, "projects", "proj")
+	if g := hp(t, main); g.Mode != "global" || g.Global != want || g.Global != g.Dir {
+		t.Errorf("global: %s %q dir %q", g.Mode, g.Global, g.Dir)
+	}
+	os.MkdirAll(filepath.Join(main, ".harness"), 0o755)
+	before := hp(t, main)
+	if before.Mode != "repo" || before.Global != want || before.Dir != filepath.Join(main, ".harness") {
+		t.Errorf("repo: %s %q dir %q", before.Mode, before.Global, before.Dir)
+	}
+	if g := hp(t, wt); g.Global != want || g.LinkedWorktree == nil {
+		t.Errorf("worktree: %q linked %v", g.Global, g.LinkedWorktree)
+	}
+	os.RemoveAll(want)
+	hp(t, main)
+	if _, err := os.Stat(want); err == nil {
+		t.Error("harness-path created the global folder")
+	}
+}

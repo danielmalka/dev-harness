@@ -164,6 +164,8 @@ func TestHarnessPdocsOnlyNoBothWarning(t *testing.T) {
 	mk(t, filepath.Join(repo, ".harness", "project.yaml"), "x\n")
 	mk(t, filepath.Join(home, "config.yaml"), "projects:\n  \""+repo+"\": p\n")
 	os.MkdirAll(filepath.Join(home, "projects", "p", "pdocs"), 0o755)
+	os.MkdirAll(filepath.Join(home, "projects", "p", "mocks"), 0o755)
+	mk(t, filepath.Join(home, "projects", "p", "local.yaml"), "x\n")
 	out := report(t, repo, home, "")
 	if strings.Contains(out, "existem os dois") {
 		t.Errorf("unexpected both warning:\n%s", out)

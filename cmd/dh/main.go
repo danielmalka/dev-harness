@@ -523,13 +523,18 @@ func runHarnessPath(args []string, stdout, stderr io.Writer) int {
 		Worktree  string `json:"worktree"`
 	}
 	metrics, lw, key := metricsFor(repo, home, c)
+	global := ""
+	if r.Mode != "none" {
+		global = harness.GlobalDir(home, c.Projects[key])
+	}
 	writeJSON(stdout, struct {
 		harness.Resolved
 		Pdocs          string            `json:"pdocs"`
+		Global         string            `json:"global"`
 		Metrics        string            `json:"metrics"`
 		Defaults       defaults          `json:"defaults"`
 		LinkedWorktree *harness.LinkedWT `json:"linked_worktree"`
-	}{r, harness.PdocsDir(home, c.Projects[key]), metrics, defaults{c.Mode, c.ReviewersRaw, worktreeOr(c.Worktree)}, lw})
+	}{r, harness.PdocsDir(home, c.Projects[key]), global, metrics, defaults{c.Mode, c.ReviewersRaw, worktreeOr(c.Worktree)}, lw})
 	return 0
 }
 
