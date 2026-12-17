@@ -67,7 +67,7 @@ No modo global, a pasta `~/.harness/` (`DH_HOME` muda o lugar) é única por má
 | `<pasta do harness>/REPO-MAP.md` | mapa derivado do repositório, até 240 linhas, com a parte `## 7. Como provar` | `docs-guide` no bootstrap opcional |
 | `~/.harness/sessions/` | snapshot por sessão do Claude Code (`dh snapshot prune` apaga os com mais de 7 dias) | mod do plugin |
 | `~/.harness/projects/<nome>/pdocs/` | documentação HTML do projeto (`/dh:document pdocs`); dado sempre global, nos dois modos | docs-guide |
-| `~/.harness/projects/<nome>/mocks/` e `local.yaml` | dados sempre globais, nos dois modos (nomes reservados na pasta global; conteúdo de `mocks/` livre). A pasta global que tem só `pdocs/`, `mocks/` e `local.yaml` não conta como harness dir | `/dh:` e o dono (a 1.17.0 só reserva os nomes) |
+| `~/.harness/projects/<nome>/mocks/` e `local.yaml` | dados sempre globais, nos dois modos (nomes reservados na pasta global; conteúdo de `mocks/` livre). A pasta global que tem só `pdocs/`, `mocks/` e `local.yaml` não conta como harness dir | `/dh:` e o dono (a 1.17.0 só reserva os nomes; até a 1.19.0 o `local.yaml` ainda é lido no harness dir) |
 
 Como o `FACTS.md`, o §7 do `REPO-MAP.md` com a prova dos comandos, as linhas que o setup acrescenta ao `AGENTS.md` do projeto e a trava de hash do `MEMORY.md` funcionam: [tutorial, "Como o kit grava os registros"](docs/tutorial.html#registros). Worktree de desenvolvimento e página de aprovação do `/dh:plan`: [tutorial, "Configuração"](docs/tutorial.html#configuracao).
 
