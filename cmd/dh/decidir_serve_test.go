@@ -56,7 +56,7 @@ func start(t *testing.T, ctx context.Context, args ...string) *sessao {
 			s.code <- run(append([]string{"decidir", p}, args...), strings.NewReader(""), s.out, s.errOut)
 			return
 		}
-		s.code <- servirDecidir(ctx, pf, 0, s.out, s.errOut)
+		s.code <- servirDecidir(ctx, pf, 0, nil, false, s.out, s.errOut)
 	}()
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
@@ -302,7 +302,7 @@ func TestDecidirServeEnvioAceitoVenceCtrlCSimultaneo(t *testing.T) {
 			return nil
 		}
 		var o, e safeBuf
-		code := servirComServidor(ctx, decidir.NovoServidor(decidirParse(t), time.Now), 0, &o, &e)
+		code := servirComServidor(ctx, decidir.NovoServidor(decidirParse(t), time.Now), 0, nil, false, &o, &e)
 		if code != 0 || !strings.HasPrefix(o.String(), "{") {
 			t.Fatalf("rodada %d: código=%d stdout=%q", i, code, o.String())
 		}
@@ -354,7 +354,7 @@ func TestDecidirServeCtrlCNoMeioDoEnvioNaoPerdeAsRespostas(t *testing.T) {
 		close(solta)
 	}()
 	var o, e safeBuf
-	code := servirComServidor(ctx, decidir.NovoServidor(decidirParse(t), agora), 0, &o, &e)
+	code := servirComServidor(ctx, decidir.NovoServidor(decidirParse(t), agora), 0, nil, false, &o, &e)
 	if code != 0 || !strings.HasPrefix(o.String(), "{") {
 		t.Errorf("código=%d stdout=%q stderr=%q", code, o.String(), e.String())
 	}
@@ -371,7 +371,9 @@ func TestDecidirServeErroDeEscritaNoStdoutSai1(t *testing.T) {
 	fakeOpener(t, nil)
 	var e safeBuf
 	done := make(chan int, 1)
-	go func() { done <- servirDecidir(context.Background(), decidirParse(t), 0, escritaQuebrada{}, &e) }()
+	go func() {
+		done <- servirDecidir(context.Background(), decidirParse(t), 0, nil, false, escritaQuebrada{}, &e)
+	}()
 	var url string
 	for i := 0; i < 400 && url == ""; i++ {
 		url = urlRE.FindString(e.String())
