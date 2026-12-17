@@ -290,10 +290,11 @@ func TestComandoAbrir(t *testing.T) {
 
 // An accepted send wins over an interrupt that is ready at the same moment: the browser already got its 200.
 func TestDecidirServeEnvioAceitoVenceCtrlCSimultaneo(t *testing.T) {
+	old := abrirURL
+	t.Cleanup(func() { abrirURL = old })
 	for i := 0; i < 30; i++ {
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
-		old := abrirURL
 		abrirURL = func(u string) error {
 			if postJSON(t, u+"enviar", envio) != 200 {
 				t.Error("envio recusado")
@@ -302,7 +303,6 @@ func TestDecidirServeEnvioAceitoVenceCtrlCSimultaneo(t *testing.T) {
 		}
 		var o, e safeBuf
 		code := servirComServidor(ctx, decidir.NovoServidor(decidirParse(t), time.Now), 0, &o, &e)
-		abrirURL = old
 		if code != 0 || !strings.HasPrefix(o.String(), "{") {
 			t.Fatalf("rodada %d: código=%d stdout=%q", i, code, o.String())
 		}
@@ -318,5 +318,67 @@ func TestDecidirServeEnvioDentroDaEsperaSai0(t *testing.T) {
 	}
 	if c := wait(t, s); c != 0 || !strings.HasPrefix(s.out.String(), "{\n  \"versao\": 1,") {
 		t.Errorf("código=%d stdout=%q", c, s.out.String())
+	}
+}
+
+// The interrupt arrives while the POST handler is in the middle of the send (the clock, called under the send's lock, holds it):
+// the send was accepted before the session closed, so the answers are printed and the exit is 0.
+func TestDecidirServeCtrlCNoMeioDoEnvioNaoPerdeAsRespostas(t *testing.T) {
+	dentro, solta := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	agora := func() time.Time {
+		once.Do(func() { close(dentro) })
+		<-solta
+		return time.Date(2026, 12, 16, 10, 0, 0, 0, time.UTC)
+	}
+	old := abrirURL
+	t.Cleanup(func() { abrirURL = old })
+	status := make(chan int, 1)
+	abrirURL = func(u string) error {
+		go func() {
+			resp, err := http.Post(u+"enviar", "application/json", strings.NewReader(envio))
+			if err != nil {
+				status <- -1
+				return
+			}
+			resp.Body.Close()
+			status <- resp.StatusCode
+		}()
+		return nil
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		<-dentro
+		cancel()
+		time.Sleep(100 * time.Millisecond) // let the command reach Encerrar and wait for the lock
+		close(solta)
+	}()
+	var o, e safeBuf
+	code := servirComServidor(ctx, decidir.NovoServidor(decidirParse(t), agora), 0, &o, &e)
+	if code != 0 || !strings.HasPrefix(o.String(), "{") {
+		t.Errorf("código=%d stdout=%q stderr=%q", code, o.String(), e.String())
+	}
+	if st := <-status; st != 200 {
+		t.Errorf("o navegador recebeu %d", st)
+	}
+}
+
+type escritaQuebrada struct{}
+
+func (escritaQuebrada) Write([]byte) (int, error) { return 0, errors.New("disco cheio") }
+
+func TestDecidirServeErroDeEscritaNoStdoutSai1(t *testing.T) {
+	fakeOpener(t, nil)
+	var e safeBuf
+	done := make(chan int, 1)
+	go func() { done <- servirDecidir(context.Background(), decidirParse(t), 0, escritaQuebrada{}, &e) }()
+	var url string
+	for i := 0; i < 400 && url == ""; i++ {
+		url = urlRE.FindString(e.String())
+		time.Sleep(5 * time.Millisecond)
+	}
+	postJSON(t, url+"enviar", envio)
+	if c := <-done; c != 1 || !strings.Contains(e.String(), "disco cheio") {
+		t.Errorf("código=%d stderr=%q", c, e.String())
 	}
 }

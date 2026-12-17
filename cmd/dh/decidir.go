@@ -13,7 +13,7 @@ import (
 	"github.com/danielmalka/dev-harness/internal/decidir"
 )
 
-const decidirUsage = "uso: dh decidir [--validar] <perguntas.json> [<respostas.json>] [--espera <duração>]"
+const decidirUsage = "uso: dh decidir [--validar] <perguntas.json> [<respostas.json>, só com --validar] [--espera <duração>]"
 
 // Exit codes of `dh decidir` (PRD-038 R18); they do not change between minors.
 const (

@@ -25,7 +25,11 @@ func servirComServidor(ctx context.Context, srv *decidir.Servidor, espera time.D
 		printError(stderr, err.Error())
 		return decidirErro
 	}
-	srv.DefinirEndereco(ln.Addr().String())
+	if err := srv.DefinirEndereco(ln.Addr().String()); err != nil {
+		ln.Close()
+		printError(stderr, err.Error())
+		return decidirErro
+	}
 	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	served := make(chan error, 1)
 	go func() { served <- hs.Serve(ln) }()
@@ -55,12 +59,10 @@ func servirComServidor(ctx context.Context, srv *decidir.Servidor, espera time.D
 		printError(stderr, err.Error())
 		return decidirErro
 	}
-	if code != decidirEnviou { // an accepted send wins over an interrupt or a timeout that fired at the same moment: the browser already got its 200
-		select {
-		case r = <-srv.Resultado():
-			code = decidirEnviou
-		default:
-		}
+	// Close the session under the send's lock: a send accepted before it wins over an interrupt or a timeout that fired at the
+	// same moment (the browser already got its 200); one that arrives after gets 409.
+	if late, ok := srv.Encerrar(); ok && !late.Cancelada {
+		r, code = late, decidirEnviou
 	}
 	if code == decidirEnviou {
 		if r.Cancelada {
@@ -69,14 +71,16 @@ func servirComServidor(ctx context.Context, srv *decidir.Servidor, espera time.D
 			saida = r.JSON
 		}
 	}
-	srv.Encerrar() // release the /eventos streams so Shutdown does not wait for them
 	sctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	if err := hs.Shutdown(sctx); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		hs.Close()
 	}
 	if saida != nil {
-		fmt.Fprintf(stdout, "%s\n", saida)
+		if _, err := fmt.Fprintf(stdout, "%s\n", saida); err != nil {
+			printError(stderr, "não consegui escrever as respostas: "+err.Error())
+			return decidirErro
+		}
 	}
 	return code
 }

@@ -78,11 +78,19 @@ func (s *Servidor) DefinirCarencia(d time.Duration) {
 // Resultado delivers the single outcome of the session.
 func (s *Servidor) Resultado() <-chan Resposta { return s.resultado }
 
-// Encerrar ends the session without an answer and releases the /eventos connections so a Shutdown does not wait for them.
-func (s *Servidor) Encerrar() {
+// Encerrar closes the session under the same lock as the send, so a POST that arrives later gets 409 and one already inside
+// finishes first. It releases the /eventos connections so a Shutdown does not wait for them, and returns the outcome that
+// nobody has read yet (ok false when the caller already took it).
+func (s *Servidor) Encerrar() (r Resposta, ok bool) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.terminar(Resposta{Cancelada: true})
-	s.mu.Unlock()
+	select {
+	case r = <-s.resultado:
+		return r, true
+	default:
+		return Resposta{}, false
+	}
 }
 
 // terminar records the outcome once; the caller holds s.mu.
@@ -110,7 +118,7 @@ func (s *Servidor) Handler() http.Handler {
 	mux.HandleFunc("GET /eventos", s.eventos)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'self'")
+		h.Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Cache-Control", "no-store")
 		s.mu.Lock()
@@ -118,6 +126,11 @@ func (s *Servidor) Handler() http.Handler {
 		s.mu.Unlock()
 		if !okHost {
 			http.Error(w, "host não permitido", http.StatusMisdirectedRequest)
+			return
+		}
+		// A cross-site frame, image or fetch of a GET route (no Origin) still announces itself; a client without the header passes.
+		if sf := r.Header.Get("Sec-Fetch-Site"); sf != "" && sf != "same-origin" && sf != "none" {
+			http.Error(w, "requisição de outro site", http.StatusForbidden)
 			return
 		}
 		// A browser sends Origin on every cross-site POST; the page of this server sends its own.

@@ -222,7 +222,7 @@ func TestCabecalhosDeSegurancaEmTodaResposta(t *testing.T) {
 			t.Fatal(err)
 		}
 		resp.Body.Close()
-		for k, want := range map[string]string{"Content-Security-Policy": "default-src 'self'", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"} {
+		for k, want := range map[string]string{"Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"} {
 			if got := resp.Header.Get(k); got != want {
 				t.Errorf("%s %s: %s = %q", c.method, c.path, k, got)
 			}
@@ -463,5 +463,56 @@ func TestCancelarDuasVezesEDepoisDeEnviar(t *testing.T) {
 	}
 	if r, _ := esperaResultado(t, s2, time.Second); r.Cancelada {
 		t.Error("o cancelar tardio virou o resultado")
+	}
+}
+
+func TestSecFetchSiteDeOutroSiteERecusado(t *testing.T) {
+	_, ts := novo(t)
+	for sf, want := range map[string]int{"": 200, "same-origin": 200, "none": 200, "cross-site": 403, "same-site": 403, "xyz": 403} {
+		for _, path := range []string{"/perguntas.json", "/"} {
+			req, _ := http.NewRequest("GET", ts.URL+path, nil)
+			if sf != "" {
+				req.Header.Set("Sec-Fetch-Site", sf)
+			}
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			if resp.StatusCode != want {
+				t.Errorf("Sec-Fetch-Site %q em %s = %d, quero %d", sf, path, resp.StatusCode, want)
+			}
+		}
+	}
+	// A cross-site /eventos must not count as an open tab.
+	s, ts2 := novo(t)
+	req, _ := http.NewRequest("GET", ts2.URL+"/eventos", nil)
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 403 {
+		t.Errorf("/eventos cross-site = %d", resp.StatusCode)
+	}
+	abreEventos(t, ts2)()
+	if r, ok := esperaResultado(t, s, 2*time.Second); !ok || !r.Cancelada {
+		t.Errorf("a conexão própria deveria vigiar: %+v ok=%v", r, ok)
+	}
+}
+
+func TestEncerrarDevolveOEnvioPendenteERecusaOSeguinte(t *testing.T) {
+	s, ts := novo(t)
+	post(t, ts.URL+"/enviar", envioValido)
+	r, ok := s.Encerrar()
+	if !ok || r.Cancelada || r.JSON == nil {
+		t.Fatalf("Encerrar = %+v ok=%v", r, ok)
+	}
+	if _, ok := s.Encerrar(); ok {
+		t.Error("o resultado saiu duas vezes")
+	}
+	if code, _ := post(t, ts.URL+"/enviar", envioValido); code != 409 {
+		t.Errorf("envio depois de Encerrar = %d", code)
 	}
 }
