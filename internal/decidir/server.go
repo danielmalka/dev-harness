@@ -76,6 +76,9 @@ func (s *Servidor) DefinirCarencia(d time.Duration) {
 }
 
 // Resultado delivers the single outcome of the session.
+// tetoSaida caps the printed answers, newline included; a variable so a test can lower it.
+var tetoSaida = MaxBytes
+
 func (s *Servidor) Resultado() <-chan Resposta { return s.resultado }
 
 // Encerrar closes the session under the same lock as the send, so a POST that arrives later gets 409 and one already inside
@@ -215,7 +218,7 @@ func (s *Servidor) enviar(w http.ResponseWriter, r *http.Request) {
 		escrever(w, http.StatusInternalServerError, map[string]any{"erro": err.Error()})
 		return
 	}
-	if ind.Len() > MaxBytes { // the indented output is what a later --validar reads back, and readJSON refuses a file above MaxBytes
+	if ind.Len()+1 > tetoSaida { // the output plus its final newline is what a later --validar reads back, and readJSON refuses a file above MaxBytes
 		responderViolacoes(w, []Violacao{viol("(corpo)", "o respostas.json indentado passa de 1 MiB")})
 		return
 	}

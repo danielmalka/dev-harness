@@ -29,3 +29,17 @@ func TestDecidirRespostasAcimaDoTetoNaoImprimeNemGrava(t *testing.T) {
 		}
 	}
 }
+
+func TestDecidirRespostasTetoContaONewlineFinal(t *testing.T) {
+	_, out, _ := decidirCmd(t, t.TempDir(), respostasOK, "--respostas", "-")
+	old := maxSaida
+	defer func() { maxSaida = old }()
+	maxSaida = len(out)
+	if code, _, _ := decidirCmd(t, t.TempDir(), respostasOK, "--respostas", "-"); code != 0 {
+		t.Errorf("saída de %d bytes com teto %d deveria passar: %d", len(out), maxSaida, code)
+	}
+	maxSaida = len(out) - 1
+	if code, o, _ := decidirCmd(t, t.TempDir(), respostasOK, "--respostas", "-"); code != 1 || o != "" {
+		t.Errorf("com o newline a saída passa do teto: code=%d out=%q", code, o)
+	}
+}
