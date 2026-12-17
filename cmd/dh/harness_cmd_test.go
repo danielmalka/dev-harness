@@ -364,3 +364,89 @@ func TestConfigReadsLegacyDashboardSpritesWithWarning(t *testing.T) {
 		t.Errorf("no legacy block, no warning: %q", e)
 	}
 }
+
+// docs/contrato.md section 2: global is <home>/projects/<name> in repo and global modes (also from a linked worktree),
+// "" in none mode, and the folder is never created.
+func TestHarnessPathGlobalField(t *testing.T) {
+	home, _ := env(t)
+	main, wt, _ := fakeWT(t)
+	if g := hp(t, main); g.Mode != "none" || g.Global != "" {
+		t.Errorf("none: %s %q", g.Mode, g.Global)
+	}
+	if c, _, e := dh(t, "link", "proj", main); c != 0 {
+		t.Fatal(e)
+	}
+	want := filepath.Join(home, "projects", "proj")
+	if g := hp(t, main); g.Mode != "global" || g.Global != want || g.Global != g.Dir {
+		t.Errorf("global: %s %q dir %q", g.Mode, g.Global, g.Dir)
+	}
+	os.MkdirAll(filepath.Join(main, ".harness"), 0o755)
+	before := hp(t, main)
+	if before.Mode != "repo" || before.Global != want || before.Dir != filepath.Join(main, ".harness") {
+		t.Errorf("repo: %s %q dir %q", before.Mode, before.Global, before.Dir)
+	}
+	if g := hp(t, wt); g.Global != want || g.LinkedWorktree == nil {
+		t.Errorf("worktree: %q linked %v", g.Global, g.LinkedWorktree)
+	}
+	os.RemoveAll(want)
+	hp(t, main)
+	if _, err := os.Stat(want); err == nil {
+		t.Error("harness-path created the global folder")
+	}
+}
+
+// PRD-040 R6-R8: global is "" for an unregistered repo and for an invalid registered name, the other keys keep
+// their names, and the <home> tree is the same before and after harness-path.
+func TestHarnessPathGlobalEmptyAndKeys(t *testing.T) {
+	home, repo := env(t)
+	os.MkdirAll(filepath.Join(repo, ".harness"), 0o755)
+	snap := func() string {
+		var s []string
+		filepath.Walk(home, func(p string, _ os.FileInfo, _ error) error { s = append(s, p); return nil })
+		return strings.Join(s, "\n")
+	}
+	g := hp(t, repo)
+	if g.Mode != "repo" || g.Global != "" {
+		t.Errorf("unregistered repo: %s %q", g.Mode, g.Global)
+	}
+	for _, k := range []string{"mode", "dir", "pdocs", "global", "metrics", "defaults", "linked_worktree"} {
+		if _, ok := g.raw[k]; !ok {
+			t.Errorf("missing key %q", k)
+		}
+	}
+	if len(g.raw) != 7 {
+		t.Errorf("unexpected key set: %d keys", len(g.raw))
+	}
+	cfg := filepath.Join(home, "config.yaml")
+	os.WriteFile(cfg, []byte("mode: repo\nprojects:\n  \""+repo+"\": ../x\n"), 0o600)
+	before := snap()
+	if g := hp(t, repo); g.Global != "" || g.Pdocs != "" {
+		t.Errorf("invalid name: global %q pdocs %q", g.Global, g.Pdocs)
+	}
+	if after := snap(); after != before {
+		t.Errorf("home tree changed:\n%s\n--\n%s", before, after)
+	}
+}
+
+// PRD-040 R9: a global folder with only mocks/ or local.yaml is not a harness: dh link reports mode none and the
+// missing-marker warning, as for pdocs-only (PRD-017 R2).
+func TestLinkMocksOrLocalYamlOnlyIsNotHarness(t *testing.T) {
+	for _, item := range []string{"mocks/", "local.yaml"} {
+		home, repo := env(t)
+		d := filepath.Join(home, "projects", "amostra")
+		os.MkdirAll(d, 0o755)
+		if strings.HasSuffix(item, "/") {
+			os.MkdirAll(filepath.Join(d, item), 0o755)
+		} else {
+			os.WriteFile(filepath.Join(d, item), []byte("x\n"), 0o644)
+		}
+		code, out, e := dh(t, "link", "amostra", repo, "--json")
+		var r struct{ Mode string }
+		if err := json.Unmarshal([]byte(out), &r); err != nil || code != 0 || r.Mode != "none" {
+			t.Fatalf("%s: exit %d mode %q (%v)", item, code, r.Mode, err)
+		}
+		if !strings.Contains(e, "marcador de harness") {
+			t.Errorf("%s: missing warning %q", item, e)
+		}
+	}
+}

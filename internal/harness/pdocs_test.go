@@ -30,6 +30,15 @@ func TestIsHarnessAndResolvePdocsOnly(t *testing.T) {
 		{"pdocs+prd", []string{"pdocs/", "prd/"}, true},
 		{"pdocs+MEMORY", []string{"pdocs/", "MEMORY.md"}, true},
 		{"records only", []string{"RISKS.md"}, true},
+		{"mocks only", []string{"mocks/"}, false},
+		{"local.yaml only", []string{"local.yaml"}, false},
+		{"pdocs+mocks+local.yaml", []string{"pdocs/", "mocks/", "local.yaml"}, false},
+		{"pdocs+mocks", []string{"pdocs/", "mocks/"}, false},
+		{"pdocs+local.yaml", []string{"pdocs/", "local.yaml"}, false},
+		{"mocks+local.yaml", []string{"mocks/", "local.yaml"}, false},
+		{"mocks+MEMORY", []string{"mocks/", "MEMORY.md"}, true},
+		{"local.yaml+project.yaml", []string{"local.yaml", "project.yaml"}, true},
+		{"mocks as file", []string{"mocks"}, true},
 	}
 	for _, c := range cases {
 		for _, withRepo := range []bool{false, true} {
@@ -65,5 +74,14 @@ func TestIsHarnessAndResolvePdocsOnly(t *testing.T) {
 	}
 	if IsHarness(filepath.Join(t.TempDir(), "missing")) {
 		t.Error("missing dir")
+	}
+}
+
+func TestGlobalDir(t *testing.T) {
+	if got, want := GlobalDir("/h", "p"), filepath.Join("/h", "projects", "p"); got != want {
+		t.Errorf("GlobalDir = %q, want %q", got, want)
+	}
+	if GlobalDir("", "p") != "" || GlobalDir("/h", "") != "" || GlobalDir("/h", "../x") != "" {
+		t.Error("empty home or invalid name must give an empty path")
 	}
 }

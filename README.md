@@ -61,12 +61,13 @@ No modo global, a pasta `~/.harness/` (`DH_HOME` muda o lugar) é única por má
 | --- | --- | --- |
 | `<repositório>/.harness/` | modo repositório: MEMORY, EPOCHAL, RISKS, `project.yaml`, tarefas, PRDs, ADRs, propostas do `/dh:dream` | Coordenador e comandos `/dh:` |
 | `~/.harness/config.yaml` | registro de projetos e padrões (`mode`, `worktree`) | só o `dh` (`dh config`, `dh link`) |
-| `~/.harness/projects/<nome>/` | modo global: os mesmos registros do `.harness/` | Coordenador e comandos `/dh:` |
+| `~/.harness/projects/<nome>/` | pasta global do projeto (campo `global` de `dh harness-path --json`; `""` no modo `none`); no modo global, também os mesmos registros do `.harness/` | Coordenador e comandos `/dh:` |
 | `<repositório>/REVIEW.md` | guia de revisão, criado quando falta e nunca sobrescrito; em modo global, o setup grava na árvore só ele, a linha `.worktrees/` do `.gitignore` e, com o seu sim, as linhas que acrescenta ao `AGENTS.md` do projeto | `/dh:setup` (o Coordenador copia o template, ADR-018) |
 | `<pasta do harness>/FACTS.md` | fatos curtos do sistema com evidência `caminho:linha` (até 150 linhas, 12 KB); é dica, o código vence | Coordenador (candidatos); o curador `docs-guide` confirma |
 | `<pasta do harness>/REPO-MAP.md` | mapa derivado do repositório, até 240 linhas, com a parte `## 7. Como provar` | `docs-guide` no bootstrap opcional |
 | `~/.harness/sessions/` | snapshot por sessão do Claude Code (`dh snapshot prune` apaga os com mais de 7 dias) | mod do plugin |
-| `~/.harness/projects/<nome>/pdocs/` | documentação HTML do projeto (`/dh:document pdocs`) | docs-guide |
+| `~/.harness/projects/<nome>/pdocs/` | documentação HTML do projeto (`/dh:document pdocs`); dado sempre global, nos dois modos | docs-guide |
+| `~/.harness/projects/<nome>/mocks/` e `local.yaml` | dados sempre globais, nos dois modos (nomes reservados na pasta global; conteúdo de `mocks/` livre). A pasta global que tem só `pdocs/`, `mocks/` e `local.yaml` não conta como harness dir | `/dh:` e o dono (a 1.17.0 só reserva os nomes; até a 1.19.0 o `local.yaml` ainda é lido no harness dir) |
 
 Como o `FACTS.md`, o §7 do `REPO-MAP.md` com a prova dos comandos, as linhas que o setup acrescenta ao `AGENTS.md` do projeto e a trava de hash do `MEMORY.md` funcionam: [tutorial, "Como o kit grava os registros"](docs/tutorial.html#registros). Worktree de desenvolvimento e página de aprovação do `/dh:plan`: [tutorial, "Configuração"](docs/tutorial.html#configuracao).
 

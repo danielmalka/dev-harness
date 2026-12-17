@@ -7,7 +7,7 @@
 | Decisor | Daniel Lemos (dono) |
 | Origem | PRD-014; T-1601; `.harness/projeto-harness-global.md` §8 (regra final aprovada); proposta do dono, conversa de 2026-10-08, registrada em `.harness/projeto-harness-global.md` |
 | Reversibilidade | cara: muda onde vivem memória, sessões e token do dashboard, remove `DH_DASHBOARD_ROOTS`/`DH_DASHBOARD_SPRITES` e exige versão nova da extensão VS Code |
-| Alterado por | ADR-016 (2026-12-03): o dashboard saiu; o token de parada em `<home>/dashboard/`, a chave `dashboard.sprites` e `/api/state` deixam de existir |
+| Alterado por | ADR-016 (2026-12-03): o dashboard saiu; o token de parada em `<home>/dashboard/`, a chave `dashboard.sprites` e `/api/state` deixam de existir; emenda de 2026-12-17 (PRD-040, §9): dados sempre globais, três classes de dado e o campo `global` de `dh harness-path --json` |
 | Relação | altera ADR-005 §2 (a trava casa também `<home>/projects/*/`) e ADR-006 D2 (`language` da pasta resolvida) e D5 (escrita em `<home>/projects/*/` não marca o gate), PRD-014 R19 |
 
 ## 1. Contexto
@@ -78,3 +78,57 @@
 Trechos que estavam nas regras do `AGENTS.md` e contam como a regra chegou à forma vigente. Saíram de lá na simplificação do cartão 313 (só regra vigente no `AGENTS.md`, ADR-003); a regra continua no `AGENTS.md`. Texto original, sem edição.
 
 - **Pasta global do harness:** «contagem agora 20 + 1» (os subcomandos do `dh` não contam como comando `/dh:`) e «(as variáveis de ambiente antigas de raízes e sprites foram removidas)»: o dashboard passou a ler o `config.yaml`.
+
+## 9. Emenda de 2026-12-17: dados sempre globais (PRD-040)
+
+- Origem: decisão do dono de 2026-12-16 ("independente do modo de harness, seja repo ou global, algumas coisas sempre vão para o global"); PRD-040, aprovado em 2026-12-16, com as perguntas Q1 a Q4 respondidas pelo dono na mesma data.
+- Pergunta: no modo `repo`, onde mora o dado do projeto que não deve ir ao git (mock, caminho de binário da máquina), e como quem grava acha esse lugar sem digitar caminho.
+- Fato: o resolvedor devolve um só harness dir, e `<repo>/.harness/` vence a pasta global (`internal/harness/resolve.go:34-48`); `pdocs` e `metrics` já são globais nos dois modos, cada um por um caminho próprio (`internal/harness/pdocs.go:9-14`, `internal/harness/metrics.go:7-24`).
+- Opções: (a) manter como está, cada PRD decide onde grava; (b) campo `global` em `dh harness-path --json` e uma regra de três classes; (c) mudar `dir` para a pasta global; (d) subcomando novo `dh global-path`.
+- Escolhida: (b). Descartadas: (a) porque o mock do PRD-039 cairia no repositório no modo `repo`; (c) porque quebra o contrato 1.0 (major, ADR-017); (d) porque cria comando público para um dado que cabe no JSON que o mod e os comandos já leem. Mover tudo para a pasta global também foi descartado: acaba com o modo `repo`, que é o único que compartilha memória com o time (§6).
+- Custo: um campo novo no JSON (minor, ADR-017), `IsHarness` com uma lista a mais de nomes e o `local.yaml` com leitura de recuo no modo `repo` até o dono movê-lo.
+
+### Regra
+
+Alguns dados do projeto vão sempre para a pasta global do projeto (`<home>/projects/<nome>/`), em qualquer modo. Todo dado novo que o kit grava no harness dir tem uma das três classes, nesta tabela e na de `docs/contrato.md`; dado sem classe não entra (PRD-040 R1).
+
+- **Sempre global:** gravado fora da árvore do repositório em todos os modos; nunca em `<repo>/.harness/` nem em outro caminho do repositório (R11). Quem grava pega o caminho no campo de `dh harness-path --json` que o dado tem (`global` para `mocks/` e `local.yaml`, `pdocs`, `metrics`), nunca digitado nem inferido (R15a).
+- **Segue o modo:** gravado no harness dir: `<repo>/.harness/` no modo `repo`, a pasta global do projeto no modo `global`.
+- **Sugerido para o git:** dado que segue o modo e que o kit recomenda versionar no modo `repo`, sem exigir. Vira texto no relatório do `/dh:setup` e na tabela do contrato; o kit não escreve `.gitignore` nem versiona nada sozinho, e o dono decide (R13, §6). Segredo, prompt do dono, caminho de binário e mock nunca entram nesta classe (R12). A classe não muda quem escreve: `RISKS.md` e `FACTS.md` seguem com escrita só do Coordenador, e `FACTS.md` nunca na raiz nem no modo `none` (R14).
+
+No modo `global`, a pasta global do projeto é o harness dir e as duas primeiras classes apontam para a mesma pasta; a regra só muda o modo `repo`.
+
+### Inventário (cópia da §2 do PRD-040)
+
+| Dado | Onde grava hoje | Classe |
+|---|---|---|
+| `pdocs/` | pasta global, nos dois modos (`pdocs.go:9-14`) | sempre global |
+| `TRIAGE.md` | `<home>/metrics/<nome>/` (`metrics.go:7-24`) | sempre global, lido pelo campo `metrics`; fica onde está (R15) |
+| Pacote cego e pedido do dono | pasta temporária, 700/600 (`blindpack.go:48`) | fora do repositório e fora desta regra; fica onde está (R15) |
+| `local.yaml` | harness dir (`external-clis/SKILL.md:157`) | sempre global, na pasta global (fatia C; Q1) |
+| Mocks do PRD-039 | PRD-039 R5: `tasks/<id>/mock/` | sempre global, em `mocks/<id>/` da pasta global |
+| `MEMORY.md`, `EPOCHAL.md` | harness dir | segue o modo |
+| `tasks/<id>/` e relatórios | harness dir | segue o modo, não sugerido ao git (Q3) |
+| `RISKS.md` | harness dir | segue o modo; sugerido para o git |
+| `FACTS.md` | harness dir | segue o modo; sugerido para o git |
+| `REPO-MAP.md` | harness dir | segue o modo; sugerido para o git |
+| `project.yaml` | harness dir | segue o modo; sugerido para o git |
+| `adr/` (decisões do projeto consumidor) | harness dir | segue o modo; sugerido para o git |
+| `docs/decisoes/*.json` do PRD-038 | repositório, só com `--gravar` | fora do harness dir; já no git por decisão do dono |
+
+### Caminho e nomes de topo
+
+- `dh harness-path --json` ganha o campo `global` (fatia A, 1.17.0): o caminho absoluto de `<home>/projects/<nome>/` nos modos `repo` e `global` (no `global`, igual a `dir`; num worktree ligado, o mesmo do checkout principal), e `""` no modo `none` (Q4) ou quando o nome do projeto é inválido, como `pdocs`. O campo não cria a pasta; o primeiro uso que grava dado sempre global a cria com modo 700 e avisa (R18). Os campos que já existem não mudam.
+- Nomes de topo da pasta global que são dados sempre globais: `pdocs/`, `mocks/` e `local.yaml`. Uma pasta global que tem só esses nomes (ao menos um) não conta como harness dir para o resolvedor, o `dh link` e o `doctor`; a pasta vazia continua contando, como hoje (R9).
+- Até a fatia C, o `local.yaml` segue lido no harness dir; depois dela, o Coordenador lê o da pasta global e, no modo `repo`, lê o antigo como recuo, avisa uma vez e o copia com `cp` e `cmp`, sem apagar a origem (R16, R17).
+- O kit não cria `DECISIONS.md` nem `templates/DECISIONS.md`; as decisões do projeto ficam em `adr/` (Q2, R19).
+
+### Validação
+
+- Prova: testes Go de `harness-path --json` nos três modos e num worktree ligado; teste de `IsHarness` com cada nome sempre global sozinho, as combinações e uma pasta com um registro, que volta a contar como harness; `contrato_test.go` com o campo novo; `git status` limpo depois de gravar um mock no modo `repo`.
+- Sinal de falha: arquivo `mocks/` ou `local.yaml` aparecendo em `git status` de um projeto no modo `repo`, ou o `doctor` acusando harness duplicado numa pasta global com só dados sempre globais.
+
+### Revisar quando
+
+- Um dado sempre global precisar ser compartilhado entre máquinas ou entre clones de pessoas diferentes (hoje há um `<home>` por ambiente).
+- Surgir um quarto dado sempre global fora da pasta global do projeto, como o `TRIAGE.md` em `metrics/`: aí vale juntar os caminhos num campo só.

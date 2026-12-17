@@ -160,17 +160,34 @@ func TestSettingsHintSuggestsCustomHome(t *testing.T) {
 }
 
 func TestHarnessPdocsOnlyNoBothWarning(t *testing.T) {
-	repo, home := t.TempDir(), t.TempDir()
-	mk(t, filepath.Join(repo, ".harness", "project.yaml"), "x\n")
-	mk(t, filepath.Join(home, "config.yaml"), "projects:\n  \""+repo+"\": p\n")
-	os.MkdirAll(filepath.Join(home, "projects", "p", "pdocs"), 0o755)
-	out := report(t, repo, home, "")
-	if strings.Contains(out, "existem os dois") {
-		t.Errorf("unexpected both warning:\n%s", out)
+	combos := map[string][]string{
+		"pdocs":             {"pdocs/"},
+		"mocks":             {"mocks/"},
+		"local.yaml":        {"local.yaml"},
+		"pdocs+mocks":       {"pdocs/", "mocks/"},
+		"pdocs+local.yaml":  {"pdocs/", "local.yaml"},
+		"mocks+local.yaml":  {"mocks/", "local.yaml"},
+		"pdocs+mocks+local": {"pdocs/", "mocks/", "local.yaml"},
 	}
-	mk(t, filepath.Join(home, "projects", "p", "project.yaml"), "x\n")
-	if out = report(t, repo, home, ""); !strings.Contains(out, "existem os dois") {
-		t.Errorf("no both warning:\n%s", out)
+	for name, items := range combos {
+		repo, home := t.TempDir(), t.TempDir()
+		mk(t, filepath.Join(repo, ".harness", "project.yaml"), "x\n")
+		mk(t, filepath.Join(home, "config.yaml"), "projects:\n  \""+repo+"\": p\n")
+		g := filepath.Join(home, "projects", "p")
+		for _, it := range items {
+			if strings.HasSuffix(it, "/") {
+				os.MkdirAll(filepath.Join(g, it), 0o755)
+			} else {
+				mk(t, filepath.Join(g, it), "x\n")
+			}
+		}
+		if out := report(t, repo, home, ""); strings.Contains(out, "existem os dois") {
+			t.Errorf("%s: unexpected both warning:\n%s", name, out)
+		}
+		mk(t, filepath.Join(g, "project.yaml"), "x\n")
+		if out := report(t, repo, home, ""); !strings.Contains(out, "existem os dois") {
+			t.Errorf("%s: no both warning:\n%s", name, out)
+		}
 	}
 }
 
