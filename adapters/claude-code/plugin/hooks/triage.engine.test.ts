@@ -81,7 +81,7 @@ test('T7 levelInForce order: off, force completo, rise, planner/architect/review
   expect(levelInForce(s())).toEqual({ level: 'simples', presumed: true, accepted: [] })
 })
 
-test('T8 a row older than the last prompt does not count (the stamp is compared by second)', () => {
+test('T8 an old simples row does not count (the stamp is compared by second); a completo row holds at any age', () => {
   const s = { ...freshTriage(), submittedAt: T0 + 500 }
   expect(levelInForce(s, { at: T0 - 1000, level: 'simples' }).presumed).toBe(true)
   expect(levelInForce(s, { at: T0 - 1000, level: 'completo' })).toEqual({ level: 'completo', presumed: false, accepted: [] })
