@@ -213,7 +213,7 @@ export async function verifyPack(p: Pointer, snapshot: string | undefined, sessi
   // A declared origin (`--pedido-stdin`, e.g. `claude -p` or a resumed session) has no owner prompt to match; the seal stays `não rodada`.
   const declared = (await io.read(`${p.dir}/pedido.origem`))?.trim() === 'declarada'
   const alien = declared ? -1 : shas.findIndex(s => !session.has(s))
-  if (!shas.length || alien >= 0) return { why: `a parte ${Math.max(alien, 0) + 1} do pedido.md não é um prompt do dono desta sessão (use os caminhos da seção dh:triage)` }
+  if (!shas.length || alien >= 0) return { why: `a parte ${Math.max(alien, 0) + 1} do pedido.md não é um prompt do dono desta sessão (use os caminhos da seção dh:triage, ou, em sessão retomada, --pedido-stdin)` }
   const base = /^sha: ([0-9a-f]{40,64})$/m.exec(await io.read(`${p.dir}/base.txt`) ?? '')?.[1]
   return base ? { base } : { why: 'base.txt sem a linha "sha:"' }
 }
