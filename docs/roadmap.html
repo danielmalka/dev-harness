@@ -594,7 +594,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-16</b></span>
-          <span class="chip">status <b>1.12.0 · vivo</b></span>
+          <span class="chip">status <b>1.13.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -631,6 +631,13 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>1.13.0 · <code>dh decidir</code> serve o formulário (experimental)</h3>
+        <p><strong>Status:</strong> entregue.</p>
+        <p><strong>Resumo:</strong> segunda fatia do PRD-038: <code>dh decidir perguntas.json</code> sobe um servidor só em <code>127.0.0.1</code>, abre o navegador e devolve o <code>respostas.json</code> validado no stdout; saídas 0, 1, 2 e 3 (<code>--espera</code>). A página do formulário (só teclado, texto sempre como texto, sem recurso externo) vem na mesma versão.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 1.13.0, PRD-038, ADR-017.</p>
+      </div>
 
       <div class="card">
         <h3>1.12.0 · Todo achado na própria fatia e limite de 10 rodadas</h3>
@@ -2304,7 +2311,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.12.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.13.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>
