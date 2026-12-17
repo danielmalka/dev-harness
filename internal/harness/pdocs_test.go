@@ -33,6 +33,8 @@ func TestIsHarnessAndResolvePdocsOnly(t *testing.T) {
 		{"mocks only", []string{"mocks/"}, false},
 		{"local.yaml only", []string{"local.yaml"}, false},
 		{"pdocs+mocks+local.yaml", []string{"pdocs/", "mocks/", "local.yaml"}, false},
+		{"pdocs+mocks", []string{"pdocs/", "mocks/"}, false},
+		{"pdocs+local.yaml", []string{"pdocs/", "local.yaml"}, false},
 		{"mocks+local.yaml", []string{"mocks/", "local.yaml"}, false},
 		{"mocks+MEMORY", []string{"mocks/", "MEMORY.md"}, true},
 		{"local.yaml+project.yaml", []string{"local.yaml", "project.yaml"}, true},
