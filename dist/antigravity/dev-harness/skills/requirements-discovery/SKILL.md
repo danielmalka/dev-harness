@@ -48,6 +48,7 @@ Transforme um pedido vago em cinco coisas em que um construtor possa agir: a sit
 4. **Aplique o teste de escopo a cada pergunta candidata.** Duas respostas diferentes produziriam critérios de aceite, arquivos ou testes diferentes? Se não, descarte a pergunta ou decida você mesmo e rotule a escolha como sugestão. Curiosidade não é motivo para perguntar.
 
 5. **Faça a menor pergunta útil e espere as decisões necessárias.** Inclua uma recomendação, mas o silêncio nunca é uma resposta nem uma autorização. Continue a pesquisa independente enquanto uma decisão de escopo bloqueante estiver pendente. Duas perguntas só podem dividir uma mensagem quando a segunda não faz sentido sem a primeira; fora isso, uma pergunta bloqueante por vez. Registre no resumo as respostas reais.
+   **Formulário (opcional).** Quando a fronteira do passo 3 tem pelo menos 3 perguntas independentes, o Coordenador, na sessão principal, oferece ao dono, numa linha, responder num formulário (`dh decidir`); a prosa numerada continua o padrão e segue valendo se o dono recusar ou não responder. Aceita a oferta, o Coordenador monta o `perguntas.json` só com essa fronteira (pergunta que depende de outra espera a rodada seguinte), confere com `dh decidir --validar perguntas.json` e roda `dh decidir perguntas.json` sem que o tempo limite do shell o interrompa antes da resposta (por exemplo, em segundo plano, aguardando o término do processo). O `product-discovery` despachado devolve as decisões em aberto ao Coordenador e nunca roda o formulário. Saída 0 traz o `respostas.json` no stdout; 2 (cancelou) ou 3 (`--espera` esgotada) voltam à prosa numerada.
 
 6. **Preencha as cinco dimensões.** Situação atual: o que de fato acontece hoje, com evidência onde o projeto puder mostrá-la. Resultado desejado: em comportamento, não em sentimentos. Exemplos: pelo menos um caso normal e um caso incômodo. Alternativas: incluindo não fazer nada e a versão parcial mais barata. Limites: o que está explicitamente fora de escopo, as restrições inegociáveis e os dados ou permissões envolvidos. Registre como hipótese cada afirmação sobre o comportamento atual que você não pôde verificar, com a observação que a refutaria.
 
@@ -131,7 +132,7 @@ Uma linha de comando `Verifiable:` fica isenta do limite de tamanho da regra 1.
 
 | Erro | Por que prejudica | Faça em vez disso |
 |---|---|---|
-| Perguntar tudo de uma vez para interromper só uma vez | Uma lista de perguntas recebe uma resposta e um usuário cansado | Uma pergunta bloqueante por vez, ordenada por impacto |
+| Perguntar tudo de uma vez para interromper só uma vez | Uma lista de perguntas recebe uma resposta e um usuário cansado | Uma pergunta bloqueante por vez, ordenada por impacto; só a fronteira de 3 ou mais perguntas independentes pode ir ao formulário, por oferta do Coordenador |
 | Tratar a pergunta sobre a stack como descoberta | Ela só muda a construção quando o usuário tem uma restrição real | Deixe uma stack sem restrição para o planejamento |
 | Acrescentar um fluxo mais bonito em que você pensou | Sua ideia vira escopo que ninguém pediu | Rotule-a como sugestão e deixe o usuário promovê-la |
 | Rodar a descoberta quando o escopo já está claro | Um resumo resolvido é reaberto e perguntas fechadas voltam | Vá para o planejamento |

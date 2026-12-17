@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **A skill `requirements-discovery` e o `/dh:discover` oferecem o formulário do `dh decidir` (PRD-038, texto do kit)**. Na rodada com pelo menos 3 perguntas independentes, o Coordenador oferece o formulário em uma linha; a prosa numerada segue padrão e vale se o dono recusar ou não responder. O Coordenador, na sessão principal, monta o `perguntas.json` de uma só fronteira, confere com `--validar` e roda o comando sem que o tempo limite do shell o interrompa; o `product-discovery` devolve as decisões e não o roda. O `/dh:auto` não ganha parada. Tutorial atualizado; sem mudança de comando nem de saída do `dh`.
+
 ## 1.15.0 — 2026-12-17
 
 - **Correção do incidente INC-2026-12-16-02 (conferência cega e triagem)**. (1) O mod aceita o ponteiro de um pacote com `pedido.origem = declarada` também numa sessão que tem prompts do dono (sessão retomada); sem origem declarada, parte estranha à sessão segue negada, e o selo no Claude Code segue `não rodada`. (2) Uma linha `completo` do `TRIAGE.md` vale qualquer que seja a idade (o nível nunca desce); a linha `simples` segue exigindo ser posterior à última mensagem do dono. (3) `dh triagem antes --nivel <nível>` grava o nível proposto (padrão `simples`), sem gravar a linha à mão; `--forcado` vence `--nivel`, nível vazio é erro de uso e `dh triagem fim` recusa `--nivel`. (4) A skill `external-clis` manda sempre a lista completa de arquivos (`--name-status`) no prompt de revisão; `dist/` e os arquivos gerados saem do diff só quando o PR prova que são gerados, e um diff acima de 60 KB vai só como lista. (5) No Claude Code, o `coordinator` marca o selo `não rodada` quando o pacote foi montado com `--pedido-stdin` (origem declarada), citada no relatório; fora dele vale a regra do selo da skill `triage`.
