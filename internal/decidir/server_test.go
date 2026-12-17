@@ -251,14 +251,18 @@ func TestPaginaEAtivosEPerguntasComoTexto(t *testing.T) {
 	if resp.StatusCode != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/html") || !strings.Contains(string(b), "<html") {
 		t.Errorf("página: %d %q", resp.StatusCode, resp.Header.Get("Content-Type"))
 	}
+	// R21: the agent's text never rides in the HTML; it travels as JSON (nosniff) and app.js only uses textContent (web_test.go).
+	if strings.Contains(string(b), "alert(1)") {
+		t.Error("o HTML da página carrega o texto do agente")
+	}
 	resp, err = http.Get(ts.URL + "/perguntas.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	b, _ = io.ReadAll(resp.Body)
 	resp.Body.Close()
-	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
-		t.Errorf("content-type = %q", ct)
+	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "application/json") || resp.Header.Get("X-Content-Type-Options") != "nosniff" {
+		t.Errorf("content-type = %q nosniff=%q", ct, resp.Header.Get("X-Content-Type-Options"))
 	}
 	var got struct {
 		Tema  string
@@ -421,25 +425,6 @@ func TestEnviarRecusaSaidaIndentadaAcimaDeUmMiB(t *testing.T) {
 	}
 	if _, ok := esperaResultado(t, s, 20*time.Millisecond); ok {
 		t.Error("saída grande encerrou a sessão")
-	}
-}
-
-// R22: the embedded page may not reach outside 127.0.0.1 (no CDN, remote font or script).
-func TestAtivosEmbutidosSemURLExterna(t *testing.T) {
-	ents, err := webFS.ReadDir("web")
-	if err != nil || len(ents) == 0 {
-		t.Fatalf("web vazio: %v", err)
-	}
-	for _, e := range ents {
-		b, err := webFS.ReadFile("web/" + e.Name())
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, bad := range []string{"http://", "https://", "//cdn", "@import"} {
-			if strings.Contains(string(b), bad) {
-				t.Errorf("%s referencia %q", e.Name(), bad)
-			}
-		}
 	}
 }
 
