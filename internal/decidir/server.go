@@ -37,6 +37,7 @@ type Servidor struct {
 	perguntas []byte
 	agora     func() time.Time
 	carencia  time.Duration
+	teto      int // cap of the printed answers, newline included; MaxBytes except in a test
 	resultado chan Resposta
 	done      chan struct{}
 
@@ -50,7 +51,7 @@ type Servidor struct {
 // NovoServidor builds a server for validated questions; agora stamps respondido_em.
 func NovoServidor(p Perguntas, agora func() time.Time) *Servidor {
 	return &Servidor{
-		p: p, perguntas: marshal(wirePerguntas(p)), agora: agora, carencia: CarenciaPadrao,
+		p: p, perguntas: marshal(wirePerguntas(p)), agora: agora, carencia: CarenciaPadrao, teto: MaxBytes,
 		resultado: make(chan Resposta, 1), done: make(chan struct{}), hosts: map[string]bool{},
 	}
 }
@@ -215,7 +216,7 @@ func (s *Servidor) enviar(w http.ResponseWriter, r *http.Request) {
 		escrever(w, http.StatusInternalServerError, map[string]any{"erro": err.Error()})
 		return
 	}
-	if ind.Len() > MaxBytes { // the indented output is what a later --validar reads back, and readJSON refuses a file above MaxBytes
+	if ind.Len()+1 > s.teto { // the output plus its final newline is what a later --validar reads back, and readJSON refuses a file above MaxBytes
 		responderViolacoes(w, []Violacao{viol("(corpo)", "o respostas.json indentado passa de 1 MiB")})
 		return
 	}

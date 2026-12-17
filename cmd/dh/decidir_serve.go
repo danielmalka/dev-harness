@@ -14,12 +14,12 @@ import (
 
 // servirDecidir serves the form on a free loopback port and waits for the owner: the validated answers go to stdout once and
 // the exit is 0; Cancelar, a closed tab or ctx done is 2; `espera` (0 = no limit) running out is 3 (PRD-038 R16 to R20, R35).
-func servirDecidir(ctx context.Context, p decidir.Perguntas, espera time.Duration, stdout, stderr io.Writer) int {
+func servirDecidir(ctx context.Context, p decidir.Perguntas, espera time.Duration, gravar func([]byte) error, semNavegador bool, stdout, stderr io.Writer) int {
 	srv := decidir.NovoServidor(p, time.Now)
-	return servirComServidor(ctx, srv, espera, stdout, stderr)
+	return servirComServidor(ctx, srv, espera, gravar, semNavegador, stdout, stderr)
 }
 
-func servirComServidor(ctx context.Context, srv *decidir.Servidor, espera time.Duration, stdout, stderr io.Writer) int {
+func servirComServidor(ctx context.Context, srv *decidir.Servidor, espera time.Duration, gravar func([]byte) error, semNavegador bool, stdout, stderr io.Writer) int {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		printError(stderr, err.Error())
@@ -36,8 +36,11 @@ func servirComServidor(ctx context.Context, srv *decidir.Servidor, espera time.D
 
 	url := "http://" + ln.Addr().String() + "/"
 	fmt.Fprintln(stderr, "dh decidir: formulário em "+url)
-	if err := abrirURL(url); err != nil {
-		fmt.Fprintln(stderr, "dh decidir: não consegui abrir o navegador ("+err.Error()+"); abra a URL acima")
+	// With --sem-navegador the URL above is all the owner gets: for a tunnel (ssh -L) or to open by hand (PRD-038 R27).
+	if !semNavegador {
+		if err := abrirURL(url); err != nil {
+			fmt.Fprintln(stderr, "dh decidir: não consegui abrir o navegador ("+err.Error()+"); abra a URL acima")
+		}
 	}
 
 	var expira <-chan time.Time
@@ -80,6 +83,12 @@ func servirComServidor(ctx context.Context, srv *decidir.Servidor, espera time.D
 		if _, err := fmt.Fprintf(stdout, "%s\n", saida); err != nil {
 			printError(stderr, "não consegui escrever as respostas: "+err.Error())
 			return decidirErro
+		}
+		if gravar != nil {
+			if err := gravar(append(saida, '\n')); err != nil {
+				printError(stderr, "não consegui gravar a cópia: "+err.Error())
+				return decidirErro
+			}
 		}
 	}
 	return code

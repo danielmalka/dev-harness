@@ -19,7 +19,7 @@ import (
 	"github.com/danielmalka/dev-harness/internal/kit"
 )
 
-const defaultVersion = "1.13.0"
+const defaultVersion = "1.14.0"
 
 // Version is the kit version this dh was built from; `dh pacote-cego conferir` prints it.
 const Version = defaultVersion

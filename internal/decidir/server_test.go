@@ -501,3 +501,26 @@ func TestEncerrarDevolveOEnvioPendenteERecusaOSeguinte(t *testing.T) {
 		t.Errorf("envio depois de Encerrar = %d", code)
 	}
 }
+
+// The cap counts the final newline the command prints: n+1 bytes pass a cap of n+1 and fail a cap of n.
+func TestSaidaNoLimiteContaONewlineFinal(t *testing.T) {
+	envio := func(teto int) (int, int) {
+		s, ts := novo(t)
+		s.mu.Lock()
+		s.teto = teto
+		s.mu.Unlock()
+		code, _ := post(t, ts.URL+"/enviar", `{"itens":[{"id":"db","decisao":"escolhida","opcao_id":"pg"}]}`)
+		r, _ := esperaResultado(t, s, 20*time.Millisecond)
+		return code, len(r.JSON)
+	}
+	code, n := envio(MaxBytes)
+	if code != 200 || n == 0 {
+		t.Fatalf("envio base: code=%d n=%d", code, n)
+	}
+	if code, _ := envio(n + 1); code != 200 {
+		t.Errorf("n+1 deveria passar, code=%d", code)
+	}
+	if code, _ := envio(n); code != 422 {
+		t.Errorf("n com newline deveria falhar, code=%d", code)
+	}
+}
