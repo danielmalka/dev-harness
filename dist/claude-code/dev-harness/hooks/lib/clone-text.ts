@@ -1,16 +1,13 @@
 // Text is not a download (CLONE-ASK, issue #54). `stripText` drops the text a command only prints or stores (a heredoc body, a
 // quoted message or argument) so that the clone ask in gh-guard.ts looks at what runs. Fail-safe by design: any doubt returns
 // the command unchanged. Bash only. No I/O.
-// A heredoc body and the quoted arguments of commands that only print or store text are
-// dropped before the net runs. Fail-safe: anything not clearly inert (an unknown receiver, a `$(` or backtick, a
-// backslash, an open quote, a pipe into a command that could run the text) keeps the text analyzed. Bash only.
 // shortcut: text written to a file in one command and run by ANOTHER command (`cat > x.sh <<'EOF'`, later `bash x.sh`) is
 // not seen; a runner or a path command in the same command turns the removal off, and a clone inside the later command still asks.
 // Commands whose stdin is data, never code. `git` and `gh` are not here as plain receivers: an alias or an extension
 // runs the body (`git -c alias.y='!bash' y`), so only the exact text subcommands count (`git commit|tag`, `gh pr|issue
 // create|edit|comment`). `git -c` (a config alias) fails the match, and so does anything but `-C <dir>` before the subcommand.
 // A plain `NAME=value` before the command is fine, unless the name or the value can change which program runs.
-const TEXT_SINK = new Set(['cat', 'tee', 'dh', 'head', 'tail', 'wc', 'uniq', 'tr', 'cut', 'grep']) // none interprets stdin
+const TEXT_SINK = new Set(['cat', 'tee', 'dh', 'head', 'tail', 'wc', 'tr', 'cut', 'grep']) // only read stdin and print: no output file argument (`uniq IN OUT`, `sort -o`), no program option (`sort --compress-program`)
 const ASSIGN = /^[A-Za-z_]\w*=/
 const UNSAFE_ENV = /^(?:PATH|BASH_ENV|ENV|IFS|SHELL|EDITOR|VISUAL|PAGER|PS4|PROMPT_COMMAND|BROWSER|GH_EDITOR|GH_PAGER|GH_BROWSER|SSH_ASKPASS|LD_\w*|DYLD_\w*|GIT_(?:EXEC_PATH|SSH\w*|ASKPASS|CONFIG\w*|EDITOR|PAGER|SEQUENCE_EDITOR|EXTERNAL_DIFF|PROXY_COMMAND|TEMPLATE_DIR))$/
 const PATH_ARG = '\u0002', QUOTED_TEXT = '\u0001' // placeholders, see dropQuoted
@@ -67,10 +64,12 @@ const DOT_SKIP = /^(?:then|do|else|elif|if|while|until|time|!)$/
 // a word outside the short text and read list (`git` never is in it) keeps everything analyzed: the written
 // file may be run by that word (`npm run`, `go run`, `make`, `docker build`, `git y`). Cost accepted: write a file and run
 // `go test` or `make` or `npm` in the SAME command, and the text cites a clone, and it asks.
-const SHORT_OK = new Set(['cat', 'tee', 'echo', 'printf', 'mkdir', 'ls', 'dh', 'head', 'tail', 'wc', 'sort', 'uniq', 'tr', 'cut', 'grep', 'rg', 'diff', 'test', '[', '[[', 'true', 'false',
+const SHORT_OK = new Set(['cat', 'tee', 'echo', 'printf', 'mkdir', 'ls', 'head', 'tail', 'wc', 'tr', 'cut', 'grep', 'diff', 'test', '[', '[[', 'true', 'false',
   'pwd', 'date', 'stat', 'touch', 'chmod', 'chown', 'cp', 'mv', 'rm', 'basename', 'dirname', 'readlink', 'realpath', 'which', 'sleep', ''])
 // `git` is not in the list: any verb runs configured helpers (a hook, a clean filter, `core.fsmonitor`, a textconv, `gpg.program`).
-const shortOk = (w: string[], k: number) => SHORT_OK.has(w[k] ?? '')
+// `dh` only for the subcommands that print or store text: the others run git inside (`pacote-cego`, `build`), and `core.fsmonitor` written in
+// the same command would run. `triagem` also reads a diff through git: accepted, it is the owner's own flow (a risk left open).
+const shortOk = (w: string[], k: number) => w[k] === 'dh' ? w[k + 1] === 'memory' || w[k + 1] === 'triagem' : SHORT_OK.has(w[k] ?? '')
 // Output redirections read on the whole text, before any split: `>f` `>>f` `N>f` `&>f` `>|f` `>&f`; `>&N` and `>&-` are descriptors.
 const REDIRECT = /(?:&|(?<!\d)\d*)(?:>&|>>?\|?)[ \t]*([^\s;|&<>()]*)/g
 const redirectsToFile = (v: string) => [...v.matchAll(REDIRECT)].some(m => m[1] !== '' && !/^(?:\d+-?|-)$/.test(m[1]!) && !/^\/dev\/(?:null|stderr)$/.test(m[1]!))
@@ -104,7 +103,7 @@ function dotRisky(v: string): boolean {
   }
   return false
 }
-const KNOWN_TEXT = new Set(['git', 'gh', 'dh', 'cat', 'tee', 'ls', 'cd', 'go', 'find', 'cp', 'mv', 'mkdir', 'rm', 'echo', 'printf', 'head', 'tail', 'wc', 'sort', 'uniq', 'tr', 'cut', 'grep', 'rg',
+const KNOWN_TEXT = new Set(['git', 'gh', 'dh', 'cat', 'tee', 'ls', 'cd', 'go', 'find', 'cp', 'mv', 'mkdir', 'rm', 'echo', 'printf', 'head', 'tail', 'wc', 'tr', 'cut', 'grep',
   'diff', 'test', '[', '[[', 'true', 'false', 'pwd', 'sleep', 'date', 'which', 'stat', 'tree', 'chmod', 'chown', 'touch', 'basename', 'dirname', 'readlink', 'realpath', ''])
 const risky = (s: string) => { const v = visible(s); return RUNNER.test(v) || dotRisky(v) }
 // Replaces each quoted string that holds no expansion (no backtick, backslash or `$(`) by one placeholder word, so the words keep

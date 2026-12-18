@@ -351,3 +351,17 @@ test('cloneAsk: text stripping runs in linear time and keeps a real clone',{ tim
   expect(cloneAsk('git commit -m "x" -m "y" '.repeat(3000) + real)).toBe('o/r')
   expect(scalesLinearly(n => cloneAsk('git commit -m "x" -m "y" '.repeat(n) + real), 5000)).toBe(true)
 })
+
+// CLONE-ASK extended round 3 (717c6a5): the short "text only" lists shrink to what is provably inert.
+test('cloneAsk: sort, uniq, rg and a dh that runs git are not text-only next to a file write', () => {
+  const p = `printf '%s\\n' '#!/bin/sh' '${BODY} /tmp/r' > /tmp/p && chmod +x /tmp/p`
+  for (const cmd of [`uniq - .git/hooks/pre-commit <<'EOF'\n${BODY}\nEOF\nchmod +x .git/hooks/pre-commit; git commit --allow-empty -m x`, `uniq - f <<'EOF'\n${BODY}\nEOF`,
+    `sort -o f <<'EOF'\n${BODY}\nEOF`, `echo "${BODY}" | uniq - out`, `${p} && rg --pre /tmp/p TODO src`, `${p} && sort --compress-program=/tmp/p f`, `echo "${BODY}" > p; rg x`,
+    `echo "${BODY}" > f; sort f`, `echo "${BODY}" > f; uniq f`, `echo '[core]' 'fsmonitor = ${BODY}' >> .git/config && dh pacote-cego montar x`, `echo "${BODY}" > f && dh build`,
+    `echo "${BODY}" > f && dh doctor`])
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  for (const cmd of [`grep x <<'EOF'\n${BODY}\nEOF`, `wc -l <<'EOF'\n${BODY}\nEOF`, `tr a b <<'EOF'\n${BODY}\nEOF`, `cut -c1 <<'EOF'\n${BODY}\nEOF`, `head -n 3 <<'EOF'\n${BODY}\nEOF`,
+    `tail -n 3 <<'EOF'\n${BODY}\nEOF`, `printf '%s' "${BODY}" | dh triagem antes --id X > /dev/null`, `dh memory write "${BODY}"`, `echo "${BODY}" > f && dh memory write x`,
+    `rg x && git commit -m "${BODY}"`, `sort f | uniq && echo "${BODY}"`])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
