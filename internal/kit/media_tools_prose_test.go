@@ -24,6 +24,14 @@ func TestSetupDetectsMediaToolsAndWritesOnlyTheKey(t *testing.T) {
 		"`<harness dir>/local.yaml` antigo", "recuo do `external-clis`")
 }
 
+// Acceptance 8: list format, legacy local.yaml fallback and conditional global dir creation, each pinned to setup's Roteamento.
+func TestSetupPinsMediaToolsListFormatFallbackAndConditionalMkdir(t *testing.T) {
+	needIn(t, mediaSetup, "## Roteamento",
+		"a linha de topo `media_tools:` e uma linha `- <nome>` por ferramenta detectada",
+		"Se só existir o `<harness dir>/local.yaml` antigo, siga antes o recuo do `external-clis` (avise e ofereça a cópia por `cp -n` e `cmp`)",
+		"Só quando há algo a gravar (ferramenta detectada, ou arquivo existente a atualizar) e a pasta global está ausente, crie-a com `mkdir -m 700` e avise; sem nada a gravar, não crie a pasta.")
+}
+
 // Acceptance 8: doctor reports one line per tool, suggests setup on a difference, stays read-only.
 func TestDoctorReportsMediaToolsReadOnly(t *testing.T) {
 	head := section(t, mediaDoctor, "---", "\n## Papel")
