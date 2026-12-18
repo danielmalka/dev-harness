@@ -2,9 +2,9 @@
 
 | Campo | Valor |
 |---|---|
-| Status | aprovado em 2026-12-16 |
+| Status | entregue em 1.19.0 |
 | Responsável | Daniel Malka |
-| Criado / atualizado | 2026-12-16 / 2026-12-17 |
+| Criado / atualizado | 2026-12-16 / 2026-12-18 |
 | Tickets | PRD-040-AD, PRD-040-A, PRD-040-TA (A, 1.17.0); PRD-040-B, PRD-040-TB (B, 1.18.0); PRD-040-C, PRD-040-TC (C, 1.19.0); plano em `PRD-040/PLAN.md` |
 | Origem | decisão do dono de 2026-12-16 ("independente do modo de harness, seja repo ou global, algumas coisas sempre vão para o global"); ordem nova aceita pelo dono ("1) Concordo com essa ordem nova") |
 | Depende de | ADR-007 (resolução do harness dir), ADR-017 (contrato 1.0: campo novo no JSON é minor), ADR-011 (pt-BR) |
@@ -168,3 +168,30 @@ No modo `global`, a pasta global do projeto é o harness dir: "sempre global" e 
 - Q2, `DECISIONS.md`: o kit não cria o arquivo; a fatia B alinha as três skills a `docs/adr/` e `docs/decisoes/` (R19, R20).
 - Q3, `tasks/<id>/` e relatórios: seguem o modo, fora do git sugerido (tabela da §2).
 - Q4, modo `none`: `global` vem `""` (aceite A item 3, R8).
+
+## Resumo executado
+
+- **Entregue**: a regra "dados sempre globais" em três fatias de uma minor cada (A 1.17.0: campo `global` em `dh harness-path --json` e `IsHarness` que ignora a pasta só com dado global; B 1.18.0: relatório do `/dh:setup` com as listas de classes e alinhamento das três skills a `docs/adr/` e `docs/decisoes/`; C 1.19.0: `local.yaml` lido e gravado na pasta global, com recuo ao arquivo antigo), como a Solução descreve. Nenhuma regra ficou sem honrar.
+- **Regras**:
+  - R1: honrada. Classes na tabela do `docs/contrato.md` §4 e na emenda do ADR-007 §9 (ticket PRD-040-AD).
+  - R2, R4: honradas. Texto do kit em pt-BR; cada fatia levou as suas docs no próprio PR e removeu os restos que tornou obsoletos (`tasks/PRD-040-TB/reports/qa-1.md` e `qa-3.md`, com a menção antiga no roadmap corrigida; `tasks/PRD-040-TC/reports/qa-3.md`, coerência: nenhuma ressalva "até a 1.19.0" viva nas skills).
+  - R3: honrada. Uma minor por fatia (1.17.0, 1.18.0, 1.19.0; `CHANGELOG.md`). Clone limpo com sha256 igual na A (`tasks/PRD-040-TA/reports/qa-4.md`) e, por escolha do QA, também na B e na C (`tasks/PRD-040-TB/reports/qa-4.md`, `tasks/PRD-040-TC/reports/qa-3.md`); `dh validate` e `go run ./cmd/dh build` sem diferença em `dist/`.
+  - R5: honrada. Só texto portátil e o campo do `dh`; nenhum arquivo de `adapters/**/hooks/` mudou (`tasks/PRD-040-TA/reports/qa-4.md`, caminho crítico).
+  - R6 a R8, R10: honradas (fatia A). `global` nos três modos, `""` no `none` ou com nome inválido, sem criar pasta; campos antigos intactos; nomes de topo no `docs/contrato.md` §4 (`tasks/PRD-040-TA/reports/qa-1.md` a `qa-4.md`, APPROVED; `tasks/PRD-040-A/reports/code-opencode-2.md` e `code-opencode-3.md`, approve).
+  - R9: honrada, com leitura registrada. `IsHarness` não conta a pasta só com `pdocs/`, `mocks/` e `local.yaml`; um registro volta a marcar harness (`internal/harness/pdocs.go:17-33`, testes do TA). O critério 4 da fatia A diz que o `dh link` "não avisa"; o aviso "não tem marcador de harness" já existia (PRD-017 R2) e continua para a pasta só com dado global no modo `none`. A leitura do Coordenador: "não avisa" quer dizer "não acusa harness duplicado". A revisão `tasks/PRD-040-A/reports/code-opencode-1.md` levantou isso como Major; o Coordenador o manteve como intencional (`docs/contrato.md` §3, linha do `dh link`). Ponto de atenção para o dono: outra leitura é mudança de comportamento e vira emenda a este PRD.
+  - R11, R15a: honradas. O `local.yaml` e o `mocks/` ficam fora da árvore; as skills e comandos pegam o caminho no campo `global` (`.skills/external-clis/references/coordenador.md:10`, `.commands/build.md:33`, `.commands/setup.md:18`; `tasks/PRD-040-C/reports/code-opencode-2.md`, approve).
+  - R12, R13, R14: honradas. O setup só lista as classes e não escreve `.gitignore` além de `.worktrees/` (`.commands/setup.md:18`); prompt, caminho de binário e mock ficam fora da lista "sugerido"; quem escreve `RISKS.md` e `FACTS.md` não mudou (`tasks/PRD-040-TB/reports/qa-4.md`; `tasks/PRD-040-B/reports/code-opencode-3.md`, approve).
+  - R15: honrada. `TRIAGE.md` fica em `<home>/metrics/<nome>/` e o pacote cego não mudou de lugar.
+  - R16, R17, R18: honradas no texto. O Coordenador lê o arquivo antigo como recuo, avisa uma vez, copia por `cp -n` com `cmp`, deixa a origem, e cria a pasta global com `mkdir -m 700` antes da cópia (`.skills/external-clis/references/coordenador.md:10`; `tasks/PRD-040-TC/reports/qa-2.md` e `qa-3.md`, APPROVED, com mutações: `mkdir` depois do `cp`, `cmp` sem aspas). Limitação: ver "Limitação de prova" abaixo.
+  - R19, R20: honradas. `grep -rn "DECISIONS.md"` em `.skills`, `docs` e `templates` só acha a frase do ADR-007 que diz que o kit não cria o arquivo; as três skills citam `docs/adr/` e `docs/decisoes/` (`tasks/PRD-040-TB/reports/qa-3.md` e `qa-4.md`).
+- **Tickets**:
+  - PRD-040-AD (architect): emenda do ADR-007 §9 e linha do `AGENTS.md`, na PR #134, v1.17.0; sem pasta de relatórios, evidência no ADR e no `AGENTS.md`.
+  - PRD-040-A (backend): PR #134, v1.17.0 (main 98d8665, tag `v1.17.0`). Code r1 request changes (1 Major, tratado como intencional e registrado na R9, mais 2 Minor corrigidos), r2 e r3 approve (`tasks/PRD-040-A/reports/code-opencode-1.md` a `code-opencode-3.md`).
+  - PRD-040-TA (teste): QA r1 a r4 APPROVED (`tasks/PRD-040-TA/reports/qa-1.md` a `qa-4.md`).
+  - PRD-040-B (harness-maintainer): PR #135, v1.18.0 (main 2a7c63b, tag `v1.18.0`). Code r1 request changes, r2 e r3 approve (`tasks/PRD-040-B/reports/code-opencode-1.md` a `code-opencode-3.md`).
+  - PRD-040-TB (teste): QA r1 REJECTED (menção antiga a `docs/DECISIONS.md` no roadmap, corrigida), r3 e r4 APPROVED (`tasks/PRD-040-TB/reports/qa-1.md`, `qa-3.md`, `qa-4.md`; não há `qa-2.md` na pasta).
+  - PRD-040-C (harness-maintainer): este PR, v1.19.0. Code r1 request changes (4 Major, 1 Minor), r2 approve (`tasks/PRD-040-C/reports/code-opencode-1.md` e `code-opencode-2.md`). Caminho crítico: a fatia toca `.skills/external-clis/**`; o merge espera o ok explícito do dono.
+  - PRD-040-TC (teste): QA r1 REJECTED, r2 e r3 APPROVED (`tasks/PRD-040-TC/reports/qa-1.md` a `qa-3.md`).
+- **Limitação de prova**: os critérios de comportamento do Coordenador (fatia C, 1 a 4, e a R16 a R18) só têm teste de prosa em `internal/kit/dados_globais_prose_test.go`; ninguém rodou o fluxo real em sessão (leitura da pasta global, recuo com aviso, cópia, criação da pasta com modo 700).
+- **Docs**: `README.md` (tabela "O que o kit grava e onde", desinstalação), `docs/tutorial.html` (seções do `local.yaml`, do modo `repo`, de `dh link` e `dh harness-path --json`), `docs/contrato.md` §2, §3 e §4, ADR-007 §9 e ADR-008 (emendas), `AGENTS.md`, `CHANGELOG.md` (1.17.0, 1.18.0, 1.19.0), `docs/roadmap.html` (um card por fatia), `.commands/setup.md`, `.commands/build.md`, `.skills/external-clis/` e `.skills/project-onboarding/SKILL.md`. `docs/glossario.md` §7 sem inclusão.
+- **Fora de escopo**: tudo o que o Apêndice lista, e ainda um subcomando `dh` para ler ou copiar o `local.yaml`, mover `tasks/<id>/` à pasta global, `DECISIONS.md`, o PRD-039 (mock do discover) e `dh abrir` e o Tester. Decisão do dono ainda aberta: a leitura do critério 4 da fatia A (R9), acima.
