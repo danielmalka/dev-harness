@@ -113,7 +113,8 @@ func TestReadmeAndTutorialDescribeReminderAndLists(t *testing.T) {
 
 // PRD-040 task TC: local.yaml lives in the global folder; the repo-mode copy is only a fallback.
 const (
-	coordenadorRef = ".skills/external-clis/references/coordenador.md"
+	externalClisSkill = ".skills/external-clis/SKILL.md"
+	coordenadorRef    = ".skills/external-clis/references/coordenador.md"
 )
 
 var oldLocalPathRe = regexp.MustCompile("`?(<repo>/)?(\\.harness|<harness dir>)/local\\.yaml")
@@ -161,7 +162,7 @@ func TestLocalYamlOldPathLinesNameGlobalOrFallback(t *testing.T) {
 
 // Flow 2 (R15a): the build command and the Coordinator reference take the path from the global field of harness-path.
 func TestLocalYamlReadersCiteHarnessPathGlobal(t *testing.T) {
-	for _, f := range []string{coordenadorRef, ".commands/build.md"} {
+	for _, f := range []string{externalClisSkill, coordenadorRef, ".commands/build.md"} {
 		needAll(t, f, lerDoRepo(t, f), "dh harness-path --json", "`global`")
 	}
 }
