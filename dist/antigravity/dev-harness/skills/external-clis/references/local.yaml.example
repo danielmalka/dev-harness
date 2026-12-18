@@ -24,3 +24,11 @@ models:
   <cli-name>:
     - <slug>
     - <slug>
+
+# Linha opcional de nível superior, lida pelo Coordenador como texto simples (sem
+# analisador; o `dh` não a lê): ferramentas de mídia instaladas, da lista fechada
+# `hyperframes` e `remotion`. O `/dh-setup` a grava e o `/dh-discover` a usa para
+# oferecer a ferramenta ao fazer o mock. Chave ausente ou sem itens = nenhuma.
+media_tools:
+  - hyperframes
+  - remotion
