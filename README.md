@@ -51,7 +51,7 @@ O plugin vem da tag fixada em `.claude-plugin/marketplace.json`. Para uma versã
 4. Pasta global: apague `~/.harness` (ou o caminho de `DH_HOME`) para remover o registro de projetos, os registros do modo global e os snapshots.
 5. Se você adicionou `~/.harness` em `additionalDirectories` no `~/.claude/settings.json`, remova essa entrada.
 6. Em cada repositório em modo repositório: apague a pasta `.harness/` (memória, tarefas, PRDs e ADRs do projeto). O kit nunca a apaga sozinho.
-7. Nos dois modos, o `/dh:setup` deixa na árvore do repositório o `REVIEW.md` e a linha `.worktrees/` do `.gitignore` (tabela abaixo) e, se você aceitou, as linhas que acrescentou ao `AGENTS.md`. Eles estão no git do projeto e o kit não os apaga: quem quiser removê-los apaga o arquivo e as linhas e faz o commit.
+7. Nos dois modos, o `/dh:setup` deixa na árvore do repositório o `REVIEW.md` e a linha `.worktrees/` do `.gitignore` (tabela abaixo) e, se você aceitou, as linhas que acrescentou ao `AGENTS.md`. Eles estão no git do projeto e o kit não os apaga: quem quiser removê-los apaga o arquivo e as linhas e faz o commit. No modo repositório, o relatório do setup também lista os arquivos "sempre globais" (`pdocs/`, `mocks/`, `local.yaml` e `TRIAGE.md`, fora do repositório; até a 1.19.0 o `local.yaml` ainda é lido no harness dir) e os "sugerido para o git" (`project.yaml`, `RISKS.md`, `FACTS.md`, `REPO-MAP.md` e `adr/`; você decide se versiona, o kit não escreve o `.gitignore`), e lembra de acrescentar `~/.harness` a `additionalDirectories`.
 
 ## O que o kit grava e onde
 

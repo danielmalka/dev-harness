@@ -35,7 +35,7 @@ Formas de argumento congeladas:
 
 - `/dh:review pr <n>`: `pr` só como primeiro token exato, seguido de dígitos. Fato: `.commands/review.md:5,17`.
 - `/dh:review feature PRD-<n>`: o argumento inteiro é exatamente `feature PRD-<dígitos>`. Fato: `.commands/review.md:19`.
-- `/dh:setup bootstrap`. Fato: `.commands/setup.md:3,26`.
+- `/dh:setup bootstrap`. Fato: `.commands/setup.md:3,28`.
 
 O resto do texto de argumento de cada comando (`argument-hint`) é orientação, não contrato.
 
@@ -152,7 +152,7 @@ Congelam os nomes de topo. O conteúdo e os ids dentro de `tasks/` e de `session
 
 Dentro do harness dir, os nomes de topo: `project.yaml`, `local.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `FACTS.md`, `REPO-MAP.md`, `tasks/`, `prd/`, `adr/`, `rfc/` e `proposals/`. Um destes marca a pasta como harness dir: `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks`, `prd` (`internal/harness/pdocs.go:24-29`). A pasta global só com `pdocs/`, `mocks/` e `local.yaml` (ao menos um, em qualquer combinação) é dado sempre global (ADR-007, emenda; PRD-040) e não conta como harness dir; a pasta vazia conta. Os três nomes de topo da pasta global são esses; o conteúdo de `mocks/` é livre.
 
-Na árvore do projeto: `REVIEW.md` na raiz (o guia de revisão, quando o `review_guide` aponta para ele; `.skills/project-onboarding/SKILL.md:67`) e `.worktrees/<id>/`, ignorado pelo git (`.commands/setup.md:20,45`, `.commands/build.md:35-36`).
+Na árvore do projeto: `REVIEW.md` na raiz (o guia de revisão, quando o `review_guide` aponta para ele; `.skills/project-onboarding/SKILL.md:67`) e `.worktrees/<id>/`, ignorado pelo git (`.commands/setup.md:22,47`, `.commands/build.md:35-36`).
 
 ## 5. Fora do contrato
 
