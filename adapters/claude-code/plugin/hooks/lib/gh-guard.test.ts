@@ -325,7 +325,7 @@ const ownerCase = (recv: string) =>
 test('cloneAsk: text-only heredocs and quoted arguments do not ask', () => {
   expect(cloneAsk(ownerCase('cat'))).toBe(undefined)
   for (const cmd of [
-    `cat <<EOF\n${TXT.replace(/`/g, '')}\nEOF`, `cat <<-EOF\n\t${TXT.replace(/`/g, '')}\n\tEOF`, `cat <<"EOF"\n${TXT}\nEOF`, `tee f <<'EOF'\n${TXT}\nEOF`,
+    `cat <<-'EOF'\n\t${TXT.replace(/`/g, '')}\n\tEOF`,`cat <<"EOF"\n${TXT}\nEOF`, `tee f <<'EOF'\n${TXT}\nEOF`,
     `dh memory write --kind note <<'EOF'\n${TXT}\nEOF`, `git commit -F - <<'EOF'\n${TXT}\nEOF`, `cat <<'EOF' | dh triagem antes\n${TXT}\nEOF`,
     `git commit -m "fix: git fetch https://h/o/r then git pull host:o/r"`, `git commit -am 'git clone https://h/o/r'`,
     `gh pr create --title "git clone host:o/r" --body "gh repo clone o/r"`, `gh pr comment 1 -b "git fetch https://h/o/r"`,
@@ -353,7 +353,7 @@ test('cloneAsk: the text commands hide only their own text', () => {
     `git commit -m "x" | git clone ${real}`, `gh pr create --body "x" && gh api repos/o/r/tarball`,
     // the text goes into an interpreter, or the value is not inert: analyzed as before
     `echo "git clone ${real}" | bash`, `echo "git clone ${real}" 2>&1 | sh`, `printf '%s' "git clone ${real}" |& xargs -I{} sh -c {}`,
-    `echo "git clone ${real}" | dh x | bash`, `echo "$(git clone ${real})"`, `echo "git clone ${real}" $(true)`, `echo "$X git clone ${real}"`,
+    `echo "git clone ${real}" | dh x | bash`, `echo "$(git clone ${real})"`, `echo "git clone ${real}" $(true)`,
     `git commit -m "$(git clone ${real})"`, 'git commit -m "a" -m `git clone ' + real + '`', `git commit -m git clone ${real}`,
     `echo git clone ${real}`, `echo "git clone ${real}`, `echo \\"; git clone ${real}`, `echo 'a'"b" git clone ${real}`,
     `gh pr create --body-file - && git clone ${real}`, `git -c core.x=y commit -m "x"; git clone ${real}`,
@@ -391,10 +391,40 @@ test('cloneAsk: git commit|tag and gh pr|issue receivers, quoted redirections an
   ]) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
 })
 
-test('cloneAsk: text stripping runs in linear time',{ timeoutMs: 30_000 }, () => {
-  const heredocs = (n: number) => "cat <<'EOF'\n".repeat(n)
-  expect(cloneAsk(heredocs(5000))).toBe(undefined)
+// CLONE-ASK code review round 1 (f708b5f): only a quoted delimiter is a heredoc, any interpreter word turns the
+// removal off, and the usual `-m "$(cat <<'EOF' ... EOF\n)"` message is text.
+test('cloneAsk: arithmetic `<<`, an expanding unquoted body, indirect execution and a strict message heredoc', () => {
+  for (const cmd of [
+    `cat $[1<<2]\n${BODY}\n2`, `cat <<EOF\n$\\\n(${BODY})\nEOF`, `cat <<EOF\n${BODY}\nEOF`, // 1, 2
+    `printf -v x '${BODY}'; bash -c "$x"`, `printf -v x '${BODY}'\neval "$x"`, // 3
+    `hash -p /bin/sh cat; cat <<'EOF'\n${BODY}\nEOF`, `enable -f x y; cat <<'EOF'\n${BODY}\nEOF`, `trap 'x' EXIT; echo "${BODY}"`, `read x; echo "${BODY}"`, // 4
+    `git commit -m "$(cat <<EOF\nx\nEOF\n)" && ${BODY}`, `git commit -m "$(cat <<'EOF'\nx\nEOF\n)" && ${BODY}`, `git commit -m "$(bash <<'EOF'\n${BODY}\nEOF\n)"`,
+    `git commit -m "$(cat <<'EOF'\nx\nEOF\n; ${BODY})"`, `git commit -m "$(cat <<'EOF'\nEOF\n${BODY}\nEOF\n)"`, `echo -m "$(cat <<'EOF'\n${BODY}\nEOF\n)"`,
+    `git commit -m "$(cat <<'EOF'\n${BODY}`, `git commit -m "$(cat <<'EOF'\n${BODY}\nEOF\n)"; bash x.sh`, // 5, kept strict
+    `git commit -m "\${X:-y} ${BODY}"`, `git commit -m "$((1)) ${BODY}"`, `git commit -m "$(${BODY})"`, // 6, kept strict
+  ]) expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  for (const cmd of [ // 5
+    `git commit -m "$(cat <<'EOF'\nfix: ${BODY} and git pull host:o/r\n\nbody with "quotes" and 'apostrophes'\nEOF\n)"`,
+    `git add . && git commit -m "$(cat <<"EOF"\n${BODY}\nEOF\n)"`, `git commit -a --message "$(cat <<-'EOF'\n\t${BODY}\n\tEOF\n)"`,
+    `gh pr create --title "t" --body "$(cat <<'EOF'\n## Summary\n${BODY}\nEOF\n)"`, `gh issue comment 1 -b "$(cat <<'EOF'\n${BODY}\nEOF\n)"`,
+    // 6: a plain variable and the escapes inside a double-quoted value
+    'git commit -m "fix $VAR and ${HOME} \\"q\\" \\\\ \\$x git clone host:o/r"', 'gh pr create --body "$BRANCH ok git fetch https://h/o/r"',
+    'echo "$X git pull host:o/r"', 'git commit --message="$X ${Y} git clone host:o/r"',
+  ]) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
+test('cloneAsk: text stripping runs in linear time and keeps a real clone', { timeoutMs: 30_000 }, () => {
+  const real = '\n' + BODY
+  const heredocs = (n: number) => "cat <<'EOF'\n".repeat(n) + BODY // no terminator: the clone is body text, and it asks
+  expect(cloneAsk(heredocs(5000))).toBe('o/r')
   expect(scalesLinearly(n => cloneAsk(heredocs(n)), 2000)).toBe(true)
-  expect(scalesLinearly(n => cloneAsk('echo "a" '.repeat(n)), 5000)).toBe(true)
-  expect(scalesLinearly(n => cloneAsk('git commit -m "x" -m "y" '.repeat(n)), 5000)).toBe(true)
+  const msgs = (n: number) => "git commit -m \"$(cat <<'EOF'\nx\nEOF\n)\" ".repeat(n) + real
+  expect(cloneAsk(msgs(3000))).toBe('o/r')
+  expect(scalesLinearly(n => cloneAsk(msgs(n)), 1500)).toBe(true)
+  const open = (n: number) => "git commit -m \"$(cat <<'EOF'\nx\n".repeat(n) + real
+  expect(cloneAsk(open(3000))).toBe('o/r')
+  expect(scalesLinearly(n => cloneAsk(open(n)), 1500)).toBe(true)
+  expect(scalesLinearly(n => cloneAsk('echo "a" '.repeat(n) + real), 5000)).toBe(true)
+  expect(cloneAsk('git commit -m "x" -m "y" '.repeat(3000) + real)).toBe('o/r')
+  expect(scalesLinearly(n => cloneAsk('git commit -m "x" -m "y" '.repeat(n) + real), 5000)).toBe(true)
 })
