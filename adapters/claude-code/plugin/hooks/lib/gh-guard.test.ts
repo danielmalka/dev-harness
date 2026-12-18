@@ -315,3 +315,55 @@ test('cloneAsk: a gh api endpoint built at run time and a release archive ask', 
   for (const cmd of ['T=tarball; gh api repos/o/r/$T', 'gh api "$E"', 'gh api $(cat e)', 'gh release download --archive=zip'])
     expect([cmd, !!ghDenied(cmd, 'a', 'dh:qa-verifier')]).toEqual([cmd, true])
 })
+
+// CLONE-ASK: text is not a download. A heredoc body for a non-interpreter and the quoted arguments of commands that
+// only print or store text never ask; the rest of the command, and every real clone, still does.
+const TXT = "`git commit -m \"x\" && git clone <url>`, `echo x; gh repo clone o/r`, `dh memory write ... ; git fetch <url>`, Pendências: x"
+const ownerCase = (recv: string) =>
+  `mkdir -p $T && ${recv} > $T/criterio.md <<'EOF'\n${TXT}\nEOF\ncat > $T/TASK.md <<'EOF'\ngit pull host:o/r\nEOF\nprintf '%s' "${TXT.replace(/`/g, '').replace(/"/g, "'")}" | dh triagem antes --pedido-stdin 2>&1 | head -n 30`
+
+test('cloneAsk: text-only heredocs and quoted arguments do not ask', () => {
+  expect(cloneAsk(ownerCase('cat'))).toBe(undefined)
+  for (const cmd of [
+    `cat <<EOF\n${TXT.replace(/`/g, '')}\nEOF`, `cat <<-EOF\n\t${TXT.replace(/`/g, '')}\n\tEOF`, `cat <<"EOF"\n${TXT}\nEOF`, `tee f <<'EOF'\n${TXT}\nEOF`,
+    `dh memory write --kind note <<'EOF'\n${TXT}\nEOF`, `git commit -F - <<'EOF'\n${TXT}\nEOF`, `cat <<'EOF' | dh triagem antes\n${TXT}\nEOF`,
+    `git commit -m "fix: git fetch https://h/o/r then git pull host:o/r"`, `git commit -am 'git clone https://h/o/r'`,
+    `gh pr create --title "git clone host:o/r" --body "gh repo clone o/r"`, `gh pr comment 1 -b "git fetch https://h/o/r"`,
+    `gh issue create -t "x" -b "gh api repos/o/r/tarball"`, `echo "git clone https://h/o/r"`, `printf '%s\\n' 'gh repo clone o/r'`,
+    `dh memory write "git fetch https://h/o/r" 'Pendências: x'`, `echo "git pull host:o/r" 2>&1 | tee log`, `echo "git clone https://h/o/r" > f`,
+  ]) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
+test('cloneAsk: a heredoc for an interpreter, expansion, or a real command still asks', () => {
+  const body = 'git clone https://github.com/o/r'
+  for (const cmd of [
+    ownerCase('bash'), `bash <<'EOF'\n${TXT}\nEOF`, `sh <<EOF\n${body}\nEOF`, `python3 - <<'P'\nimport os; os.system("${body}")\nP`,
+    `ssh host <<EOF\n${body}\nEOF`, `env bash <<EOF\n${body}\nEOF`, `cat <<'EOF' | bash\n${body}\nEOF`, `cat <<'EOF' | sh -s\n${body}\nEOF`,
+    `cat <<EOF\n$(${body})\nEOF`, `cat <<EOF\n\`${body}\`\nEOF`, `cat <<'EOF'\nx\nEOF\n${body}`, `cat <<'EOF'; ${body}\nx\nEOF`,
+    `cat <<'EOF'\n${body}`, // no terminator: the text stays
+    `echo "x <<EOF"\n${body}\nEOF`, `echo $(cat <<'EOF'\n${body}\nEOF\n)`, `(cat) <<'EOF'\n${body}\nEOF`,
+  ]) expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+})
+
+test('cloneAsk: the text commands hide only their own text', () => {
+  const real = 'https://github.com/o/r'
+  for (const cmd of [
+    `git commit -m "x" && git clone ${real}`, `echo x; gh repo clone o/r`, `dh memory write "t" ; git fetch ${real}`,
+    `printf '%s' "t" | dh triagem antes --pedido-stdin 2>&1 | head -n 30; git clone ${real}`, `echo "x" && git submodule add ${real}`,
+    `git commit -m "x" | git clone ${real}`, `gh pr create --body "x" && gh api repos/o/r/tarball`,
+    // the text goes into an interpreter, or the value is not inert: analyzed as before
+    `echo "git clone ${real}" | bash`, `echo "git clone ${real}" 2>&1 | sh`, `printf '%s' "git clone ${real}" |& xargs -I{} sh -c {}`,
+    `echo "git clone ${real}" | dh x | bash`, `echo "$(git clone ${real})"`, `echo "git clone ${real}" $(true)`, `echo "$X git clone ${real}"`,
+    `git commit -m "$(git clone ${real})"`, 'git commit -m "a" -m `git clone ' + real + '`', `git commit -m git clone ${real}`,
+    `echo git clone ${real}`, `echo "git clone ${real}`, `echo \\"; git clone ${real}`, `echo 'a'"b" git clone ${real}`,
+    `gh pr create --body-file - && git clone ${real}`, `git -c core.x=y commit -m "x"; git clone ${real}`,
+  ]) expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+})
+
+test('cloneAsk: text stripping runs in linear time', { timeoutMs: 30_000 }, () => {
+  const heredocs = (n: number) => "cat <<'EOF'\n".repeat(n)
+  expect(cloneAsk(heredocs(5000))).toBe(undefined)
+  expect(scalesLinearly(n => cloneAsk(heredocs(n)), 2000)).toBe(true)
+  expect(scalesLinearly(n => cloneAsk('echo "a" '.repeat(n)), 5000)).toBe(true)
+  expect(scalesLinearly(n => cloneAsk('git commit -m "x" -m "y" '.repeat(n)), 5000)).toBe(true)
+})

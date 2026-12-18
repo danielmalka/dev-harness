@@ -163,7 +163,111 @@ function isReadPipeline(raw: string): boolean {
 const REMOTE = /[^\s{,=]*:\/\/[^\s,}]*|[\w.-]+@[\w.-]+:[^\s,}]*|(?<![\w.-])[\w.-]{2,}:(?!\/\/)[^\s,}]+/
 const FETCHY = word('(?:clone|fetch|pull|submodule|remote|archive|autocorrect)') // autocorrect: `-c help.autocorrect=1 clon` hides the verb
 const repoOf = (a: string) => (a.replace(/[;&|)<>]+$/, '').replace(/^[\w.-]{2,}:(?!\/\/)/, '').replace(/^.*?(:\/\/[^/]*\/|@[^:]*:)/, '').replace(/\.git$|\/$/g, '').split('/').slice(-2).join('/')) || 'um repositório remoto' // never empty: the caller asks on `!== undefined`
+// Text is not a download: a heredoc body and the quoted arguments of commands that only print or store text are
+// dropped before the net runs. Fail-safe: anything not clearly inert (an unknown receiver, a `$(` or backtick, a
+// backslash, an open quote, a pipe into a command that could run the text) keeps the text analyzed. Bash only.
+// shortcut: text written to a file and run later (`cat > x.sh <<EOF` then `bash x.sh`) is no longer seen; the next
+// command is what runs, and a clone inside it still asks.
+const TEXT_SINK = new Set(['cat', 'tee', 'dh', 'git', 'gh', 'head', 'tail', 'wc', 'sort', 'uniq', 'tr', 'cut', 'grep']) // none interprets stdin
+const ASSIGN = /^[A-Za-z_]\w*=/
+const firstWord = (s: string) => s.trim().split(/\s+/).find(x => !ASSIGN.test(x)) ?? ''
+const HEREDOC = /(?<!<)<<(?!<)-?[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|([\w.-]+))/g
+const HEREDOC_OP = /(?<!<)<<(?!<)/g
+function heredocPrefixOk(prefix: string): boolean {
+  const p = prefix.replace(/\d*>&\d+/g, '').replace(/'[^']*'|"(?:[^"$`\\]|\$(?!\())*"/g, '')
+  return !/['"`\\]|\$[('"]|[<>]\(/.test(p) && TEXT_SINK.has(firstWord(p.split(/[;&|]/).pop()!))
+}
+function heredocRestOk(rest: string): boolean {
+  const r = rest.replace(/\d*>&\d+/g, '')
+  return !/[;&`()<\\]|\$[({'"]/.test(r) && r.split('|').slice(1).every(x => TEXT_SINK.has(firstWord(x)))
+}
+function stripHeredocs(cmd: string): string {
+  if (!cmd.includes('<<')) return cmd
+  const lines = cmd.split('\n'), out: string[] = []
+  let q = '', budget = lines.length * 2 + 100 // body scans are bounded overall: linear on adversarial input
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!, inQuote = q !== ''
+    out.push(line)
+    for (let k = 0; k < line.length; k++) {
+      const c = line[k]!
+      if (c === '\\' && q !== "'") k++
+      else if (q) { if (c === q) q = '' } else if (c === "'" || c === '"') q = c
+    }
+    if (inQuote || q || !line.includes('<<') || budget < 0) continue
+    const ms = [...line.matchAll(HEREDOC)], m = ms[0]
+    if (!m || ms.length !== 1 || (line.match(HEREDOC_OP)?.length ?? 0) !== 1) continue
+    if (!heredocPrefixOk(line.slice(0, m.index)) || !heredocRestOk(line.slice(m.index + m[0].length))) continue
+    const delim = m[1] ?? m[2] ?? m[3], dash = m[0].startsWith('<<-')
+    let j = i + 1
+    for (; j < lines.length && (dash ? lines[j]!.replace(/^\t+/, '') : lines[j]) !== delim; j++) budget--
+    if (j >= lines.length) continue // no terminator: keep the text
+    // an unquoted delimiter expands the body: `$(...)` in it would run
+    if (m[3] !== undefined && lines.slice(i + 1, j).some(l => /\$\(|`/.test(l))) continue
+    out.push(lines[j]!)
+    i = j
+  }
+  return out.join('\n')
+}
+
+type Word = { s: number; e: number; q: boolean } // q: one quoted string with no expansion inside
+type Seg = { w: Word[]; op: string }
+// Splits on unquoted `; & | newline`; undefined (analyze everything) on a backslash, backtick, `$(`, `$'`, `<(`, an open quote or CR.
+function lexSegments(c: string): Seg[] | undefined {
+  const segs: Seg[] = []
+  let cur: Word[] = [], ws = -1, wq = false
+  const end = (i: number) => { if (ws >= 0) { cur.push({ s: ws, e: i, q: wq }); ws = -1 } }
+  const touch = (i: number, q: boolean) => { if (ws < 0) { ws = i; wq = q } else wq = false }
+  for (let i = 0; i < c.length; i++) {
+    const ch = c[i]!, nx = c[i + 1]
+    if (ch === ' ' || ch === '\t') end(i)
+    else if ((ch === '&' && (c[i - 1] === '>' || c[i - 1] === '<' || nx === '>')) || (ch === '|' && c[i - 1] === '>')) touch(i, false) // `2>&1`, `&>`, `>|` are redirections
+    else if (ch === ';' || ch === '&' || ch === '|' || ch === '\n') {
+      end(i)
+      let j = i + 1
+      if (ch !== '\n') while (j < c.length && ';&|'.includes(c[j]!)) j++
+      segs.push({ w: cur, op: c.slice(i, j) }); cur = []; i = j - 1
+    } else if (ch === '\\' || ch === '`' || ch === '\r' || (ch === '$' && nx !== undefined && "('\"".includes(nx)) || ((ch === '<' || ch === '>') && nx === '(')) return undefined
+    else if (ch === "'") { const j = c.indexOf("'", i + 1); if (j < 0) return undefined; touch(i, true); i = j }
+    else if (ch === '"') {
+      let j = i + 1, safe = true
+      for (; j < c.length && c[j] !== '"'; j++) {
+        const d = c[j]!
+        if (d === '\\') { safe = false; j++ } else if (d === '`' || (d === '$' && c[j + 1] === '(')) return undefined
+        else if (d === '$') safe = false
+      }
+      if (j >= c.length) return undefined
+      touch(i, safe); i = j
+    } else touch(i, false)
+  }
+  end(c.length); segs.push({ w: cur, op: '' })
+  return segs
+}
+// Quoted, expansion-free values of echo / printf / dh memory write / git commit -m / gh pr|issue --body --title become `''`.
+function blankText(c: string): string {
+  const segs = lexSegments(c)
+  if (!segs) return c
+  const cut: Word[] = []
+  const wordsOf = (sg: Seg) => { const r = sg.w.map(x => c.slice(x.s, x.e)); let k = 0; while (k < r.length && ASSIGN.test(r[k]!)) k++; return { r, k } }
+  segs.forEach((sg, si) => {
+    const { r, k } = wordsOf(sg), w = sg.w
+    const value = (flags: RegExp, from: number) => { for (let x = from; x < w.length - 1; x++) if (flags.test(r[x]!) && w[x + 1]!.q) { cut.push(w[x + 1]!); x++ } }
+    const piped = () => { // the text may flow only into commands that never interpret stdin
+      for (let j = si; /^\|&?$/.test(segs[j]!.op); ) { const n = wordsOf(segs[++j]!); if (!TEXT_SINK.has(n.r[n.k] ?? '')) return false }
+      return true
+    }
+    const cmd = r[k]
+    if ((cmd === 'echo' || cmd === 'printf') && piped()) cut.push(...w.slice(k + 1).filter(x => x.q))
+    else if (cmd === 'dh' && r[k + 1] === 'memory' && r[k + 2] === 'write') cut.push(...w.slice(k + 3).filter(x => x.q))
+    else if (cmd === 'git') { let x = k + 1; while (r[x] === '-C') x += 2; if (r[x] === 'commit') value(/^(-[a-zA-Z]*m|--message)$/, x + 1) }
+    else if (cmd === 'gh' && ((r[k + 1] === 'pr' && ['create', 'edit', 'comment'].includes(r[k + 2]!)) || (r[k + 1] === 'issue' && ['create', 'comment'].includes(r[k + 2]!)))) value(/^(-b|--body|-t|--title)$/, k + 3)
+  })
+  let res = '', prev = 0
+  for (const x of cut) { res += c.slice(prev, x.s) + "''"; prev = x.e }
+  return res + c.slice(prev)
+}
+
 export function cloneAsk(command: string, powershell = false): string | undefined {
+  if (!powershell) command = blankText(stripHeredocs(command))
   if (!powershell && /^\s*(grep|egrep|fgrep)\s/.test(command) && !/[;|&$()<>`\n]/.test(command)) return undefined
   const cont = powershell ? /`\r?\n/g : /\\\r?\n/g
   // A continuation is a space or nothing (`cl\<LF>one`): try both. Bash: backslashes removed, and as `/`; PowerShell: backtick removed, backslash as `/`.
