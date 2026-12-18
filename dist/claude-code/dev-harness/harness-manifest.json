@@ -3,8 +3,8 @@
   "version": "1.23.0",
   "license": "MIT",
   "generated": true,
-  "generated_at": "2026-12-18T23:01:20Z",
-  "content_sha256": "95f132c806626888df30ac0da26577c4859e41e821c4cc78ac69dbb6009da2f0",
+  "generated_at": "2026-12-18T23:07:28Z",
+  "content_sha256": "0d466ee62e00b71c7516ccc1ac87d32fa875f3ac2d8a4c67525d405c98a4e554",
   "source": "dh build",
   "runtime": {
     "primary": "claude-code",

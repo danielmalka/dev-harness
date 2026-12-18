@@ -1,0 +1,329 @@
+// Text is not a download (CLONE-ASK, issue #54). `stripText` drops the text a command only prints or stores (a heredoc body, a
+// quoted message or argument) so that the clone ask in gh-guard.ts looks at what runs. Fail-safe by design: any doubt returns
+// the command unchanged. Bash only. No I/O.
+// A heredoc body and the quoted arguments of commands that only print or store text are
+// dropped before the net runs. Fail-safe: anything not clearly inert (an unknown receiver, a `$(` or backtick, a
+// backslash, an open quote, a pipe into a command that could run the text) keeps the text analyzed. Bash only.
+// shortcut: text written to a file in one command and run by ANOTHER command (`cat > x.sh <<'EOF'`, later `bash x.sh`) is
+// not seen; a runner or a path command in the same command turns the removal off, and a clone inside the later command still asks.
+// Commands whose stdin is data, never code. `git` and `gh` are not here as plain receivers: an alias or an extension
+// runs the body (`git -c alias.y='!bash' y`), so only the exact text subcommands count (`git commit|tag`, `gh pr|issue
+// create|edit|comment`). `git -c` (a config alias) fails the match, and so does anything but `-C <dir>` before the subcommand.
+// A plain `NAME=value` before the command is fine, unless the name or the value can change which program runs.
+const TEXT_SINK = new Set(['cat', 'tee', 'dh', 'head', 'tail', 'wc', 'uniq', 'tr', 'cut', 'grep']) // none interprets stdin
+const ASSIGN = /^[A-Za-z_]\w*=/
+const UNSAFE_ENV = /^(?:PATH|BASH_ENV|ENV|IFS|SHELL|EDITOR|VISUAL|PAGER|PS4|PROMPT_COMMAND|BROWSER|GH_EDITOR|GH_PAGER|GH_BROWSER|SSH_ASKPASS|LD_\w*|DYLD_\w*|GIT_(?:EXEC_PATH|SSH\w*|ASKPASS|CONFIG\w*|EDITOR|PAGER|SEQUENCE_EDITOR|EXTERNAL_DIFF|PROXY_COMMAND|TEMPLATE_DIR))$/
+const PATH_ARG = '\u0002', QUOTED_TEXT = '\u0001' // placeholders, see dropQuoted
+const ENV_VALUE = /^(?:[\w./:@+,%=~\u0001\u0002-]|'[^']*'|"[^"$`\\]*")*$/ // no expansion, no `$(`, no backtick
+// Index of the command word past safe leading assignments, or -1 when one of them is unsafe.
+function cmdIndex(w: string[]): number {
+  let k = 0
+  for (; k < w.length && ASSIGN.test(w[k]!); k++) { const e = w[k]!.indexOf('='); if (UNSAFE_ENV.test(w[k]!.slice(0, e)) || !ENV_VALUE.test(w[k]!.slice(e + 1))) return -1 }
+  return k
+}
+// `git [-C <dir>]... <verb>`: the verb word, or the empty string.
+function gitVerb(w: string[]): string {
+  let i = 1
+  while (w[i] === '-C' && w[i + 1] !== undefined && !/`|\$\(/.test(w[i + 1]!) && w[i + 1] !== QUOTED_TEXT) i += 2
+  return w[i] ?? ''
+}
+function isSink(all: string[]): boolean {
+  const k = cmdIndex(all)
+  if (k < 0) return false
+  const w = all.slice(k)
+  return TEXT_SINK.has(w[0] ?? '') || (w[0] === 'git' && (gitVerb(w) === 'commit' || gitVerb(w) === 'tag')) ||
+    (w[0] === 'gh' && (w[1] === 'pr' || w[1] === 'issue') && ['create', 'edit', 'comment'].includes(w[2] ?? ''))
+}
+const sinkText = (s: string) => isSink(s.trim().split(/\s+/))
+// One rule, no list of tricks: if any word outside quotes is an interpreter or a way to run or swap a command (a shell,
+// eval / source / `.` / exec / xargs / ssh / env / command / builtin / hash / enable / trap / read / `printf -v`, a function
+// or alias, a new PATH), nothing is removed and the whole command stays analyzed. Cost accepted: a commit chained to
+// `bash x.sh` with clone text in the message asks. A quoted one-word string still counts (`"bash" <<EOF`); empty quote
+// pairs and backslashes are dropped first (`ba''sh`, `b\ash`).
+const RUNNER = /(?<![\w.-])(?:(?:bash|sh|zsh|dash|ksh|fish|python[\w.]*|node|deno|bun|perl|ruby|php|eval|source|exec|xargs|ssh|env|command|builtin|hash|enable|trap|read|alias|unalias|function|make|[gmn]?awk|sed|rbash|ksh93|t?csh|lua[\w.]*|pwsh|powershell|tclsh|busybox|expect|tsx|ts-node|bunx|npx|pnpx|uvx|pipx|nohup|sudo|doas|timeout|nice|ionice|setsid|watch|stdbuf|time|strace|ltrace|chroot|unshare|flock|script|parallel|at|batch|su)(?![\w.-])|PATH=|printf[ \t]+-\w*v)|\w[ \t]*\([ \t]*\)/
+// The text outside quoted strings; a quoted one-word string stays, an unclosed quote leaves the rest visible. One pass.
+function visible(t: string): string {
+  const s = t.replace(/''|""/g, '')
+  let o = ''
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!
+    if (c !== "'" && c !== '"') { o += c; continue }
+    let j = i + 1
+    if (c === "'") j = s.indexOf("'", j)
+    else { while (j < s.length && s[j] !== '"') j += s[j] === '\\' ? 2 : 1; if (j >= s.length) j = -1 }
+    if (j < 0) { o += s.slice(i); break }
+    const body = s.slice(i + 1, j)
+    o += /^[\w.-]+$/.test(body) ? body : '\u0003' // a marker keeps a quoted command word visible to dotRisky
+    i = j
+  }
+  return o.replace(/\\/g, '')
+}
+// A whole-word `.` is `source` unless the segment's command is one where `.` is only a path (`git add .`, `ls .`, `go build .`).
+const DOT_PATH = new Set(['git', 'ls', 'cd', 'find', 'cp', 'mv', 'du', 'tar', 'rsync', 'grep', 'rg', 'diff', 'go', 'rm', 'chmod', 'chown', 'cat', 'stat', 'tree'])
+const DOT_SKIP = /^(?:then|do|else|elif|if|while|until|time|!)$/
+// Also a command word that is a path (`./x.sh`, `/bin/sh`, `~/x`), a variable or a quoted string runs something written in the
+// same command, and so does `find -exec`. Cost accepted: text written to a file and run by ANOTHER command is not seen.
+// The one structural rule on top: any file write (`>`, `>>`, `tee FILE`; not /dev/null, /dev/stderr or `2>&1`) in a command with
+// a word outside the short text and read list (`git` never is in it) keeps everything analyzed: the written
+// file may be run by that word (`npm run`, `go run`, `make`, `docker build`, `git y`). Cost accepted: write a file and run
+// `go test` or `make` or `npm` in the SAME command, and the text cites a clone, and it asks.
+const SHORT_OK = new Set(['cat', 'tee', 'echo', 'printf', 'mkdir', 'ls', 'dh', 'head', 'tail', 'wc', 'sort', 'uniq', 'tr', 'cut', 'grep', 'rg', 'diff', 'test', '[', '[[', 'true', 'false',
+  'pwd', 'date', 'stat', 'touch', 'chmod', 'chown', 'cp', 'mv', 'rm', 'basename', 'dirname', 'readlink', 'realpath', 'which', 'sleep', ''])
+// `git` is not in the list: any verb runs configured helpers (a hook, a clean filter, `core.fsmonitor`, a textconv, `gpg.program`).
+const shortOk = (w: string[], k: number) => SHORT_OK.has(w[k] ?? '')
+// Output redirections read on the whole text, before any split: `>f` `>>f` `N>f` `&>f` `>|f` `>&f`; `>&N` and `>&-` are descriptors.
+const REDIRECT = /(?:&|(?<!\d)\d*)(?:>&|>>?\|?)[ \t]*([^\s;|&<>()]*)/g
+const redirectsToFile = (v: string) => [...v.matchAll(REDIRECT)].some(m => m[1] !== '' && !/^(?:\d+-?|-)$/.test(m[1]!) && !/^\/dev\/(?:null|stderr)$/.test(m[1]!))
+function dotRisky(v: string): boolean {
+  const segs = v.split(/[;|\n(){}]|(?<![<>])&(?!>)/).map(seg => { // `2>&1` and `&>f` are redirections, not separators
+    const w = seg.trim().split(/\s+/)
+    let k = 0 // the command word: past assignments, keywords and redirections (`> f` takes its target)
+    for (; k < w.length; k++) {
+      const x = w[k]!
+      if (ASSIGN.test(x) || DOT_SKIP.test(x)) continue
+      if (/^[\d&]*[<>]/.test(x)) { if (/^[\d&]*[<>]+$/.test(x)) k++; continue }
+      break
+    }
+    return { w, k }
+  })
+  const writes = redirectsToFile(v) || segs.some(({ w, k }) => w[k] === 'tee' && w.slice(k + 1).some(x => x !== '' && !x.startsWith('-') && !/^\/dev\/(?:null|stderr)$/.test(x)))
+  const delims = new Set([...v.matchAll(/<<-?[ \t]*([\w.-]+)/g)].map(m => m[1]!)) // a heredoc terminator line is no command
+  for (const { w, k } of segs) {
+    const c = w[k] ?? ''
+    if (w.length === 1 && delims.has(c)) continue
+    if (writes && !shortOk(w, k)) return true
+    if (/^(?:\.{1,2}\/|\/|~\/|\$|\u0003)/.test(c)) return true
+    if (c === 'find' && w.some(x => /^-(?:exec|execdir|ok|okdir)$/.test(x))) return true
+    if (w.includes('.') && !DOT_PATH.has(c)) return true
+    // a command that only reads or writes text may take paths; any other command given a path may run it (a redirection target is no argument)
+    if (!KNOWN_TEXT.has(c)) for (let j = k + 1; j < w.length; j++) {
+      const x = w[j]!
+      if (/^\d*[<>]+$/.test(x)) j++
+      else if (!/^\d*[<>]/.test(x) && /^(?:\.{1,2}\/|\/|~\/|\$)/.test(x)) return true
+    }
+  }
+  return false
+}
+const KNOWN_TEXT = new Set(['git', 'gh', 'dh', 'cat', 'tee', 'ls', 'cd', 'go', 'find', 'cp', 'mv', 'mkdir', 'rm', 'echo', 'printf', 'head', 'tail', 'wc', 'sort', 'uniq', 'tr', 'cut', 'grep', 'rg',
+  'diff', 'test', '[', '[[', 'true', 'false', 'pwd', 'sleep', 'date', 'which', 'stat', 'tree', 'chmod', 'chown', 'touch', 'basename', 'dirname', 'readlink', 'realpath', ''])
+const risky = (s: string) => { const v = visible(s); return RUNNER.test(v) || dotRisky(v) }
+// Replaces each quoted string that holds no expansion (no backtick, backslash or `$(`) by one placeholder word, so the words keep
+// their places: PATH_ARG when it is literal or only `$NAME` / `${NAME}` (fine as the argument of `git -C`), QUOTED_TEXT otherwise.
+// An odd one stays and is rejected by the caller. One pass.
+function dropQuoted(s: string): string {
+  let o = ''
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!
+    if (c === "'") { const j = s.indexOf("'", i + 1); if (j >= 0) { o += PATH_ARG; i = j; continue } }
+    else if (c === '"') {
+      let j = i + 1
+      while (j < s.length && s[j] !== '"' && s[j] !== '\\' && s[j] !== '`' && !(s[j] === '$' && s[j + 1] === '(')) j++
+      if (s[j] === '"') { o += /^(?:[^$]|\$\w+|\$\{\w+\})*$/.test(s.slice(i + 1, j)) ? PATH_ARG : QUOTED_TEXT; i = j; continue }
+    }
+    o += c
+  }
+  return o
+}
+// Only a quoted delimiter is a heredoc: its body is never expanded. An unquoted one (`<<EOF`, `$[1<<2]`) is left analyzed.
+const HEREDOC = /(?<!<)<<(?!<)-?[ \t]*(?:'([^'\n]+)'|"([^"\n]+)")/g
+const HEREDOC_OP = /(?<!<)<<(?!<)/g
+// One simple command or a pipeline of sinks, after any `;` / `&&` / `||` (the earlier commands stay analyzed as text).
+function heredocPrefixOk(prefix: string): boolean {
+  const p = dropQuoted(prefix.replace(/(?<!\d)\d*>&\d+/g, '')).replace(/&&/g, ';')
+  if (/['"`\\{}()&]|\$[('"[]|[<>]\(/.test(p)) return false
+  const last = p.split(/;|\|\|/).pop()!
+  return last.split('|').every(sinkText)
+}
+// What follows the delimiter: redirections to a path (quoted or not, `$VAR` / `${VAR}`) and pipes into sinks only.
+const REDIR = /(?<!\d)\d*>>?[ \t]*(?:"(?:[^"$`\\]|\$\{\w+\}|\$\w+)*"|'[^']*'|(?:[^\s;&|`()<>$'"\\]|\$\{\w+\}|\$\w+)*)/g
+function heredocRestOk(rest: string): boolean {
+  const r = rest.replace(/(?<!\d)\d*>&\d+/g, '').replace(REDIR, '')
+  return !/[;&`()<>\\]|\$[({'"]/.test(r) && r.split('|').slice(1).every(sinkText)
+}
+// A `$'` or `$"` outside quotes counts the same (the quote readers below do not follow their escapes). A word-start `#` (line start, or after space, tab or any of `; | & ( ) { } < >`, a superset on purpose: `${#x}` counts too) outside quotes and outside heredoc bodies. A comment can hide a
+// quote, which desyncs every quote reader below, so one comment turns all removal off. Before the first `#` the quote
+// state is exact. A quoted-delimiter body is skipped (markdown `# title` is text); an unterminated one counts as a comment.
+const HEREDOC_AT = /<<(?!<)(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)")/y
+const HEREDOC_UNQUOTED = /<<(?!<)-?[ \t]*(?=[^\s'"])/y // an unquoted delimiter expands the body, which can hold a nested `<<'X'` that is not one
+function hasComment(cmd: string): boolean {
+  const lines = cmd.split('\n')
+  let q = ''
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!, pend: [string, boolean][] = []
+    for (let k = 0; k < line.length; k++) {
+      const c = line[k]!
+      if (c === '\\' && q !== "'") k++
+      else if (c === '<' && line[k - 1] !== '<' && (q === '' || (q === '"' && /\$\(cat[ \t]+$/.test(line.slice(Math.max(0, k - 40), k))))) {
+        HEREDOC_AT.lastIndex = k
+        const m = HEREDOC_AT.exec(line)
+        if (m) { pend.push([m[2] ?? m[3]!, m[1] === '-']); k += m[0].length - 1 }
+        else { HEREDOC_UNQUOTED.lastIndex = k; if (HEREDOC_UNQUOTED.test(line)) return true }
+      } else if (q === '"' && (c === '`' || (c === '$' && line[k + 1] === '(' && !/^\$\(cat[ \t]+<<-?[ \t]*['"]/.test(line.slice(k, k + 40))))) return true // a substitution inside double quotes has its own quoting, which is not followed here (the usual `-m "$(cat <<'EOF'` is)
+      else if (!q && c === '$' && (line[k + 1] === "'" || line[k + 1] === '"')) return true // `$'a\'b'`: ANSI-C and translated quotes escape differently, so the quote tracking cannot be trusted
+      else if (q) { if (c === q) q = '' } else if (c === "'" || c === '"') q = c
+      else if (c === '#' && (k === 0 || ' \t;|&(){}<>'.includes(line[k - 1]!))) return true
+    }
+    for (const [d, dash] of pend) {
+      let j = i + 1
+      while (j < lines.length && (dash ? lines[j]!.replace(/^\t+/, '') : lines[j]) !== d) j++
+      if (j >= lines.length) return true
+      i = j
+    }
+  }
+  return false
+}
+function stripHeredocs(cmd: string): string {
+  if (!cmd.includes('<<')) return cmd
+  const lines = cmd.split('\n'), out: string[] = []
+  let q = '', budget = lines.length * 2 + 100 // body scans are bounded overall: linear on adversarial input
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!, inQuote = q !== '', cont = i > 0 && lines[i - 1]!.endsWith('\\')
+    out.push(line)
+    for (let k = 0; k < line.length; k++) {
+      const c = line[k]!
+      if (c === '\\' && q !== "'") k++
+      else if (q) { if (c === q) q = '' } else if (c === "'" || c === '"') q = c
+    }
+    if (inQuote || q || cont || !line.includes('<<') || budget < 0) continue
+    const ms = [...line.matchAll(HEREDOC)], m = ms[0]
+    if (!m || ms.length !== 1 || (line.match(HEREDOC_OP)?.length ?? 0) !== 1) continue
+    if (!heredocPrefixOk(line.slice(0, m.index)) || !heredocRestOk(line.slice(m.index + m[0].length))) continue
+    const delim = m[1] ?? m[2], dash = m[0].startsWith('<<-')
+    let j = i + 1
+    for (; j < lines.length && (dash ? lines[j]!.replace(/^\t+/, '') : lines[j]) !== delim; j++) budget--
+    if (j >= lines.length) continue // no terminator: keep the text
+    out.push(lines[j]!)
+    i = j
+  }
+  return out.join('\n')
+}
+
+type Word = { s: number; e: number; q: boolean } // q: one quoted string with no expansion inside
+type Seg = { w: Word[]; op: string }
+// Splits on unquoted `; & | newline`; undefined (analyze everything) on a backslash, backtick, `$(`, `$'`, `<(`, an open quote or CR.
+function lexSegments(c: string): Seg[] | undefined {
+  const segs: Seg[] = []
+  let cur: Word[] = [], ws = -1, wq = false
+  const end = (i: number) => { if (ws >= 0) { cur.push({ s: ws, e: i, q: wq }); ws = -1 } }
+  const touch = (i: number, q: boolean) => { if (ws < 0) { ws = i; wq = q } else wq = false }
+  for (let i = 0; i < c.length; i++) {
+    const ch = c[i]!, nx = c[i + 1]
+    if (ch === ' ' || ch === '\t') end(i)
+    else if (ch === '#' && (ws < 0 || '(){}<>;&|'.includes(c[i - 1]!))) return undefined // a comment: what follows is not what bash runs, analyze everything
+    else if ((ch === '&' && (c[i - 1] === '>' || c[i - 1] === '<' || nx === '>')) || (ch === '|' && c[i - 1] === '>')) touch(i, false) // `2>&1`, `&>`, `>|` are redirections
+    else if (ch === ';' || ch === '&' || ch === '|' || ch === '\n') {
+      end(i)
+      let j = i + 1
+      if (ch !== '\n') while (j < c.length && ';&|'.includes(c[j]!)) j++
+      segs.push({ w: cur, op: c.slice(i, j) }); cur = []; i = j - 1
+    } else if (ch === '\\' || ch === '`' || ch === '\r' || (ch === '$' && nx !== undefined && "('\"".includes(nx)) || ((ch === '<' || ch === '>') && nx === '(')) return undefined
+    else if (ch === "'") { const j = c.indexOf("'", i + 1); if (j < 0) return undefined; touch(i, true); i = j }
+    else if (ch === '"') {
+      let j = i + 1, safe = true
+      for (; j < c.length && c[j] !== '"'; j++) {
+        const d = c[j]!
+        if (d === '\\') j++ // `\"`, `\\`, `\$`: a literal character
+        else if (d === '`' || (d === '$' && c[j + 1] === '(')) return undefined
+        else if (d === '$') { const v = /^\$(?:\w+|\{\w+\})/.exec(c.slice(j, j + 80)); if (v) j += v[0].length - 1; else safe = false } // `$X`, `${X}` are text; `${X:-..}`, `$!` are not
+      }
+      if (j >= c.length) return undefined
+      touch(i, safe); i = j
+    } else touch(i, false)
+  }
+  end(c.length); segs.push({ w: cur, op: '' })
+  return segs
+}
+// A quoted value that is text: `$X`, `${X}` and escapes are fine, `$(`, a backtick or `${X:-..}` are not (disjoint alternatives, linear).
+const QV = `'[^']*'|"(?:[^"$\\\\]|\\\\.|\\$\\w+|\\$\\{\\w+\\})*"`
+// The usual commit / PR text, `-m "$(cat <<'EOF'` ... `EOF` newline `)"`: only `cat`, a quoted delimiter, the first line equal to
+// the delimiter ends it and `)"` follows at once; the value after a git commit / gh pr|issue create|edit|comment flag becomes `''`.
+// Any other shape is left alone (analyzed). One scan per heredoc, and the first failure stops the pass.
+const MSG_OPEN = /(?<![\w.-])(?:-[a-zA-Z]*m|--message|-b|--body)[ \t]+(?=("\$\(cat[ \t]+<<(-?)(?:'([\w.-]+)'|"([\w.-]+)")\n))/g
+const TEXT_CMD = (all: string[]) => {
+  const k = cmdIndex(all), w = all.slice(Math.max(k, 0))
+  return k >= 0 && ((w[0] === 'git' && gitVerb(w) === 'commit') || (w[0] === 'gh' && (w[1] === 'pr' || w[1] === 'issue') && ['create', 'edit', 'comment'].includes(w[2] ?? '')))
+}
+function msgHeredocs(cmd: string): string {
+  if (!cmd.includes('$(cat')) return cmd
+  let res = '', prev = 0
+  MSG_OPEN.lastIndex = 0
+  for (let m = MSG_OPEN.exec(cmd); m; m = MSG_OPEN.exec(cmd)) {
+    const vq = m.index + m[0].length, d = m[3] ?? m[4], dash = m[2] === "-"
+    // the command before the flag: the last 300 chars, cut at the last separator, one simple command with balanced quotes
+    const have = m.index - prev, win = have >= 300 ? cmd.slice(m.index - 300, m.index) : res.slice(-(300 - have)) + cmd.slice(prev, m.index) // O(300) per match, accepted or not
+    const cut = Math.max(win.lastIndexOf(';'), win.lastIndexOf('&'), win.lastIndexOf('|'), win.lastIndexOf('\n'))
+    const seg = dropQuoted(cut < 0 && win.length >= 300 ? '?' : win.slice(cut + 1))
+    if (/['"`$]/.test(seg) || !TEXT_CMD(seg.trim().split(/\s+/))) continue
+    let p = vq + m[1]!.length, end = -1
+    for (;;) {
+      const nl = cmd.indexOf('\n', p), line = cmd.slice(p, nl < 0 ? cmd.length : nl)
+      if ((dash ? line.replace(/^\t+/, '') : line) === d) { end = p + line.length; break }
+      if (nl < 0) break
+      p = nl + 1
+    }
+    if (end < 0 || !cmd.startsWith('\n)"', end)) break
+    res += cmd.slice(prev, vq) + "''"; prev = end + 3; MSG_OPEN.lastIndex = prev
+  }
+  return res + cmd.slice(prev)
+}
+
+// Quoted, expansion-free values of echo / printf / dh memory write / git commit -m / gh pr|issue --body --title become `''`.
+function blankText(c: string): string {
+  const segs = lexSegments(c)
+  if (!segs) return c
+  const cut: Word[] = []
+  const wordsOf = (sg: Seg) => { const r = sg.w.map(x => c.slice(x.s, x.e)); const k = cmdIndex(r); return { r, k: k < 0 ? r.length : k } }
+  segs.forEach((sg, si) => {
+    const { r, k } = wordsOf(sg), w = sg.w
+    // `-m "x"` (the value is the next word) or glued, `--message="x"` / `-m"x"`: only the quoted part is cut
+    const value = (flags: RegExp, glued: RegExp, from: number) => {
+      for (let x = from; x < w.length; x++) {
+        const g = glued.exec(r[x]!)
+        if (g) cut.push({ s: w[x]!.s + g[1]!.length, e: w[x]!.e, q: true })
+        else if (flags.test(r[x]!) && x + 1 < w.length && w[x + 1]!.q) { cut.push(w[x + 1]!); x++ }
+      }
+    }
+    const piped = () => { // the text may flow only into commands that never interpret stdin
+      for (let j = si; /^\|&?$/.test(segs[j]!.op); ) { const n = wordsOf(segs[++j]!); if (!isSink(n.r)) return false }
+      return true
+    }
+    const textArgs = (from: number) => w.slice(from).filter((x, i) => x.q && !/^[\d&]*[<>]+[|&]?$/.test(r[from + i - 1] ?? '')) // a redirection target is no text
+    const cmd = r[k]
+    if ((cmd === 'echo' || cmd === 'printf') && piped()) cut.push(...textArgs(k + 1))
+    else if (cmd === 'dh' && r[k + 1] === 'memory' && r[k + 2] === 'write') cut.push(...textArgs(k + 3))
+    else if (cmd === 'git') { let x = k + 1; while (r[x] === '-C') x += 2; if (r[x] === 'commit') value(/^(-[a-zA-Z]*m|--message)$/, new RegExp(`^(--message=|-[a-zA-Z]*m)(${QV})$`), x + 1) }
+    else if (cmd === 'gh' && ((r[k + 1] === 'pr' && ['create', 'edit', 'comment'].includes(r[k + 2]!)) || (r[k + 1] === 'issue' && ['create', 'comment'].includes(r[k + 2]!)))) value(/^(-b|--body|-t|--title)$/, new RegExp(`^(--body=|--title=|-b|-t)(${QV})$`), k + 3)
+  })
+  let res = '', prev = 0
+  for (const x of cut) { res += c.slice(prev, x.s) + "''"; prev = x.e }
+  return res + c.slice(prev)
+}
+
+// `s.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, f)` in one pass: that regex is quadratic on an unclosed quote. When a start fails (no closer, or a
+// `\` before a line break or the end), every later start before that point fails the same way, so it is skipped.
+export function mapQuoted(s: string, f: (m: string) => string): string {
+  let o = '', sqDead = false, dqFail = -1
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!
+    let j = -1
+    if (c === "'" && !sqDead) { j = s.indexOf("'", i + 1); if (j < 0) sqDead = true }
+    else if (c === '"' && i >= dqFail) {
+      j = i + 1
+      while (j < s.length && s[j] !== '"') {
+        if (s[j] !== '\\') j++
+        else if (j + 1 >= s.length || /[\n\r\u2028\u2029]/.test(s[j + 1]!)) { dqFail = j >= s.length ? Infinity : j + 1; j = -1; break }
+        else j += 2
+      }
+      if (j >= s.length) { dqFail = Infinity; j = -1 }
+    }
+    if (j < 0) { o += c; continue }
+    o += f(s.slice(i, j + 1)); i = j
+  }
+  return o
+}
+// The command without its inert text, or the command itself when anything is doubtful (a comment, odd quoting, a runner).
+export function stripText(command: string): string {
+  if (hasComment(command)) return command
+  const text = blankText(stripHeredocs(msgHeredocs(command)))
+  return risky(text) ? command : text
+}
