@@ -469,6 +469,28 @@ test('cloneAsk: git -C and a harmless assignment before a text command are text'
   ]) expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
 })
 
+// CLONE-ASK code review round 6 (d7f5764): `$'..'` and `$".."` hide quotes from the readers, so they turn all removal off;
+// and `-C "$REPO"` is a plain path argument.
+test('cloneAsk: ANSI-C and translated quotes outside a heredoc body turn the removal off', () => {
+  for (const cmd of [`cat $'a\\'b' # ' <<'EOF'\n${BODY}\nEOF`, `echo $'x\\'y' # ' <<'EOF'\n${BODY}\nEOF`, `echo $"x\\"y" # " <<'EOF'\n${BODY}\nEOF`,
+    `echo $'x' ; cat <<'EOF'\n${BODY}\nEOF`, `echo $"x" ; git commit -m "$(cat <<'EOF'\n${BODY}\nEOF\n)"`, `cat $'a' <<'EOF' | cat\n${BODY}\nEOF\necho $'x'`])
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  // a body is not scanned, and inside double quotes `$'` is plain text
+  for (const cmd of [`cat > f <<'EOF'\ntext ${BODY} $'x\\'y' $"z"\nEOF`, `git commit -m "$(cat <<'EOF'\n$'a\\'b' ${BODY}\nEOF\n)"`])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
+test('cloneAsk: git -C with a plain variable or quoted path is text; a command or default in it is not', () => {
+  const tail = `<<'EOF'\n${BODY}\nEOF`, msg = (c: string) => `git ${c} commit -m "$(cat <<'EOF'\n${BODY}\nEOF\n)"`
+  for (const cmd of [`git -C "$REPO" commit -F - ${tail}`, `git -C "\${REPO}" commit -F - ${tail}`, `git -C 'my repo' commit -F - ${tail}`, `git -C "my repo" commit -F - ${tail}`,
+    `git -C $REPO commit -F - ${tail}`, `git -C "$A/sub" tag -F - ${tail}`, msg('-C "$REPO"'), msg(`-C "\${REPO}"`), msg("-C 'my repo'"), msg('-C "a b"'),
+    `GIT_AUTHOR_NAME="x y" git -C "$REPO" commit -m "${BODY}"`])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+  for (const cmd of [`git -C "$(x)" commit -F - ${tail}`, `git -C "\${X:-y}" commit -F - ${tail}`, `git -C "\${!x}" commit -F - ${tail}`, 'git -C "`x`" commit -F - ' + tail,
+    msg('-C "$(x)"'), msg('-C "${X:-y}"'), msg('-C "${!x}"'), `git -C "$(x)" commit -m "${BODY}"`, `git -c x=y -C "$R" commit -F - ${tail}`])
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+})
+
 // CLONE-ASK code review round 4 (202d9c0).
 test('cloneAsk: each of `<` `>` `)` `}` `;` `&` `|` `(` `{` right before a # is a comment', () => {
   for (const c of ['<', '>', ')', '}', ';', '&', '|', '(', '{']) {

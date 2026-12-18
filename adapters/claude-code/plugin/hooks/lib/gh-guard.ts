@@ -175,7 +175,8 @@ const repoOf = (a: string) => (a.replace(/[;&|)<>]+$/, '').replace(/^[\w.-]{2,}:
 const TEXT_SINK = new Set(['cat', 'tee', 'dh', 'head', 'tail', 'wc', 'uniq', 'tr', 'cut', 'grep']) // none interprets stdin
 const ASSIGN = /^[A-Za-z_]\w*=/
 const UNSAFE_ENV = /^(?:PATH|BASH_ENV|ENV|IFS|SHELL|EDITOR|VISUAL|PAGER|PS4|PROMPT_COMMAND|SSH_ASKPASS|LD_\w*|DYLD_\w*|GIT_(?:EXEC_PATH|SSH\w*|ASKPASS|CONFIG\w*|EDITOR|PAGER|SEQUENCE_EDITOR|EXTERNAL_DIFF|PROXY_COMMAND|TEMPLATE_DIR))$/
-const ENV_VALUE = /^(?:[\w./:@+,%=~-]|'[^']*'|"[^"$`\\]*")*$/ // no expansion, no `$(`, no backtick
+const PATH_ARG = '\u0002', QUOTED_TEXT = '\u0001' // placeholders, see dropQuoted
+const ENV_VALUE = /^(?:[\w./:@+,%=~\u0001\u0002-]|'[^']*'|"[^"$`\\]*")*$/ // no expansion, no `$(`, no backtick
 // Index of the command word past safe leading assignments, or -1 when one of them is unsafe.
 function cmdIndex(w: string[]): number {
   let k = 0
@@ -185,7 +186,7 @@ function cmdIndex(w: string[]): number {
 // `git [-C <dir>]... <verb>`: the verb word, or the empty string.
 function gitVerb(w: string[]): string {
   let i = 1
-  while (w[i] === '-C' && w[i + 1] !== undefined && !/`|\$\(/.test(w[i + 1]!)) i += 2
+  while (w[i] === '-C' && w[i + 1] !== undefined && !/`|\$\(/.test(w[i + 1]!) && w[i + 1] !== QUOTED_TEXT) i += 2
   return w[i] ?? ''
 }
 function isSink(all: string[]): boolean {
@@ -238,16 +239,18 @@ function dotRisky(v: string): boolean {
   return false
 }
 const risky = (s: string) => { const v = visible(s); return RUNNER.test(v) || dotRisky(v) }
-// Drops the quoted strings that hold no expansion (no backtick, backslash or `$(`); an odd one stays and is rejected by the caller. One pass.
+// Replaces each quoted string that holds no expansion (no backtick, backslash or `$(`) by one placeholder word, so the words keep
+// their places: PATH_ARG when it is literal or only `$NAME` / `${NAME}` (fine as the argument of `git -C`), QUOTED_TEXT otherwise.
+// An odd one stays and is rejected by the caller. One pass.
 function dropQuoted(s: string): string {
   let o = ''
   for (let i = 0; i < s.length; i++) {
     const c = s[i]!
-    if (c === "'") { const j = s.indexOf("'", i + 1); if (j >= 0) { i = j; continue } }
+    if (c === "'") { const j = s.indexOf("'", i + 1); if (j >= 0) { o += PATH_ARG; i = j; continue } }
     else if (c === '"') {
       let j = i + 1
       while (j < s.length && s[j] !== '"' && s[j] !== '\\' && s[j] !== '`' && !(s[j] === '$' && s[j + 1] === '(')) j++
-      if (s[j] === '"') { i = j; continue }
+      if (s[j] === '"') { o += /^(?:[^$]|\$\w+|\$\{\w+\})*$/.test(s.slice(i + 1, j)) ? PATH_ARG : QUOTED_TEXT; i = j; continue }
     }
     o += c
   }
@@ -269,7 +272,7 @@ function heredocRestOk(rest: string): boolean {
   const r = rest.replace(/(?<!\d)\d*>&\d+/g, '').replace(REDIR, '')
   return !/[;&`()<>\\]|\$[({'"]/.test(r) && r.split('|').slice(1).every(sinkText)
 }
-// A word-start `#` (line start, or after space, tab or any of `; | & ( ) { } < >`, a superset on purpose: `${#x}` counts too) outside quotes and outside heredoc bodies. A comment can hide a
+// A `$'` or `$"` outside quotes counts the same (the quote readers below do not follow their escapes). A word-start `#` (line start, or after space, tab or any of `; | & ( ) { } < >`, a superset on purpose: `${#x}` counts too) outside quotes and outside heredoc bodies. A comment can hide a
 // quote, which desyncs every quote reader below, so one comment turns all removal off. Before the first `#` the quote
 // state is exact. A quoted-delimiter body is skipped (markdown `# title` is text); an unterminated one counts as a comment.
 const HEREDOC_AT = /<<(?!<)(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)")/y
@@ -285,7 +288,8 @@ function hasComment(cmd: string): boolean {
         HEREDOC_AT.lastIndex = k
         const m = HEREDOC_AT.exec(line)
         if (m) { pend.push([m[2] ?? m[3]!, m[1] === '-']); k += m[0].length - 1 }
-      } else if (q) { if (c === q) q = '' } else if (c === "'" || c === '"') q = c
+      } else if (!q && c === '$' && (line[k + 1] === "'" || line[k + 1] === '"')) return true // `$'a\'b'`: ANSI-C and translated quotes escape differently, so the quote tracking cannot be trusted
+      else if (q) { if (c === q) q = '' } else if (c === "'" || c === '"') q = c
       else if (c === '#' && (k === 0 || ' \t;|&(){}<>'.includes(line[k - 1]!))) return true
     }
     for (const [d, dash] of pend) {
@@ -377,7 +381,7 @@ function msgHeredocs(cmd: string): string {
     // the command before the flag: the last 300 chars, cut at the last separator, one simple command with balanced quotes
     const have = m.index - prev, win = have >= 300 ? cmd.slice(m.index - 300, m.index) : res.slice(-(300 - have)) + cmd.slice(prev, m.index) // O(300) per match, accepted or not
     const cut = Math.max(win.lastIndexOf(';'), win.lastIndexOf('&'), win.lastIndexOf('|'), win.lastIndexOf('\n'))
-    const seg = (cut < 0 && win.length >= 300 ? '?' : win.slice(cut + 1)).replace(/'[^']*'|"[^"]*"/g, '')
+    const seg = dropQuoted(cut < 0 && win.length >= 300 ? '?' : win.slice(cut + 1))
     if (/['"`$]/.test(seg) || !TEXT_CMD(seg.trim().split(/\s+/))) continue
     let p = vq + m[1]!.length, end = -1
     for (;;) {
