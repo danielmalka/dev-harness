@@ -360,7 +360,38 @@ test('cloneAsk: the text commands hide only their own text', () => {
   ]) expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
 })
 
-test('cloneAsk: text stripping runs in linear time', { timeoutMs: 30_000 }, () => {
+// CLONE-ASK review round 1 (doubt review of 3bacd21). Every command below asks, or (second list) is text and does not.
+const BODY = 'git clone https://github.com/o/r'
+test('cloneAsk: a comment, a shadowed command or a non-text receiver keeps the heredoc body analyzed', () => {
+  for (const cmd of [
+    // finding 1: `#` starts a comment, so that `<<true` is no heredoc and the next line runs
+    `git status # <<true\n${BODY}\ntrue`, `cat <<'EOF' # note\n${BODY}\nEOF`, `echo ok;# <<EOF\n${BODY}\nEOF`, `(# <<EOF\n${BODY}\nEOF`,
+    `echo "${BODY}" # c`, `git commit -m "${BODY}" # c`, `true\n# <<'EOF'\n${BODY}\nEOF`,
+    // finding 2: git / gh run aliases and extensions, a function or alias shadows cat, an assignment or a chain changes the receiver
+    `git -c alias.y='!bash' y <<'EOF'\n${BODY}\nEOF`, `git status <<'EOF'\n${BODY}\nEOF`, `git -c user.name=x commit <<'EOF'\n${BODY}\nEOF`,
+    `gh api x --input - <<'EOF'\n${BODY}\nEOF`, `gh pr view 1 <<'EOF'\n${BODY}\nEOF`,
+    `cat(){ bash; }; cat <<'EOF'\n${BODY}\nEOF`, `cat(){ bash; }\ncat <<'EOF'\n${BODY}\nEOF`, `function cat { bash; }\ncat <<'EOF'\n${BODY}\nEOF`,
+    `alias cat=bash\ncat <<'EOF'\n${BODY}\nEOF`, `eval "alias cat=bash"\ncat <<'EOF'\n${BODY}\nEOF`, `source ./f\ncat <<'EOF'\n${BODY}\nEOF`,
+    `. ./f\ncat <<'EOF'\n${BODY}\nEOF`, `X=1 cat <<'EOF'\n${BODY}\nEOF`, `PATH=/x cat <<'EOF'\n${BODY}\nEOF`, `export PATH=/x\ncat <<'EOF'\n${BODY}\nEOF`,
+    `{ cat <<'EOF'\n${BODY}\nEOF\n}`, `echo hi | bash <<'EOF'\n${BODY}\nEOF`, `cat | bash <<'EOF'\n${BODY}\nEOF`, `cat <<'EOF' | git status\n${BODY}\nEOF`,
+    `bash \\\ncat <<'EOF'\n${BODY}\nEOF`, `cat <<'EOF' > $(x)\n${BODY}\nEOF`,
+    `echo(){ eval "$@"; }; echo "${BODY}"`, `echo "${BODY}" | git status`, `echo "${BODY}" | gh pr view 1`,
+    // finding 3, the parts that stay strict: `git -c` before commit, an unquoted text argument
+    `git -c core.hooksPath=x commit -m "${BODY}"`, `echo ${BODY}`, `dh memory write ${BODY}`,
+  ]) expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+})
+
+test('cloneAsk: git commit|tag and gh pr|issue receivers, quoted redirections and glued values are text', () => {
+  for (const cmd of [
+    `git tag -a v1 -F - <<'EOF'\n${BODY}\nEOF`, `gh pr create --body-file - <<'EOF'\n${BODY}\nEOF`, `gh issue comment 1 -F - <<'EOF'\n${BODY}\nEOF`,
+    `true && cat <<'EOF'\n${BODY}\nEOF`, `cd x; cat <<'EOF'\n${BODY}\nEOF`, `cat <<'EOF' | tee f | head -n 3\n${BODY}\nEOF`,
+    `cat <<'EOF' > "\${T}/x"\n${BODY}\nEOF`, `cat <<'EOF' >> $T/x\n${BODY}\nEOF`, `cat > "$HOME/a b" <<'EOF'\n${BODY}\nEOF`, `cat <<'EOF' >'x y' 2>&1\n${BODY}\nEOF`,
+    `git commit --message="${BODY}"`, `git commit -m"${BODY}"`, `git commit --message='${BODY}'`, `gh pr create --title="${BODY}" --body="${BODY}"`,
+    `echo "x" # plain words with a hash#inside`.replace('# plain words with a hash#inside', 'a#b'),
+  ]) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
+test('cloneAsk: text stripping runs in linear time',{ timeoutMs: 30_000 }, () => {
   const heredocs = (n: number) => "cat <<'EOF'\n".repeat(n)
   expect(cloneAsk(heredocs(5000))).toBe(undefined)
   expect(scalesLinearly(n => cloneAsk(heredocs(n)), 2000)).toBe(true)

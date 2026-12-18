@@ -168,32 +168,50 @@ const repoOf = (a: string) => (a.replace(/[;&|)<>]+$/, '').replace(/^[\w.-]{2,}:
 // backslash, an open quote, a pipe into a command that could run the text) keeps the text analyzed. Bash only.
 // shortcut: text written to a file and run later (`cat > x.sh <<EOF` then `bash x.sh`) is no longer seen; the next
 // command is what runs, and a clone inside it still asks.
-const TEXT_SINK = new Set(['cat', 'tee', 'dh', 'git', 'gh', 'head', 'tail', 'wc', 'sort', 'uniq', 'tr', 'cut', 'grep']) // none interprets stdin
+// Commands whose stdin is data, never code. `git` and `gh` are not here as plain receivers: an alias or an extension
+// runs the body (`git -c alias.y='!bash' y`), so only the exact text subcommands count (`git commit|tag`, `gh pr|issue
+// create|edit|comment`). `-c`, `-C` or anything else before the subcommand fails the match, like an assignment before the command.
+const TEXT_SINK = new Set(['cat', 'tee', 'dh', 'head', 'tail', 'wc', 'uniq', 'tr', 'cut', 'grep']) // none interprets stdin
+const isSink = (w: string[]) =>
+  TEXT_SINK.has(w[0] ?? '') || (w[0] === 'git' && (w[1] === 'commit' || w[1] === 'tag')) ||
+  (w[0] === 'gh' && (w[1] === 'pr' || w[1] === 'issue') && ['create', 'edit', 'comment'].includes(w[2] ?? ''))
+const sinkText = (s: string) => isSink(s.trim().split(/\s+/))
 const ASSIGN = /^[A-Za-z_]\w*=/
-const firstWord = (s: string) => s.trim().split(/\s+/).find(x => !ASSIGN.test(x)) ?? ''
+// Anything that can make a word mean another command: a function, an alias, eval / source / `.`, or a new PATH. Quoted text excluded.
+const SHADOW = /(?<![\w.-])(?:(?:alias|eval|source|function)(?![\w.-])|PATH=)|\w\s*\(\s*\)|(?:^|[\s;&|(])\.(?=[ \t])/
+const QUOTED = /'[^']*'|"(?:\\.|[^"\\])*"/g
+const shadowed = (s: string) => SHADOW.test(s.replace(QUOTED, ''))
 const HEREDOC = /(?<!<)<<(?!<)-?[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|([\w.-]+))/g
 const HEREDOC_OP = /(?<!<)<<(?!<)/g
+// One simple command or a pipeline of sinks, after any `;` / `&&` / `||` (the earlier commands stay analyzed as text).
 function heredocPrefixOk(prefix: string): boolean {
-  const p = prefix.replace(/\d*>&\d+/g, '').replace(/'[^']*'|"(?:[^"$`\\]|\$(?!\())*"/g, '')
-  return !/['"`\\]|\$[('"]|[<>]\(/.test(p) && TEXT_SINK.has(firstWord(p.split(/[;&|]/).pop()!))
+  const p = prefix.replace(/\d*>&\d+/g, '').replace(/'[^']*'|"(?:[^"$`\\]|\$(?!\())*"/g, '').replace(/&&/g, ';')
+  if (/['"`\\{}()&]|\$[('"]|[<>]\(/.test(p)) return false
+  const last = p.split(/;|\|\|/).pop()!
+  return last.split('|').every(sinkText)
 }
+// What follows the delimiter: redirections to a path (quoted or not, `$VAR` / `${VAR}`) and pipes into sinks only.
+const REDIR = /\d*>>?[ \t]*(?:"(?:[^"$`\\]|\$\{\w+\}|\$\w+)*"|'[^']*'|(?:[^\s;&|`()<>$'"\\]|\$\{\w+\}|\$\w+)*)/g
 function heredocRestOk(rest: string): boolean {
-  const r = rest.replace(/\d*>&\d+/g, '')
-  return !/[;&`()<\\]|\$[({'"]/.test(r) && r.split('|').slice(1).every(x => TEXT_SINK.has(firstWord(x)))
+  const r = rest.replace(/\d*>&\d+/g, '').replace(REDIR, '')
+  return !/[;&`()<>\\]|\$[({'"]/.test(r) && r.split('|').slice(1).every(sinkText)
 }
 function stripHeredocs(cmd: string): string {
   if (!cmd.includes('<<')) return cmd
   const lines = cmd.split('\n'), out: string[] = []
-  let q = '', budget = lines.length * 2 + 100 // body scans are bounded overall: linear on adversarial input
+  let q = '', budget = lines.length * 2 + 100, tainted = false // body scans are bounded overall: linear on adversarial input
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!, inQuote = q !== ''
+    const line = lines[i]!, inQuote = q !== '', cont = i > 0 && lines[i - 1]!.endsWith('\\')
+    let hash = false
     out.push(line)
     for (let k = 0; k < line.length; k++) {
       const c = line[k]!
       if (c === '\\' && q !== "'") k++
       else if (q) { if (c === q) q = '' } else if (c === "'" || c === '"') q = c
+      else if (c === '#' && (k === 0 || ' \t;|&('.includes(line[k - 1]!))) hash = true // a comment: its `<<` is not a heredoc
     }
-    if (inQuote || q || !line.includes('<<') || budget < 0) continue
+    if (shadowed(line)) tainted = true
+    if (inQuote || q || hash || cont || tainted || !line.includes('<<') || budget < 0) continue
     const ms = [...line.matchAll(HEREDOC)], m = ms[0]
     if (!m || ms.length !== 1 || (line.match(HEREDOC_OP)?.length ?? 0) !== 1) continue
     if (!heredocPrefixOk(line.slice(0, m.index)) || !heredocRestOk(line.slice(m.index + m[0].length))) continue
@@ -220,6 +238,7 @@ function lexSegments(c: string): Seg[] | undefined {
   for (let i = 0; i < c.length; i++) {
     const ch = c[i]!, nx = c[i + 1]
     if (ch === ' ' || ch === '\t') end(i)
+    else if (ch === '#' && (ws < 0 || c[i - 1] === '(')) return undefined // a comment: what follows is not what bash runs, analyze everything
     else if ((ch === '&' && (c[i - 1] === '>' || c[i - 1] === '<' || nx === '>')) || (ch === '|' && c[i - 1] === '>')) touch(i, false) // `2>&1`, `&>`, `>|` are redirections
     else if (ch === ';' || ch === '&' || ch === '|' || ch === '\n') {
       end(i)
@@ -244,22 +263,29 @@ function lexSegments(c: string): Seg[] | undefined {
 }
 // Quoted, expansion-free values of echo / printf / dh memory write / git commit -m / gh pr|issue --body --title become `''`.
 function blankText(c: string): string {
-  const segs = lexSegments(c)
+  const segs = shadowed(c) ? undefined : lexSegments(c)
   if (!segs) return c
   const cut: Word[] = []
   const wordsOf = (sg: Seg) => { const r = sg.w.map(x => c.slice(x.s, x.e)); let k = 0; while (k < r.length && ASSIGN.test(r[k]!)) k++; return { r, k } }
   segs.forEach((sg, si) => {
     const { r, k } = wordsOf(sg), w = sg.w
-    const value = (flags: RegExp, from: number) => { for (let x = from; x < w.length - 1; x++) if (flags.test(r[x]!) && w[x + 1]!.q) { cut.push(w[x + 1]!); x++ } }
+    // `-m "x"` (the value is the next word) or glued, `--message="x"` / `-m"x"`: only the quoted part is cut
+    const value = (flags: RegExp, glued: RegExp, from: number) => {
+      for (let x = from; x < w.length; x++) {
+        const g = glued.exec(r[x]!)
+        if (g) cut.push({ s: w[x]!.s + g[1]!.length, e: w[x]!.e, q: true })
+        else if (flags.test(r[x]!) && x + 1 < w.length && w[x + 1]!.q) { cut.push(w[x + 1]!); x++ }
+      }
+    }
     const piped = () => { // the text may flow only into commands that never interpret stdin
-      for (let j = si; /^\|&?$/.test(segs[j]!.op); ) { const n = wordsOf(segs[++j]!); if (!TEXT_SINK.has(n.r[n.k] ?? '')) return false }
+      for (let j = si; /^\|&?$/.test(segs[j]!.op); ) { const n = wordsOf(segs[++j]!); if (n.k > 0 || !isSink(n.r)) return false }
       return true
     }
     const cmd = r[k]
     if ((cmd === 'echo' || cmd === 'printf') && piped()) cut.push(...w.slice(k + 1).filter(x => x.q))
     else if (cmd === 'dh' && r[k + 1] === 'memory' && r[k + 2] === 'write') cut.push(...w.slice(k + 3).filter(x => x.q))
-    else if (cmd === 'git') { let x = k + 1; while (r[x] === '-C') x += 2; if (r[x] === 'commit') value(/^(-[a-zA-Z]*m|--message)$/, x + 1) }
-    else if (cmd === 'gh' && ((r[k + 1] === 'pr' && ['create', 'edit', 'comment'].includes(r[k + 2]!)) || (r[k + 1] === 'issue' && ['create', 'comment'].includes(r[k + 2]!)))) value(/^(-b|--body|-t|--title)$/, k + 3)
+    else if (cmd === 'git') { let x = k + 1; while (r[x] === '-C') x += 2; if (r[x] === 'commit') value(/^(-[a-zA-Z]*m|--message)$/, /^(--message=|-[a-zA-Z]*m)('[^']*'|"[^"$\\]*")$/, x + 1) }
+    else if (cmd === 'gh' && ((r[k + 1] === 'pr' && ['create', 'edit', 'comment'].includes(r[k + 2]!)) || (r[k + 1] === 'issue' && ['create', 'comment'].includes(r[k + 2]!)))) value(/^(-b|--body|-t|--title)$/, /^(--body=|--title=|-b|-t)('[^']*'|"[^"$\\]*")$/, k + 3)
   })
   let res = '', prev = 0
   for (const x of cut) { res += c.slice(prev, x.s) + "''"; prev = x.e }
