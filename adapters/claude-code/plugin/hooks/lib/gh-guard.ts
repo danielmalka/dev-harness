@@ -202,7 +202,7 @@ const sinkText = (s: string) => isSink(s.trim().split(/\s+/))
 // or alias, a new PATH), nothing is removed and the whole command stays analyzed. Cost accepted: a commit chained to
 // `bash x.sh` with clone text in the message asks. A quoted one-word string still counts (`"bash" <<EOF`); empty quote
 // pairs and backslashes are dropped first (`ba''sh`, `b\ash`).
-const RUNNER = /(?<![\w.-])(?:(?:bash|sh|zsh|dash|ksh|fish|python[\w.]*|node|deno|bun|perl|ruby|php|eval|source|exec|xargs|ssh|env|command|builtin|hash|enable|trap|read|alias|unalias|function|make|[gmn]?awk|sed)(?![\w.-])|PATH=|printf[ \t]+-\w*v)|\w[ \t]*\([ \t]*\)/
+const RUNNER = /(?<![\w.-])(?:(?:bash|sh|zsh|dash|ksh|fish|python[\w.]*|node|deno|bun|perl|ruby|php|eval|source|exec|xargs|ssh|env|command|builtin|hash|enable|trap|read|alias|unalias|function|make|[gmn]?awk|sed|rbash|ksh93|t?csh|lua[\w.]*|pwsh|powershell|tclsh|busybox|expect|tsx|ts-node|bunx|npx|pnpx|uvx|pipx|nohup|sudo|doas|timeout|nice|ionice|setsid|watch|stdbuf|time|strace|ltrace|chroot|unshare|flock|script|parallel|at|batch|su)(?![\w.-])|PATH=|printf[ \t]+-\w*v)|\w[ \t]*\([ \t]*\)/
 // The text outside quoted strings; a quoted one-word string stays, an unclosed quote leaves the rest visible. One pass.
 function visible(t: string): string {
   const s = t.replace(/''|""/g, '')
@@ -239,6 +239,27 @@ function dotRisky(v: string): boolean {
     if (/^(?:\.{1,2}\/|\/|~\/|\$|\u0003)/.test(c)) return true
     if (c === 'find' && w.some(x => /^-(?:exec|execdir|ok|okdir)$/.test(x))) return true
     if (w.includes('.') && !DOT_PATH.has(c)) return true
+    // a command that only reads or writes text may take paths; any other command given a path may run it (a redirection target is no argument)
+    if (!KNOWN_TEXT.has(c)) for (let j = k + 1; j < w.length; j++) {
+      const x = w[j]!
+      if (/^\d*[<>]+$/.test(x)) j++
+      else if (!/^\d*[<>]/.test(x) && /^(?:\.{1,2}\/|\/|~\/|\$)/.test(x)) return true
+    }
+  }
+  return false
+}
+const KNOWN_TEXT = new Set(['git', 'gh', 'dh', 'cat', 'tee', 'ls', 'cd', 'go', 'find', 'cp', 'mv', 'mkdir', 'rm', 'echo', 'printf', 'head', 'tail', 'wc', 'sort', 'uniq', 'tr', 'cut', 'grep', 'rg',
+  'diff', 'test', '[', '[[', 'true', 'false', 'pwd', 'sleep', 'date', 'which', 'stat', 'tree', 'chmod', 'chown', 'touch', 'basename', 'dirname', 'readlink', 'realpath', ''])
+// A write to a script or a hook (`> x.sh`, `tee .husky/pre-commit`, `> .git/hooks/pre-commit`) next to removable text may be run in the same command.
+const EXEC_DEST = /(?:^|\/)\.git\/(?:hooks\/|config)|(?:^|\/)\.husky\/|\.(?:sh|bash|zsh|py|js|pl|rb)$/
+function writesExec(t: string): boolean {
+  for (const seg of t.split(/[;&|\n]/)) {
+    const w = seg.trim().split(/\s+/).map(x => x.replace(/["']/g, ''))
+    for (let j = 0; j < w.length; j++) {
+      const x = w[j]!, m = /^\d*>>?(.*)$/.exec(x)
+      if (m) { if (EXEC_DEST.test(m[1] || w[j + 1] || '')) return true }
+      else if (x === 'tee') for (let i = j + 1; i < w.length; i++) if (!w[i]!.startsWith('-') && EXEC_DEST.test(w[i]!)) return true
+    }
   }
   return false
 }
@@ -456,7 +477,7 @@ function mapQuoted(s: string, f: (m: string) => string): string {
   return o
 }
 export function cloneAsk(command: string, powershell = false): string | undefined {
-  if (!powershell && !hasComment(command)) { const text = blankText(stripHeredocs(msgHeredocs(command))); if (!risky(text)) command = text }
+  if (!powershell && !hasComment(command)) { const text = blankText(stripHeredocs(msgHeredocs(command))); if (!risky(text) && !(text !== command && writesExec(command))) command = text }
   if (!powershell && /^\s*(grep|egrep|fgrep)\s/.test(command) && !/[;|&$()<>`\n]/.test(command)) return undefined
   const cont = powershell ? /`\r?\n/g : /\\\r?\n/g
   // A continuation is a space or nothing (`cl\<LF>one`): try both. Bash: backslashes removed, and as `/`; PowerShell: backtick removed, backslash as `/`.

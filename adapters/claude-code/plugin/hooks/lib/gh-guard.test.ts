@@ -513,6 +513,32 @@ test('cloneAsk: text written to a file and run in the same command keeps the who
     expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
 })
 
+// CLONE-ASK code review round 8 (c4aebdf).
+test('cloneAsk: a wrapper, an unknown command with a path, or a write to a script or hook keeps the command analyzed', () => {
+  const w = `printf '%s\\n' '${BODY}' > x.sh && chmod +x x.sh && `
+  const wrappers = ['nohup', 'sudo', 'doas', 'timeout 9', 'nice', 'ionice', 'setsid', 'watch', 'stdbuf -o0', 'time', 'strace', 'ltrace', 'chroot /', 'unshare', 'flock /tmp/l',
+    'script -qc', 'parallel', 'at now', 'batch', 'su -c']
+  for (const cmd of [...wrappers.map(x => `${w}${x} ./x.sh`), ...wrappers.map(x => `echo "${BODY}"; ${x} sh`),
+    `printf '%s' '${BODY}' > .git/hooks/pre-commit; chmod +x .git/hooks/pre-commit; git commit -m x`, `echo "${BODY}" | tee .husky/pre-commit`,
+    `cat > .git/config <<'EOF'\n[alias]\n${BODY}\nEOF`, `printf '%s' '${BODY}' >> run.py`, `echo "${BODY}" > "$T/x.sh"`, `echo "${BODY}" > x.rb`, `echo "${BODY}" 2>/dev/null >x.js`,
+    `echo "${BODY}" > /repo/.git/hooks/post-merge`, `echo "${BODY}" | tee -a a.bash b.zsh`, `echo "${BODY}" > t.pl`,
+    `somecmd ./x.sh; echo "${BODY}"`, `xyz /tmp/a; echo "${BODY}"`, `foo $D/x; echo "${BODY}"`, `foo ~/x; echo "${BODY}"`, `foo ../x; echo "${BODY}"`])
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  for (const cmd of [`go test ./... && git commit -m "${BODY}"`, `git commit -m "${BODY}"`, `dh memory write "${BODY}"`, `mkdir -p x && cat > x/y <<'EOF'\n${BODY}\nEOF`,
+    `cat > /tmp/y <<'EOF'\n${BODY}\nEOF`, `cd /tmp && git commit -m "${BODY}"`, `ls ./x && echo "${BODY}"`, `find . -name x && echo "${BODY}"`, `cp ./a /tmp/b && echo "${BODY}"`,
+    `rm -rf /tmp/x && echo "${BODY}"`, `chmod +x ./x && echo "${BODY}"`, `foo > /tmp/y; echo "${BODY}"`, `cat > f <<'EOF'\n${BODY}\nEOF`, `echo "${BODY}" > notes.md`,
+    `echo "${BODY}" > "$T/criterio.md"`, `printf '%s' "${BODY}" | tee log.txt`, `mkdir -p /tmp/x && cat > /tmp/x/TASK.md <<'EOF'\n${BODY}\nEOF`])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
+test('cloneAsk: every interpreter, runner and package runner turns the removal off', () => {
+  for (const r of ['bash', 'sh', 'zsh', 'dash', 'ksh', 'ksh93', 'rbash', 'fish', 'csh', 'tcsh', 'python3', 'python', 'node', 'deno', 'bun', 'bunx', 'perl', 'ruby', 'php', 'lua', 'lua5.4',
+    'pwsh', 'powershell', 'tclsh', 'busybox', 'expect', 'tsx', 'ts-node', 'npx', 'pnpx', 'uvx', 'pipx', 'xargs', 'ssh', 'env', 'make', 'awk', 'gawk', 'sed']) {
+    const cmd = `${r} x; echo "${BODY}"`
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  }
+})
+
 // CLONE-ASK code review round 4 (202d9c0).
 test('cloneAsk: each of `<` `>` `)` `}` `;` `&` `|` `(` `{` right before a # is a comment', () => {
   for (const c of ['<', '>', ')', '}', ';', '&', '|', '(', '{']) {
