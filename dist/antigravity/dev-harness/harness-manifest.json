@@ -3,8 +3,8 @@
   "version": "1.21.0",
   "license": "MIT",
   "generated": true,
-  "generated_at": "2026-12-18T14:36:01Z",
-  "content_sha256": "5f0279b3ba06b7d4a99918e8b1951004e78a28be2b7e64b11f942360cd802059",
+  "generated_at": "2026-12-18T16:05:25Z",
+  "content_sha256": "d7b99093bf7296390b11353e2a4554d2f0aaf65bfc2f5d66cace983cf69c4b05",
   "source": "dh build",
   "runtime": {
     "primary": "antigravity",
