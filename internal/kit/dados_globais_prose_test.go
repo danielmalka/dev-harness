@@ -171,7 +171,7 @@ func TestLocalYamlReadersCiteHarnessPathGlobal(t *testing.T) {
 func coordenadorLocalPara(t *testing.T) string {
 	t.Helper()
 	for _, l := range strings.Split(lerDoRepo(t, coordenadorRef), "\n") {
-		if strings.Contains(l, "Só você lê e escreve o `local.yaml`") {
+		if strings.Contains(l, "Só você escreve o `local.yaml`") {
 			return l
 		}
 	}
@@ -207,4 +207,20 @@ func TestNoLineWritesLocalYamlInsideRepoHarness(t *testing.T) {
 		}
 	}
 	needAll(t, coordenadorRef, coordenadorLocalPara(t), "Grave sempre em `<global>/local.yaml`, nunca no arquivo antigo")
+}
+
+// R18 + R16: the folder is created (mode 700) before the first cp -n, and every path in mkdir/cp/cmp is quoted.
+func TestLocalYamlMkdirBeforeCpAndPathsQuoted(t *testing.T) {
+	p := coordenadorLocalPara(t)
+	mk, cp := strings.Index(p, "mkdir -m 700"), strings.Index(p, "cp -n")
+	if mk < 0 || cp < 0 || mk > cp {
+		t.Errorf("mkdir -m 700 (at %d) must come before cp -n (at %d)", mk, cp)
+	}
+	needAll(t, coordenadorRef, p, "mkdir -m 700 \"<global>\"", "cp -n \"<origem>\" \"<global>/local.yaml\"", "cmp \"<origem>\" \"<global>/local.yaml\"", "status de saída de `mkdir`, `cp` e `cmp`")
+}
+
+// The delegate only reads, at the path the Coordinator passes in the dispatch.
+func TestLocalYamlDelegateOnlyReadsAtDispatchPath(t *testing.T) {
+	needAll(t, coordenadorRef, coordenadorLocalPara(t), "Só você escreve", "passe o caminho `<global>/local.yaml`", "o delegado só lê")
+	needAll(t, externalClisSkill, lerDoRepo(t, externalClisSkill), "O Coordenador é o único que escreve", "o delegado só lê, no caminho do despacho")
 }
