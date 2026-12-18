@@ -170,13 +170,32 @@ const repoOf = (a: string) => (a.replace(/[;&|)<>]+$/, '').replace(/^[\w.-]{2,}:
 // command is what runs, and a clone inside it still asks.
 // Commands whose stdin is data, never code. `git` and `gh` are not here as plain receivers: an alias or an extension
 // runs the body (`git -c alias.y='!bash' y`), so only the exact text subcommands count (`git commit|tag`, `gh pr|issue
-// create|edit|comment`). `-c`, `-C` or anything else before the subcommand fails the match, like an assignment before the command.
+// create|edit|comment`). `git -c` (a config alias) fails the match, and so does anything but `-C <dir>` before the subcommand.
+// A plain `NAME=value` before the command is fine, unless the name or the value can change which program runs.
 const TEXT_SINK = new Set(['cat', 'tee', 'dh', 'head', 'tail', 'wc', 'uniq', 'tr', 'cut', 'grep']) // none interprets stdin
-const isSink = (w: string[]) =>
-  TEXT_SINK.has(w[0] ?? '') || (w[0] === 'git' && (w[1] === 'commit' || w[1] === 'tag')) ||
-  (w[0] === 'gh' && (w[1] === 'pr' || w[1] === 'issue') && ['create', 'edit', 'comment'].includes(w[2] ?? ''))
-const sinkText = (s: string) => isSink(s.trim().split(/\s+/))
 const ASSIGN = /^[A-Za-z_]\w*=/
+const UNSAFE_ENV = /^(?:PATH|BASH_ENV|ENV|IFS|SHELL|EDITOR|VISUAL|PAGER|PS4|PROMPT_COMMAND|SSH_ASKPASS|LD_\w*|DYLD_\w*|GIT_(?:EXEC_PATH|SSH\w*|ASKPASS|CONFIG\w*|EDITOR|PAGER|SEQUENCE_EDITOR|EXTERNAL_DIFF|PROXY_COMMAND|TEMPLATE_DIR))$/
+const ENV_VALUE = /^(?:[\w./:@+,%=~-]|'[^']*'|"[^"$`\\]*")*$/ // no expansion, no `$(`, no backtick
+// Index of the command word past safe leading assignments, or -1 when one of them is unsafe.
+function cmdIndex(w: string[]): number {
+  let k = 0
+  for (; k < w.length && ASSIGN.test(w[k]!); k++) { const e = w[k]!.indexOf('='); if (UNSAFE_ENV.test(w[k]!.slice(0, e)) || !ENV_VALUE.test(w[k]!.slice(e + 1))) return -1 }
+  return k
+}
+// `git [-C <dir>]... <verb>`: the verb word, or the empty string.
+function gitVerb(w: string[]): string {
+  let i = 1
+  while (w[i] === '-C' && w[i + 1] !== undefined && !/`|\$\(/.test(w[i + 1]!)) i += 2
+  return w[i] ?? ''
+}
+function isSink(all: string[]): boolean {
+  const k = cmdIndex(all)
+  if (k < 0) return false
+  const w = all.slice(k)
+  return TEXT_SINK.has(w[0] ?? '') || (w[0] === 'git' && (gitVerb(w) === 'commit' || gitVerb(w) === 'tag')) ||
+    (w[0] === 'gh' && (w[1] === 'pr' || w[1] === 'issue') && ['create', 'edit', 'comment'].includes(w[2] ?? ''))
+}
+const sinkText = (s: string) => isSink(s.trim().split(/\s+/))
 // One rule, no list of tricks: if any word outside quotes is an interpreter or a way to run or swap a command (a shell,
 // eval / source / `.` / exec / xargs / ssh / env / command / builtin / hash / enable / trap / read / `printf -v`, a function
 // or alias, a new PATH), nothing is removed and the whole command stays analyzed. Cost accepted: a commit chained to
@@ -345,7 +364,10 @@ const QV = `'[^']*'|"(?:[^"$\\\\]|\\\\.|\\$\\w+|\\$\\{\\w+\\})*"`
 // the delimiter ends it and `)"` follows at once; the value after a git commit / gh pr|issue create|edit|comment flag becomes `''`.
 // Any other shape is left alone (analyzed). One scan per heredoc, and the first failure stops the pass.
 const MSG_OPEN = /(?<![\w.-])(?:-[a-zA-Z]*m|--message|-b|--body)[ \t]+(?=("\$\(cat[ \t]+<<(-?)(?:'([\w.-]+)'|"([\w.-]+)")\n))/g
-const TEXT_CMD = (w: string[]) => (w[0] === 'git' && w[1] === 'commit') || (w[0] === 'gh' && (w[1] === 'pr' || w[1] === 'issue') && ['create', 'edit', 'comment'].includes(w[2] ?? ''))
+const TEXT_CMD = (all: string[]) => {
+  const k = cmdIndex(all), w = all.slice(Math.max(k, 0))
+  return k >= 0 && ((w[0] === 'git' && gitVerb(w) === 'commit') || (w[0] === 'gh' && (w[1] === 'pr' || w[1] === 'issue') && ['create', 'edit', 'comment'].includes(w[2] ?? '')))
+}
 function msgHeredocs(cmd: string): string {
   if (!cmd.includes('$(cat')) return cmd
   let res = '', prev = 0
@@ -375,7 +397,7 @@ function blankText(c: string): string {
   const segs = lexSegments(c)
   if (!segs) return c
   const cut: Word[] = []
-  const wordsOf = (sg: Seg) => { const r = sg.w.map(x => c.slice(x.s, x.e)); let k = 0; while (k < r.length && ASSIGN.test(r[k]!)) k++; return { r, k } }
+  const wordsOf = (sg: Seg) => { const r = sg.w.map(x => c.slice(x.s, x.e)); const k = cmdIndex(r); return { r, k: k < 0 ? r.length : k } }
   segs.forEach((sg, si) => {
     const { r, k } = wordsOf(sg), w = sg.w
     // `-m "x"` (the value is the next word) or glued, `--message="x"` / `-m"x"`: only the quoted part is cut
@@ -387,7 +409,7 @@ function blankText(c: string): string {
       }
     }
     const piped = () => { // the text may flow only into commands that never interpret stdin
-      for (let j = si; /^\|&?$/.test(segs[j]!.op); ) { const n = wordsOf(segs[++j]!); if (n.k > 0 || !isSink(n.r)) return false }
+      for (let j = si; /^\|&?$/.test(segs[j]!.op); ) { const n = wordsOf(segs[++j]!); if (!isSink(n.r)) return false }
       return true
     }
     const cmd = r[k]

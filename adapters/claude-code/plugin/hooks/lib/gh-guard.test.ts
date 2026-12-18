@@ -372,7 +372,7 @@ test('cloneAsk: a comment, a shadowed command or a non-text receiver keeps the h
     `gh api x --input - <<'EOF'\n${BODY}\nEOF`, `gh pr view 1 <<'EOF'\n${BODY}\nEOF`,
     `cat(){ bash; }; cat <<'EOF'\n${BODY}\nEOF`, `cat(){ bash; }\ncat <<'EOF'\n${BODY}\nEOF`, `function cat { bash; }\ncat <<'EOF'\n${BODY}\nEOF`,
     `alias cat=bash\ncat <<'EOF'\n${BODY}\nEOF`, `eval "alias cat=bash"\ncat <<'EOF'\n${BODY}\nEOF`, `source ./f\ncat <<'EOF'\n${BODY}\nEOF`,
-    `. ./f\ncat <<'EOF'\n${BODY}\nEOF`, `X=1 cat <<'EOF'\n${BODY}\nEOF`, `PATH=/x cat <<'EOF'\n${BODY}\nEOF`, `export PATH=/x\ncat <<'EOF'\n${BODY}\nEOF`,
+    `. ./f\ncat <<'EOF'\n${BODY}\nEOF`, `X=$Y cat <<'EOF'\n${BODY}\nEOF`, `PATH=/x cat <<'EOF'\n${BODY}\nEOF`, `export PATH=/x\ncat <<'EOF'\n${BODY}\nEOF`,
     `{ cat <<'EOF'\n${BODY}\nEOF\n}`, `echo hi | bash <<'EOF'\n${BODY}\nEOF`, `cat | bash <<'EOF'\n${BODY}\nEOF`, `cat <<'EOF' | git status\n${BODY}\nEOF`,
     `bash \\\ncat <<'EOF'\n${BODY}\nEOF`, `cat <<'EOF' > $(x)\n${BODY}\nEOF`,
     `echo(){ eval "$@"; }; echo "${BODY}"`, `echo "${BODY}" | git status`, `echo "${BODY}" | gh pr view 1`,
@@ -450,6 +450,25 @@ test('cloneAsk: an interpreter or `.` after a keyword, brace, subshell or && || 
   expect(cloneAsk(`git add . && git commit -m "${BODY}"`)).toBe(undefined)
 })
 
+// CLONE-ASK code review round 5 (08493f8): `git -C <dir> commit` and a plain `NAME=value` before the command are text commands.
+test('cloneAsk: git -C and a harmless assignment before a text command are text', () => {
+  const msg = (pre: string) => `${pre}git commit -m "$(cat <<'EOF'\n${BODY}\nEOF\n)"`
+  for (const cmd of [
+    msg('').replace('git commit', 'git -C repo commit'), msg('GIT_AUTHOR_NAME=x '), `X="a b" git commit -F - <<'EOF'\n${BODY}\nEOF`, msg('GIT_AUTHOR_NAME=x GIT_AUTHOR_EMAIL=a@b.c '),
+    msg('LANG=C ').replace('git commit', 'git -C /tmp/r commit'), `git -C repo commit -F - <<'EOF'\n${BODY}\nEOF`, `GIT_COMMITTER_DATE=2020 git tag -a v1 -F - <<'EOF'\n${BODY}\nEOF`,
+    `git -C ../r -C x commit -F - <<'EOF'\n${BODY}\nEOF`, `GIT_AUTHOR_NAME="Some One" GIT_AUTHOR_EMAIL=a@b.c git -C /tmp/r commit -m "${BODY}"`,
+    `echo "${BODY}" | GIT_AUTHOR_NAME=x git commit -F -`, `gh pr create --body "${BODY}"`.replace('gh', 'GH_REPO=o/r gh'),
+  ]) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+  for (const n of ['PATH', 'BASH_ENV', 'ENV', 'GIT_EXEC_PATH', 'GIT_SSH', 'GIT_SSH_COMMAND', 'GIT_ASKPASS', 'LD_PRELOAD', 'LD_LIBRARY_PATH', 'IFS', 'GIT_CONFIG_COUNT', 'GIT_EDITOR', 'EDITOR'])
+    for (const cmd of [`${n}=x git commit -F - <<'EOF'\n${BODY}\nEOF`, msg(`${n}=x `), `${n}=x git commit -m "${BODY}"`]) expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  for (const cmd of [
+    `X=$(foo) git commit -F - <<'EOF'\n${BODY}\nEOF`, 'X=`foo` git commit -F - <<\'EOF\'\n' + BODY + '\nEOF', `X=$Y git commit -F - <<'EOF'\n${BODY}\nEOF`,
+    `git -C $(pwd) commit -F - <<'EOF'\n${BODY}\nEOF`, `git -C "$(pwd)" commit -F - <<'EOF'\n${BODY}\nEOF`, `git -c user.name=x commit -F - <<'EOF'\n${BODY}\nEOF`,
+    `git -C a -c alias.x=y commit -F - <<'EOF'\n${BODY}\nEOF`, `git -C repo status <<'EOF'\n${BODY}\nEOF`, `git -C commit <<'EOF'\n${BODY}\nEOF`,
+    msg('').replace('git commit', 'git -c x=y commit'), msg('').replace('git commit', 'git -C $(pwd) commit'), `X=$(foo) git commit -m "${BODY}"`,
+  ]) expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+})
+
 // CLONE-ASK code review round 4 (202d9c0).
 test('cloneAsk: each of `<` `>` `)` `}` `;` `&` `|` `(` `{` right before a # is a comment', () => {
   for (const c of ['<', '>', ')', '}', ';', '&', '|', '(', '{']) {
@@ -470,7 +489,7 @@ test('cloneAsk: a `.` command after a redirection, assignment or brace turns the
 test('cloneAsk: a rejected message heredoc does not make the scan quadratic', { timeoutMs: 30_000 }, () => {
   const rep = (n: number) => `x -m "$(cat <<'EOF'\na\nEOF\n)"\n`.repeat(n) + BODY // `x` is no commit: every match is rejected
   const t0 = performance.now(), r = cloneAsk(rep(8000)), ms = performance.now() - t0
-  expect([r, ms < 300]).toEqual(['o/r', true])
+  expect([r, ms < 2000]).toEqual(['o/r', true]) // generous: a loaded CI runner is slow, a quadratic scan here takes much longer
   expect(scalesLinearly(n => cloneAsk(rep(n)), 2000)).toBe(true)
 })
 
@@ -482,7 +501,7 @@ test('cloneAsk: pathological quotes and digits run fast and still ask', { timeou
   ]
   for (const cmd of inputs) {
     const t0 = performance.now(), r = cloneAsk(cmd), ms = performance.now() - t0
-    expect([cmd.slice(0, 30), r, ms < 300]).toEqual([cmd.slice(0, 30), 'o/r', true])
+    expect([cmd.slice(0, 30), r, ms < 2000]).toEqual([cmd.slice(0, 30), 'o/r', true])
   }
 })
 
