@@ -182,7 +182,7 @@ const ASSIGN = /^[A-Za-z_]\w*=/
 // or alias, a new PATH), nothing is removed and the whole command stays analyzed. Cost accepted: a commit chained to
 // `bash x.sh` with clone text in the message asks. A quoted one-word string still counts (`"bash" <<EOF`); empty quote
 // pairs and backslashes are dropped first (`ba''sh`, `b\ash`).
-const RUNNER = /(?<![\w.-])(?:(?:bash|sh|zsh|dash|ksh|fish|python[\w.]*|node|deno|bun|perl|ruby|php|eval|source|exec|xargs|ssh|env|command|builtin|hash|enable|trap|read|alias|unalias|function)(?![\w.-])|PATH=|printf[ \t]+-\w*v)|\w[ \t]*\([ \t]*\)|(?:^|[;&|(){\n!]|(?<![\w.-])(?:then|do|else|elif|if|while|until|time)[ \t]+)[ \t]*\.(?=[ \t]|$)/
+const RUNNER = /(?<![\w.-])(?:(?:bash|sh|zsh|dash|ksh|fish|python[\w.]*|node|deno|bun|perl|ruby|php|eval|source|exec|xargs|ssh|env|command|builtin|hash|enable|trap|read|alias|unalias|function)(?![\w.-])|PATH=|printf[ \t]+-\w*v)|\w[ \t]*\([ \t]*\)/
 // The text outside quoted strings; a quoted one-word string stays, an unclosed quote leaves the rest visible. One pass.
 function visible(t: string): string {
   const s = t.replace(/''|""/g, '')
@@ -200,7 +200,25 @@ function visible(t: string): string {
   }
   return o.replace(/\\/g, '')
 }
-const risky = (s: string) => RUNNER.test(visible(s))
+// A whole-word `.` is `source` unless the segment's command is one where `.` is only a path (`git add .`, `ls .`, `go build .`).
+const DOT_PATH = new Set(['git', 'ls', 'cd', 'find', 'cp', 'mv', 'du', 'tar', 'rsync', 'grep', 'rg', 'diff', 'go', 'rm', 'chmod', 'chown', 'cat', 'stat', 'tree'])
+const DOT_SKIP = /^(?:then|do|else|elif|if|while|until|time|!)$/
+function dotRisky(v: string): boolean {
+  for (const seg of v.split(/[;&|\n(){}]/)) {
+    const w = seg.trim().split(/\s+/)
+    if (!w.includes('.')) continue
+    let k = 0 // the command word: past assignments, keywords and redirections (`> f` takes its target)
+    for (; k < w.length; k++) {
+      const x = w[k]!
+      if (ASSIGN.test(x) || DOT_SKIP.test(x)) continue
+      if (/^\d*[<>]/.test(x)) { if (/^\d*[<>]+$/.test(x)) k++; continue }
+      break
+    }
+    if (!DOT_PATH.has(w[k] ?? '')) return true
+  }
+  return false
+}
+const risky = (s: string) => { const v = visible(s); return RUNNER.test(v) || dotRisky(v) }
 // Drops the quoted strings that hold no expansion (no backtick, backslash or `$(`); an odd one stays and is rejected by the caller. One pass.
 function dropQuoted(s: string): string {
   let o = ''
@@ -335,7 +353,7 @@ function msgHeredocs(cmd: string): string {
   for (let m = MSG_OPEN.exec(cmd); m; m = MSG_OPEN.exec(cmd)) {
     const vq = m.index + m[0].length, d = m[3] ?? m[4], dash = m[2] === "-"
     // the command before the flag: the last 300 chars, cut at the last separator, one simple command with balanced quotes
-    const tail = cmd.slice(prev, m.index), win = (tail.length >= 300 ? tail : res.slice(-300) + tail).slice(-300)
+    const have = m.index - prev, win = have >= 300 ? cmd.slice(m.index - 300, m.index) : res.slice(-(300 - have)) + cmd.slice(prev, m.index) // O(300) per match, accepted or not
     const cut = Math.max(win.lastIndexOf(';'), win.lastIndexOf('&'), win.lastIndexOf('|'), win.lastIndexOf('\n'))
     const seg = (cut < 0 && win.length >= 300 ? '?' : win.slice(cut + 1)).replace(/'[^']*'|"[^"]*"/g, '')
     if (/['"`$]/.test(seg) || !TEXT_CMD(seg.trim().split(/\s+/))) continue

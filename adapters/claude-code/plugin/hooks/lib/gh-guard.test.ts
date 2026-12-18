@@ -450,6 +450,30 @@ test('cloneAsk: an interpreter or `.` after a keyword, brace, subshell or && || 
   expect(cloneAsk(`git add . && git commit -m "${BODY}"`)).toBe(undefined)
 })
 
+// CLONE-ASK code review round 4 (202d9c0).
+test('cloneAsk: each of `<` `>` `)` `}` `;` `&` `|` `(` `{` right before a # is a comment', () => {
+  for (const c of ['<', '>', ')', '}', ';', '&', '|', '(', '{']) {
+    const cmd = `echo ok${c}# "\necho "\ncat <<'EOF'\n"\n${BODY}\nEOF`
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, 'o/r'])
+  }
+})
+
+test('cloneAsk: a `.` command after a redirection, assignment or brace turns the removal off; a path `.` does not', () => {
+  for (const cmd of [`>/dev/null . ./f; echo "${BODY}"`, `> /dev/null . ./f; echo "${BODY}"`, `2>&1 . ./f; echo "${BODY}"`, `X=1 . ./f; echo "${BODY}"`,
+    `{ :; } . ./f; echo "${BODY}"`, `true && >x . ./f; echo "${BODY}"`, `. ./f; echo "${BODY}"`, `echo . ; echo "${BODY}"`, `then . ./f; echo "${BODY}"`])
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  for (const cmd of [`git add . && git commit -m "${BODY}"`, `go test ./... && git commit -m "${BODY}"`, `ls . ; echo "${BODY}"`, `cd . && echo "${BODY}"`,
+    `find . -name x; echo "${BODY}"`, `grep -r x . | cat > f; printf '%s' "${BODY}"`, `GIT_DIR=x git add . ; git commit -m "${BODY}"`, `cp a . && echo "${BODY}"`])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
+test('cloneAsk: a rejected message heredoc does not make the scan quadratic', { timeoutMs: 30_000 }, () => {
+  const rep = (n: number) => `x -m "$(cat <<'EOF'\na\nEOF\n)"\n`.repeat(n) + BODY // `x` is no commit: every match is rejected
+  const t0 = performance.now(), r = cloneAsk(rep(8000)), ms = performance.now() - t0
+  expect([r, ms < 300]).toEqual(['o/r', true])
+  expect(scalesLinearly(n => cloneAsk(rep(n)), 2000)).toBe(true)
+})
+
 // CLONE-ASK code review round 2: regexes with quadratic backtracking. Each input ends in a real clone and must still ask.
 test('cloneAsk: pathological quotes and digits run fast and still ask', { timeoutMs: 30_000 }, () => {
   const inputs = [
