@@ -120,7 +120,7 @@ No modo `global`, a pasta global do projeto é o harness dir e as duas primeiras
 
 - `dh harness-path --json` ganha o campo `global` (fatia A, 1.17.0): o caminho absoluto de `<home>/projects/<nome>/` nos modos `repo` e `global` (no `global`, igual a `dir`; num worktree ligado, o mesmo do checkout principal), e `""` no modo `none` (Q4) ou quando o nome do projeto é inválido, como `pdocs`. O campo não cria a pasta; o primeiro uso que grava dado sempre global a cria com modo 700 e avisa (R18). Os campos que já existem não mudam.
 - Nomes de topo da pasta global que são dados sempre globais: `pdocs/`, `mocks/` e `local.yaml`. Uma pasta global que tem só esses nomes (ao menos um) não conta como harness dir para o resolvedor, o `dh link` e o `doctor`; a pasta vazia continua contando, como hoje (R9).
-- Até a fatia C, o `local.yaml` segue lido no harness dir; depois dela, o Coordenador lê o da pasta global e, no modo `repo`, lê o antigo como recuo, avisa uma vez e o copia com `cp` e `cmp`, sem apagar a origem (R16, R17).
+- Até a fatia C, o `local.yaml` segue lido no harness dir; depois dela, o Coordenador lê o da pasta global e, no modo `repo`, lê o antigo como recuo, avisa uma vez e o copia com `cp` e `cmp`, sem apagar a origem (R16, R17). Emenda de 2026-12-18 (1.19.0): a fatia C está entregue; o `local.yaml` já é lido e gravado na pasta global.
 - O kit não cria `DECISIONS.md` nem `templates/DECISIONS.md`; as decisões do projeto ficam em `adr/` (Q2, R19).
 
 ### Validação

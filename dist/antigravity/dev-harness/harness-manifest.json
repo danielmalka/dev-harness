@@ -3,8 +3,8 @@
   "version": "1.19.0",
   "license": "MIT",
   "generated": true,
-  "generated_at": "2026-12-18T03:04:06Z",
-  "content_sha256": "a431289d26c5e3e5d894d74f97acc6c4a3f59f75866ac93e3c46d5f03ab62712",
+  "generated_at": "2026-12-18T03:12:06Z",
+  "content_sha256": "5136508a456ce6df3aa0d3bc65cf0f6bf9affb74856528f6e1a44b772cf628c3",
   "source": "dh build",
   "runtime": {
     "primary": "antigravity",
