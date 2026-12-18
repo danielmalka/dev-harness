@@ -2,7 +2,7 @@
 
 ## 1.18.0 — 2026-12-17
 
-- **O relatório do `/dh:setup` no modo `repo` lista as classes de arquivo (PRD-040 fatia B)**. Traz as listas "sempre globais" (`pdocs/`, `mocks/`, `local.yaml` e `TRIAGE.md`) e "sugerido para o git" (`project.yaml`, `RISKS.md`, `FACTS.md`, `REPO-MAP.md` e `adr/`) e lembra o dono de acrescentar `~/.harness` a `additionalDirectories`, como no modo `global`; o setup só lista e não edita o `.gitignore` além da linha `.worktrees/`. As skills `document-review`, `code-review` e `regression-testing` passam a citar `docs/adr/` e `docs/decisoes/` no lugar de `docs/DECISIONS.md`. Só texto do kit; sem mudança de comando nem de saída do `dh`; compatível com a 1.x.
+- **O relatório do `/dh:setup` no modo `repo` lista as classes de arquivo (PRD-040 fatia B)**. Traz as listas "sempre globais" (`pdocs/`, `mocks/`, `local.yaml` e `TRIAGE.md`) e "sugerido para o git" (`project.yaml`, `RISKS.md`, `FACTS.md`, `REPO-MAP.md` e `adr/`) e lembra o dono de acrescentar `~/.harness` a `additionalDirectories`, como no modo `global`; o setup só lista e não edita o `.gitignore` além da linha `.worktrees/`. As skills `document-review`, `code-review` e `regression-testing` passam a citar `docs/adr/` e `docs/decisoes/`. Só texto do kit; sem mudança de comando nem de saída do `dh`; compatível com a 1.x.
 
 ## 1.17.0 — 2026-12-17
 
