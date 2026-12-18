@@ -1,6 +1,6 @@
 # mcode (MiniMax Code)
 
-Binário: `mcode`, resolvido por `binaries.mcode` em `.harness/local.yaml` quando `command -v mcode` falha. Um `PATH` só de shell de login é comum para este binário: `command -v` não o encontra mesmo quando ele está instalado, então não trate essa falha sozinha como `not_installed`. Agente de código com mãos; revisor e planejador (num clone descartável).
+Binário: `mcode`, resolvido por `binaries.mcode` em `local.yaml` da pasta global quando `command -v mcode` falha. Um `PATH` só de shell de login é comum para este binário: `command -v` não o encontra mesmo quando ele está instalado, então não trate essa falha sozinha como `not_installed`. Agente de código com mãos; revisor e planejador (num clone descartável).
 
 ## Invocação
 
@@ -10,7 +10,7 @@ mcode exec --permission off --cwd "$CLONE" --timeout 15m \
   --input - < "$PROMPT"
 ```
 
-Um comando de shell cuja primeira palavra é o binário: escreva ali o comando resolvido como literal (`mcode` simples, ou o caminho literal tirado de `.harness/local.yaml`; um caminho literal não casa com uma regra de permissão `Bash(mcode:*)`, então essa forma pode precisar da aprovação do dono ou ser `not-run`), sem `timeout`, `&&`, `;` ou pipe antes ou depois dele. `--cwd <path>` é a flag de diretório de trabalho do próprio binário (`"workspace directory"`). O redirecionamento `< "$PROMPT"` faz parte do mesmo comando. `--permission full` é o modo sem supervisão com capacidade de escrita, só para o papel de `builder`: nunca o passe a partir desta skill, que cobre etapas de revisão.
+Um comando de shell cuja primeira palavra é o binário: escreva ali o comando resolvido como literal (`mcode` simples, ou o caminho literal tirado de `local.yaml` da pasta global; um caminho literal não casa com uma regra de permissão `Bash(mcode:*)`, então essa forma pode precisar da aprovação do dono ou ser `not-run`), sem `timeout`, `&&`, `;` ou pipe antes ou depois dele. `--cwd <path>` é a flag de diretório de trabalho do próprio binário (`"workspace directory"`). O redirecionamento `< "$PROMPT"` faz parte do mesmo comando. `--permission full` é o modo sem supervisão com capacidade de escrita, só para o papel de `builder`: nunca o passe a partir desta skill, que cobre etapas de revisão.
 
 | Flag | Por quê |
 |---|---|
@@ -39,7 +39,7 @@ Flag somente leitura documentada, ainda não medida neste kit: `--permission off
 
 ## Flag de modelo
 
-`--model <provider>/<slug>`, de `models.mcode` em `.harness/local.yaml`, atualizado à mão quando o operador mede um novo slug para esta conta.
+`--model <provider>/<slug>`, de `models.mcode` em `local.yaml` da pasta global, atualizado à mão quando o operador mede um novo slug para esta conta.
 
 ## Timeout
 

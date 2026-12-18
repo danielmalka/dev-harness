@@ -1,6 +1,6 @@
 # grok (Grok Build)
 
-Binário: `grok`, resolvido por `binaries.grok` em `.harness/local.yaml` quando `command -v grok` falha. Um `PATH` só de shell de login é comum para este binário: `command -v` não o encontra mesmo quando ele está instalado, então não trate essa falha sozinha como `not_installed`. Agente de código com mãos; também revisor e planejador (num clone descartável).
+Binário: `grok`, resolvido por `binaries.grok` em `local.yaml` da pasta global quando `command -v grok` falha. Um `PATH` só de shell de login é comum para este binário: `command -v` não o encontra mesmo quando ele está instalado, então não trate essa falha sozinha como `not_installed`. Agente de código com mãos; também revisor e planejador (num clone descartável).
 
 ## Invocação
 
@@ -10,7 +10,7 @@ grok --always-approve --cwd "$CLONE" --prompt-file "$PROMPT"
 grok --always-approve --cwd "$CLONE" -p "$(cat "$PROMPT")"
 ```
 
-Um comando de shell cuja primeira palavra é o binário: escreva ali o comando resolvido como literal (`grok` simples, ou o caminho literal tirado de `.harness/local.yaml`; um caminho literal não casa com uma regra de permissão `Bash(grok:*)`, então essa forma pode precisar da aprovação do dono ou ser `not-run`), sem `timeout`, `&&`, `;` ou pipe antes ou depois dele. `--cwd <CWD>` é a flag de diretório de trabalho do próprio binário, então nenhum `cd` é necessário. `-p` / `--single` imprime no stdout e sai. `--always-approve` aprova ferramentas automaticamente, necessário para uma chamada sem supervisão; `--permission-mode bypassPermissions` é o equivalente nomeado.
+Um comando de shell cuja primeira palavra é o binário: escreva ali o comando resolvido como literal (`grok` simples, ou o caminho literal tirado de `local.yaml` da pasta global; um caminho literal não casa com uma regra de permissão `Bash(grok:*)`, então essa forma pode precisar da aprovação do dono ou ser `not-run`), sem `timeout`, `&&`, `;` ou pipe antes ou depois dele. `--cwd <CWD>` é a flag de diretório de trabalho do próprio binário, então nenhum `cd` é necessário. `-p` / `--single` imprime no stdout e sai. `--always-approve` aprova ferramentas automaticamente, necessário para uma chamada sem supervisão; `--permission-mode bypassPermissions` é o equivalente nomeado.
 
 | Flag | Por quê |
 |---|---|
@@ -37,7 +37,7 @@ Nenhuma flag somente leitura documentada: clone descartável ([clone-isolation.m
 
 ## Flag de modelo
 
-`-m` / `--model <slug>`, de `models.grok` em `.harness/local.yaml`.
+`-m` / `--model <slug>`, de `models.grok` em `local.yaml` da pasta global.
 
 ## Timeout
 

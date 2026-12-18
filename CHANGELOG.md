@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.19.0 — 2026-12-17
+
+- **O `local.yaml` passa a ser lido e gravado na pasta global do projeto (PRD-040 fatia C)**. O Coordenador pega o caminho do campo `global` de `dh harness-path --json`; com o arquivo ali, ignora o da árvore do repositório. Se só existir o `<repo>/.harness/local.yaml` antigo, lê como recuo, avisa uma vez, em uma linha, o caminho novo e não apaga nem move nada; com o aceite do dono, copia por `cp -n` e confere com `cmp`, e a origem fica para o dono apagar. Ao gravar sem a pasta global, cria-a com modo 700 e avisa; `dh harness-path` não a cria. Leitores e escritores alinhados: `coordinator.md`, `/dh:build` (chave `worktree`, mesma precedência), `/dh:setup`, `/dh:doctor`, `external-clis` (`SKILL.md`, referências e `local.yaml.example`) e `project-onboarding`. Sem código novo no `dh` e sem quebra: o arquivo antigo continua funcionando.
+
 ## 1.18.0 — 2026-12-17
 
 - **O relatório do `/dh:setup` no modo `repo` lista as classes de arquivo (PRD-040 fatia B)**. Traz as listas "sempre globais" (`pdocs/`, `mocks/`, `local.yaml` e `TRIAGE.md`; até a 1.19.0 o `local.yaml` ainda é lido no harness dir) e "sugerido para o git" (`project.yaml`, `RISKS.md`, `FACTS.md`, `REPO-MAP.md` e `adr/`) e lembra o dono de acrescentar `~/.harness` a `additionalDirectories`, como no modo `global`; o setup só lista e não edita o `.gitignore` além da linha `.worktrees/`. As skills `document-review`, `code-review` e `regression-testing` passam a citar `docs/adr/` e `docs/decisoes/`. Só texto do kit; sem mudança de comando nem de saída do `dh`; compatível com a 1.x.

@@ -39,7 +39,7 @@ Flag somente leitura: `-s read-only`. Sem clone; a árvore viva é comparada com
 
 ## Flag de modelo
 
-`-m` / `--model <slug>`, o slug de `models.codex` em `.harness/local.yaml`. O Codex não tem subcomando `models`: a lista de slugs é atualizada à mão quando o operador mede um novo.
+`-m` / `--model <slug>`, o slug de `models.codex` em `local.yaml` da pasta global. O Codex não tem subcomando `models`: a lista de slugs é atualizada à mão quando o operador mede um novo.
 
 ## Timeout
 

@@ -20,7 +20,7 @@ Um comando de shell cuja primeira palavra é `agy`: nenhum `timeout`, `&&`, `;` 
 | `--dangerously-skip-permissions` | aprovação de ferramentas sem supervisão |
 | `--print` / `-p` / `--prompt` | disparo único; `agy` sozinho é a TUI |
 | `--print-timeout` | limite de espera (`15m` para uma chamada de revisão) |
-| `--model` | o slug de `models.agy` em `.harness/local.yaml` |
+| `--model` | o slug de `models.agy` em `local.yaml` da pasta global |
 | `--effort` | `low` / `medium` / `high` (não `xhigh`) |
 | `--output-format` | `text` (padrão) / `json` / `stream-json` |
 | `--json-schema` | saída final estruturada |
@@ -39,7 +39,7 @@ Nenhuma flag somente leitura documentada; `agy` opera no cwd do processo (não s
 
 ## Flag de modelo
 
-`--model <slug>`, de `models.agy` em `.harness/local.yaml`. Atualize os slugs desta máquina com `agy models` e registre o resultado em `.harness/local.yaml`, nunca neste arquivo.
+`--model <slug>`, de `models.agy` em `local.yaml` da pasta global. Atualize os slugs desta máquina com `agy models` e registre o resultado em `local.yaml` da pasta global, nunca neste arquivo.
 
 ## Timeout
 

@@ -1,8 +1,10 @@
 package kit
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -107,4 +109,118 @@ func TestSetupKeepsCoordinatorOnlyWriterRule(t *testing.T) {
 func TestReadmeAndTutorialDescribeReminderAndLists(t *testing.T) {
 	needAll(t, "README.md", lerDoRepo(t, "README.md"), "sempre globais", "sugerido para o git", "additionalDirectories")
 	needAll(t, "docs/tutorial.html", lerDoRepo(t, "docs/tutorial.html"), "sempre globais", "sugerido para o git", "additionalDirectories")
+}
+
+// PRD-040 task TC: local.yaml lives in the global folder; the repo-mode copy is only a fallback.
+const (
+	externalClisSkill = ".skills/external-clis/SKILL.md"
+	coordenadorRef    = ".skills/external-clis/references/coordenador.md"
+)
+
+var oldLocalPathRe = regexp.MustCompile("`?(<repo>/)?(\\.harness|<harness dir>)/local\\.yaml")
+
+// localYamlLines returns "file:line" -> text for every line of the kit sources that cites local.yaml.
+func localYamlLines(t *testing.T) map[string]string {
+	t.Helper()
+	root := filepath.Join("..", "..")
+	out := map[string]string{}
+	for _, d := range []string{".agents", ".skills", ".commands"} {
+		filepath.WalkDir(filepath.Join(root, d), func(p string, e os.DirEntry, err error) error {
+			if err != nil || e.IsDir() {
+				return nil
+			}
+			b, err := os.ReadFile(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for i, l := range strings.Split(string(b), "\n") {
+				if strings.Contains(l, "local.yaml") {
+					out[fmt.Sprintf("%s:%d", filepath.ToSlash(p), i+1)] = l
+				}
+			}
+			return nil
+		})
+	}
+	if len(out) == 0 {
+		t.Fatal("scan found no local.yaml citation")
+	}
+	return out
+}
+
+// Flow 1 (R15a): a line that names the old path also names the global field, the fallback or "antigo".
+func TestLocalYamlOldPathLinesNameGlobalOrFallback(t *testing.T) {
+	for k, l := range localYamlLines(t) {
+		if !oldLocalPathRe.MatchString(l) {
+			continue
+		}
+		low := strings.ToLower(l)
+		if !strings.Contains(l, "global") && !strings.Contains(low, "recuo") && !strings.Contains(low, "antigo") {
+			t.Errorf("%s names the old local.yaml path without `global`, \"recuo\" or \"antigo\"", k)
+		}
+	}
+}
+
+// Flow 2 (R15a): the build command and the Coordinator reference take the path from the global field of harness-path.
+func TestLocalYamlReadersCiteHarnessPathGlobal(t *testing.T) {
+	for _, f := range []string{externalClisSkill, coordenadorRef, ".commands/build.md"} {
+		needAll(t, f, lerDoRepo(t, f), "dh harness-path --json", "`global`")
+	}
+}
+
+// coordenadorLocalPara returns the Coordinator paragraph about local.yaml.
+func coordenadorLocalPara(t *testing.T) string {
+	t.Helper()
+	for _, l := range strings.Split(lerDoRepo(t, coordenadorRef), "\n") {
+		if strings.Contains(l, "Só você escreve o `local.yaml`") {
+			return l
+		}
+	}
+	t.Fatal(coordenadorRef + " lost the local.yaml paragraph")
+	return ""
+}
+
+// Flow 3 (R16): the copy is cp without overwrite plus cmp, and the origin stays.
+func TestLocalYamlCopyIsCpCmpAndKeepsOrigin(t *testing.T) {
+	p := coordenadorLocalPara(t)
+	needAll(t, coordenadorRef, p, "`cp -n ", "`cmp ", "a origem fica", "só se o dono aceitar")
+	if regexp.MustCompile(`\b(mv|rm)\b`).MatchString(p) {
+		t.Error("the local.yaml copy text must not use mv or rm")
+	}
+}
+
+// Flow 4 (R17, C2): the fallback warns once in one line with the new path and still reads the old file.
+func TestLocalYamlFallbackWarnsOnceAndReadsOldFile(t *testing.T) {
+	needAll(t, coordenadorRef, coordenadorLocalPara(t), "Recuo (R17)", "só `<harness dir>/local.yaml` existe", "leia-o e avise o dono uma vez, em uma linha", "o novo (", "não apague nem mova")
+}
+
+// Flow 5 (R18): a missing global folder is created with mode 700 and a warning; harness-path never creates it.
+func TestLocalYamlGlobalFolderCreatedWith700(t *testing.T) {
+	needAll(t, coordenadorRef, coordenadorLocalPara(t), "Gravação (R18)", "mkdir -m 700", "avise numa linha", "`dh harness-path` nunca a cria")
+}
+
+// Flow 6 (R11): no line tells the Coordinator to write local.yaml under the repo's .harness/.
+func TestNoLineWritesLocalYamlInsideRepoHarness(t *testing.T) {
+	write := regexp.MustCompile(`(?i)\b(grav\w+|escrev\w+|escrit\w+|escreva)\b`)
+	for k, l := range localYamlLines(t) {
+		if oldLocalPathRe.MatchString(l) && write.MatchString(l) && !strings.Contains(l, "nunca") && !strings.Contains(l, "não") {
+			t.Errorf("%s may tell the Coordinator to write local.yaml in the repo's harness dir", k)
+		}
+	}
+	needAll(t, coordenadorRef, coordenadorLocalPara(t), "Grave sempre em `<global>/local.yaml`, nunca no arquivo antigo")
+}
+
+// R18 + R16: the folder is created (mode 700) before the first cp -n, and every path in mkdir/cp/cmp is quoted.
+func TestLocalYamlMkdirBeforeCpAndPathsQuoted(t *testing.T) {
+	p := coordenadorLocalPara(t)
+	mk, cp := strings.Index(p, "mkdir -m 700"), strings.Index(p, "cp -n")
+	if mk < 0 || cp < 0 || mk > cp {
+		t.Errorf("mkdir -m 700 (at %d) must come before cp -n (at %d)", mk, cp)
+	}
+	needAll(t, coordenadorRef, p, "mkdir -m 700 \"<global>\"", "cp -n \"<origem>\" \"<global>/local.yaml\"", "cmp \"<origem>\" \"<global>/local.yaml\"", "status de saída de `mkdir`, `cp` e `cmp`")
+}
+
+// The delegate only reads, at the path the Coordinator passes in the dispatch.
+func TestLocalYamlDelegateOnlyReadsAtDispatchPath(t *testing.T) {
+	needAll(t, coordenadorRef, coordenadorLocalPara(t), "Só você escreve", "passe o caminho `<global>/local.yaml`", "o delegado só lê")
+	needAll(t, externalClisSkill, lerDoRepo(t, externalClisSkill), "O Coordenador é o único que escreve", "o delegado só lê, no caminho do despacho")
 }

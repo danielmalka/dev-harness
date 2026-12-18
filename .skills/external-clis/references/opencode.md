@@ -1,6 +1,6 @@
 # opencode
 
-Binário: `opencode`, resolvido por `binaries.opencode` em `.harness/local.yaml` quando `command -v opencode` falha. Um `PATH` só de shell de login é comum para este binário: `command -v` não o encontra mesmo quando ele está instalado, então não trate essa falha sozinha como `not_installed`. Revisor ou `builder`, e planejador (num clone descartável); mãos: sim (`opencode run`).
+Binário: `opencode`, resolvido por `binaries.opencode` em `local.yaml` da pasta global quando `command -v opencode` falha. Um `PATH` só de shell de login é comum para este binário: `command -v` não o encontra mesmo quando ele está instalado, então não trate essa falha sozinha como `not_installed`. Revisor ou `builder`, e planejador (num clone descartável); mãos: sim (`opencode run`).
 
 ## Invocação
 
@@ -16,7 +16,7 @@ cd "$CLONE" && opencode run --auto -m '<provider>/<slug>[#<variant>]' \
   --file="$PROMPT" -- "Siga o prompt anexado."
 ```
 
-`opencode run` não tem flag de diretório de trabalho nem `--variant`. A chamada por isso começa com `cd "$CLONE" &&`, a segunda exceção nomeada (ao lado de `claude`) à regra de que uma chamada é um comando cuja primeira palavra é o binário. Um `cd` separado numa chamada Bash própria não persiste (o ambiente de execução zera o cwd), então o `cd` fica no mesmo comando. Como o comando começa com `cd`, ele não casa com uma regra de permissão `Bash(opencode:*)`: a chamada pode precisar da aprovação do dono ou ser `not-run`. Escreva o binário resolvido como literal (`opencode` simples, ou o caminho literal tirado de `.harness/local.yaml`). Nenhum `timeout` vai na frente do comando e nenhum `;` ou pipe o encadeia; o congelamento e as comparações posteriores são comandos separados.
+`opencode run` não tem flag de diretório de trabalho nem `--variant`. A chamada por isso começa com `cd "$CLONE" &&`, a segunda exceção nomeada (ao lado de `claude`) à regra de que uma chamada é um comando cuja primeira palavra é o binário. Um `cd` separado numa chamada Bash própria não persiste (o ambiente de execução zera o cwd), então o `cd` fica no mesmo comando. Como o comando começa com `cd`, ele não casa com uma regra de permissão `Bash(opencode:*)`: a chamada pode precisar da aprovação do dono ou ser `not-run`. Escreva o binário resolvido como literal (`opencode` simples, ou o caminho literal tirado de `local.yaml` da pasta global). Nenhum `timeout` vai na frente do comando e nenhum `;` ou pipe o encadeia; o congelamento e as comparações posteriores são comandos separados.
 
 | Flag | Por quê |
 |---|---|
@@ -42,7 +42,7 @@ Nenhuma flag somente leitura documentada: clone descartável ([clone-isolation.m
 
 ## Flag de modelo
 
-`-m '<provider>/<slug>[#<variant>]'`, de `models.opencode` em `.harness/local.yaml`. A variante (esforço de raciocínio) faz parte da string do modelo, só um nível que esse slug anuncia; sem `#variant` vale o padrão do modelo. O catálogo de modelos é específico de cada provedor e muda com o tempo: não invente um slug aqui; atualize-o rodando nesta máquina o próprio comando de listagem de modelos do provedor e registre o resultado em `.harness/local.yaml`, nunca neste arquivo.
+`-m '<provider>/<slug>[#<variant>]'`, de `models.opencode` em `local.yaml` da pasta global. A variante (esforço de raciocínio) faz parte da string do modelo, só um nível que esse slug anuncia; sem `#variant` vale o padrão do modelo. O catálogo de modelos é específico de cada provedor e muda com o tempo: não invente um slug aqui; atualize-o rodando nesta máquina o próprio comando de listagem de modelos do provedor e registre o resultado em `local.yaml` da pasta global, nunca neste arquivo.
 
 ## Timeout
 
