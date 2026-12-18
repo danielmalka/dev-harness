@@ -158,7 +158,7 @@ O índice da frota: como cada binário é isolado e se ele pode planejar. Uma fl
 
 ## `local.yaml`
 
-Os caminhos de binário específicos da máquina e os slugs de modelo medidos ficam no `local.yaml` da pasta global, nunca nesta skill nem sob `.skills/`. Esquema e marcadores de posição: `references/local.yaml.example`. O Coordenador é o único que escreve; o delegado só lê, no caminho do despacho (recuo em [references/coordenador.md](references/coordenador.md)).
+Os caminhos de binário específicos da máquina e os slugs de modelo medidos ficam no `local.yaml` da pasta global (campo `global` de `dh harness-path --json`), nunca nesta skill nem sob `.skills/`. Esquema: `references/local.yaml.example`. O Coordenador é o único que escreve; o delegado só lê, no caminho do despacho (recuo em [references/coordenador.md](references/coordenador.md)).
 
 ## O que carregar e quando
 
