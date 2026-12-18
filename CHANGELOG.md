@@ -3,6 +3,7 @@
 ## 1.20.0 — 2026-12-18
 
 - **O `/dh:discover` ganha a linha `Tela`, o mock e as referências (PRD-039 fatia A, texto do kit)**. O Coordenador sugere `Tela: sim | não` com o motivo e o dono a fixa antes de qualquer despacho de mock ou de validador. Com `sim`, o mock (HTML estático clicável, escrito pelo `product-discovery` sem teto de arquivos só em `<global>/mocks/<id>/`, com `<global>` do campo `global` de `dh harness-path --json`) é obrigatório, sem dispensa, e o `document-validator` só é despachado depois da aprovação do dono registrada no `MEMORY.md`; no modo `none` o Coordenador pede `dh link` ou `/dh:setup` e espera. Com `não`, o mock é opcional. Ao fim do discover (PRD `aprovado` ou `cancelado`) o Coordenador apaga a pasta do mock e registra o caminho. Em funcionalidade nova, o discover busca até 3 referências por `gh search code` e `gh api`, sem perguntar, e registra nome, URL, licença, sha ou data lida, comportamento aproveitado e diferença; clonar, baixar tarball ou `git fetch` remoto só com o ok do dono que nomeie o repositório. O PRD traz `Tela:`, `Mock:` e `Referências:` na Solução (`templates/PRD.md`). Glossário §2 ganha "mock" e "tela". Sem mudança de comando nem de saída do `dh`; compatível com a 1.x.
+- **O `/dh:auto` acompanha os gates do discover**. Com `Tela: sim`, para sempre na aprovação do mock, em qualquer modo de decisão; a limpeza do mock passa para `Limites` do discover e o orçamento da etapa vai a 5350 bytes.
 
 ## 1.19.0 — 2026-12-17
 
