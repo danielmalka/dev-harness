@@ -11,7 +11,7 @@ metadata:
 
 ## Visão geral
 
-Transforme um pedido vago em cinco coisas em que um construtor possa agir: a situação atual, o resultado desejado, exemplos concretos, as alternativas consideradas e os limites. A saída é um resumo curto o bastante para ler de uma vez e específico o bastante para planejar a partir dele. Perguntas custam a atenção do usuário, então só vale perguntar sobre decisões que mudariam o que será construído; tudo o que dá para encontrar é encontrado, não perguntado. Esta skill escreve só artefatos de descoberta: resumo, aceite, decisões em aberto. Nunca código-fonte da aplicação, configuração ou arquivos de teste.
+Transforme um pedido vago em cinco coisas em que um construtor possa agir: a situação atual, o resultado desejado, exemplos concretos, as alternativas consideradas e os limites. A saída é um resumo curto o bastante para ler de uma vez e específico o bastante para planejar a partir dele. Perguntas custam a atenção do usuário, então só vale perguntar sobre decisões que mudariam o que será construído; tudo o que dá para encontrar é encontrado, não perguntado. Esta skill escreve só artefatos de descoberta: resumo, aceite, decisões em aberto. Nunca código-fonte da aplicação, configuração ou arquivos de teste; a única exceção é o mock descartável, escrito só em `<global>/mocks/<id>/`.
 
 ## Quando usar
 
@@ -56,14 +56,21 @@ Transforme um pedido vago em cinco coisas em que um construtor possa agir: a sit
 
 8. **Cubra os casos incômodos de forma proporcional.** Vazio, duplicado, expirado, não autorizado, concorrente e grande demais. Inclua só os que a funcionalidade de fato encontra. Um caso-limite inventado é escopo, não diligência.
 
-9. **Registre o que ainda está em aberto.** Cada decisão em aberto recebe a pergunta, por que ela muda o escopo e a sua recomendação. Não resolva uma decisão de produto em aberto escolhendo em silêncio; também não trave o resumo inteiro por causa de um item sem resposta. Se uma pergunta não pode ser resolvida conversando porque precisa de algo para olhar, diga isso e encaminhe-a a um protótipo em vez de reformulá-la para sempre.
+9. **Registre o que ainda está em aberto.** Cada decisão em aberto recebe a pergunta, por que ela muda o escopo e a sua recomendação. Não resolva uma decisão de produto em aberto escolhendo em silêncio; também não trave o resumo inteiro por causa de um item sem resposta. Se uma pergunta não pode ser resolvida conversando porque precisa de algo para olhar, diga isso e encaminhe-a a um mock em vez de reformulá-la para sempre.
 
-10. **Pare quando o aceite for testável e as decisões em aberto estiverem explícitas.** Entregue o resumo ao Coordenador, junto com qualquer restrição ou incidente que valha lembrar. Só o Coordenador escreve `.harness/MEMORY.md`, `.harness/EPOCHAL.md` e `.harness/RISKS.md`; a descoberta reporta fatos e nunca edita esses registros.
+10. **Fixe a linha `Tela` e faça o mock.** O Coordenador sugere `Tela: sim | não` com o motivo (`sim` é UI nova ou mudança visual de fluxo) e o dono fixa o valor antes de qualquer despacho de mock ou de validador. Com `sim`, o mock é obrigatório e não há dispensa: quem quiser dispensá-lo muda `Tela` para `não`. O mock é um HTML estático clicável, escrito por você sem teto de arquivos nem de linhas, só em `<global>/mocks/<id>/` (`<id>` é o id do PRD), com `<global>` lido do campo `global` de `dh harness-path --json`, nunca digitado. Com `global` vazio (modo `none`), o Coordenador não despacha o mock, diz ao dono em uma linha para rodar `dh link` ou `/dh:setup` e espera. O dono aprova o mock em prosa (ou pelo `dh decidir`, se preferir) e o Coordenador registra a aprovação no `MEMORY.md`; sem ela, o `document-validator` não é despachado. Com `Tela: não`, o mock é opcional: só se oferece quando uma pergunta de produto precisa de algo para olhar. O mock nunca é importado, copiado nem citado como base de código; o PRD cita só o que ele provou, em comportamento. Quando o PRD vira `aprovado` ou `cancelado`, o Coordenador apaga a pasta do mock (só esse caminho exato) e registra o caminho apagado no `MEMORY.md`.
+
+11. **Busque referências em funcionalidade nova.** Funcionalidade nova é capacidade que o repositório não tem; correção, refatoração e texto não contam, e nesses casos não há busca. Busque até 3 projetos abertos por `gh search code` e leia por `gh api`, sem perguntar ao dono. Registre por referência: nome, URL, licença, sha ou data lida, o comportamento aproveitado e o que difere do pedido; não copie código nem texto, cite comportamento. Sem referência útil, registre a consulta feita e "nenhuma referência útil". Com `gh` falho ou sem autenticação, registre "referência não buscada: <motivo>" e siga. Clonar, baixar tarball ou rodar `git fetch` de URL remota só com o ok do dono que nomeie o repositório; nenhum código de referência é executado.
+
+12. **Pare quando o aceite for testável e as decisões em aberto estiverem explícitas.** Entregue o resumo ao Coordenador, junto com qualquer restrição ou incidente que valha lembrar. Só o Coordenador escreve `.harness/MEMORY.md`, `.harness/EPOCHAL.md` e `.harness/RISKS.md`; a descoberta reporta fatos e nunca edita esses registros.
 
 ## Formato de saída
 
 ```
 ## Resumo
+- Tela: sim | não, com o motivo
+- Mock: <o que provou, decisão do dono, data> | não se aplica: <motivo>
+- Referências: até 3 (nome, URL, licença, sha ou data lida, comportamento aproveitado, diferença) | nenhuma referência útil: <consulta> | não se aplica: <motivo>
 - Problema: <o que está errado hoje, observável>
 - Usuários afetados: <quem, e o que fazem hoje em vez disso>
 - Comportamento desejado: <o que passa a ser possível>
@@ -96,7 +103,7 @@ Transforme um pedido vago em cinco coisas em que um construtor possa agir: a sit
 - <caminho relativo> ou "ainda nenhuma"
 ```
 
-Quando persistido, o resumo vira `.harness/prd/PRD-<n>.md` a partir do template do kit `templates/PRD.md`; mantenha a marcação `requirement`/`suggestion` no texto.
+Quando persistido, o resumo vira `.harness/prd/PRD-<n>.md` a partir do template do kit `templates/PRD.md` (as linhas `Tela`, `Mock` e `Referências` vão na Solução); mantenha a marcação `requirement`/`suggestion` no texto.
 
 ## Regras de escrita do PRD
 O PRD é escrito em pt-BR (ADR-011). Estas sete regras valem para o texto do PRD e são próprias do kit, em português; o `document-validator` as confere com a mesma severidade de sempre: ambiguidade bloqueia, estilo puro é Minor.
