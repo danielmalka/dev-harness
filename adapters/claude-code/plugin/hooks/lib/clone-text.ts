@@ -37,7 +37,8 @@ const sinkText = (s: string) => isSink(s.trim().split(/\s+/))
 // or alias, a new PATH), nothing is removed and the whole command stays analyzed. Cost accepted: a commit chained to
 // `bash x.sh` with clone text in the message asks. A quoted one-word string still counts (`"bash" <<EOF`); empty quote
 // pairs and backslashes are dropped first (`ba''sh`, `b\ash`).
-const RUNNER = /(?<![\w.-])(?:(?:bash|sh|zsh|dash|ksh|fish|python[\w.]*|node|deno|bun|perl|ruby|php|eval|source|exec|xargs|ssh|env|command|builtin|hash|enable|trap|read|alias|unalias|function|make|[gmn]?awk|sed|rbash|ksh93|t?csh|lua[\w.]*|pwsh|powershell|tclsh|busybox|expect|tsx|ts-node|bunx|npx|pnpx|uvx|pipx|nohup|sudo|doas|timeout|nice|ionice|setsid|watch|stdbuf|time|strace|ltrace|chroot|unshare|flock|script|parallel|at|batch|su)(?![\w.-])|PATH=|printf[ \t]+-\w*v)|\w[ \t]*\([ \t]*\)/
+// A `/` glued before or after the word makes it a path part (`internal/time`, `src/env`), not a command; a path as the COMMAND is dotRisky's.
+const RUNNER =/(?<![\w./-])(?:(?:bash|sh|zsh|dash|ksh|fish|python[\w.]*|node|deno|bun|perl|ruby|php|eval|source|exec|xargs|ssh|env|command|builtin|hash|enable|trap|read|alias|unalias|function|make|[gmn]?awk|sed|rbash|ksh93|t?csh|lua[\w.]*|pwsh|powershell|tclsh|busybox|expect|tsx|ts-node|bunx|npx|pnpx|uvx|pipx|nohup|sudo|doas|timeout|nice|ionice|setsid|watch|stdbuf|time|strace|ltrace|chroot|unshare|flock|script|parallel|at|batch|su)(?![\w./-])|PATH=|printf[ \t]+-\w*v)|\w[ \t]*\([ \t]*\)/
 // The text outside quoted strings; a quoted one-word string stays, an unclosed quote leaves the rest visible. One pass.
 function visible(t: string): string {
   const s = t.replace(/''|""/g, '')

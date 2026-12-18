@@ -350,6 +350,17 @@ test('cloneAsk: text stripping runs in linear time and keeps a real clone',{ tim
   expect(scalesLinearly(n => cloneAsk('git commit -m "x" -m "y" '.repeat(n) + real), 5000)).toBe(true)
 })
 
+// CLONE-ASK extended round 5 (07871be): a runner name inside a path (`internal/time`, `src/env`) is a directory, not a command.
+test('cloneAsk: a runner name glued to a slash in an argument is no runner', () => {
+  for (const cmd of [`git add internal/time && git commit -m "${BODY}"`, `cd packages/node && git commit -m "${BODY}"`, `ls src/env && echo "${BODY}"`,
+    `git add src/make src/read && git commit -m "${BODY}"`, `cat > docs/env/x.md <<'EOF'\n${BODY}\nEOF`, `git add time/x ./node at/y && git commit -m "${BODY}"`,
+    `git add lib/sh bin/bash/ && git commit -m "${BODY}"`, `mkdir -p src/xargs && cat > src/xargs/a <<'EOF'\n${BODY}\nEOF`])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+  for (const cmd of [`time git status; git commit -m "${BODY}"`, `nohup ./x; echo "${BODY}"`, `env FOO=1 bash -c 'x'; echo "${BODY}"`, `sudo x; git commit -m "${BODY}"`,
+    `node x.js; echo "${BODY}"`, `xargs x; echo "${BODY}"`, `/usr/bin/env bash x; echo "${BODY}"`, `/bin/sh x; echo "${BODY}"`, `git add src/time; time x; git commit -m "${BODY}"`])
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+})
+
 // CLONE-ASK extended round 4 (bc8372b): the heredoc delimiter is the whole word, so text glued to a quote is another delimiter.
 test('cloneAsk: only a delimiter that is exactly one quoted segment is a heredoc', () => {
   for (const cmd of [`cat <<'A'B\nx\nAB\n${BODY}\nA`, `cat <<"A"B\nx\nAB\n${BODY}\nA`, `cat <<-'A'B\nx\nAB\n${BODY}\nA`, `cat <<'A''B'\nx\nAB\n${BODY}\nA`,
