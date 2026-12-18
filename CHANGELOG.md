@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.22.0 — 2026-12-18
+
+- **Poda do `.agents/coordinator.md` (KIT-PODA, texto do kit)**. O arquivo perde cerca de 4 KB: triagem por nível, escrita trivial (ADR-018), limpeza de worktree, publicação e caminho crítico viram ponteiro para `AGENTS.md`, ADR-014, ADR-018, ADR-020 e a skill `triage`; Idioma, Seções movidas, Dúvida no meio do build, Casos de prova, Arquivo de fatos e Revisores de CLI perdem justificativa histórica e o que as skills `code-review` e `external-clis` já dizem. Nenhuma capacidade some, o bloco da cláusula anti-delegação fica idêntico ao de `external-clis` e as frases fixadas por teste ficam. As citações de linha dos ADR-018, ADR-020 e ADR-022 e do roadmap seguem o arquivo novo. Sem mudança de comando, saída ou chave; compatível com a 1.x.
+
 ## 1.21.0 — 2026-12-18
 
 - **O `/dh:setup` e o `/dh:doctor` tratam as ferramentas de mídia; o discover as oferece no mock (PRD-039 fatia B, texto do kit)**. Lista fechada: `hyperframes` (`command -v hyperframes`) e `remotion` (`command -v remotion` ou `node_modules/.bin/remotion` na raiz do repositório), sem instalar nada e sem `npx`. O `/dh:setup` grava só a chave `media_tools` em `<global>/local.yaml` (linha de topo `media_tools:` e um `- <nome>` por ferramenta, lida como texto; as outras chaves ficam intactas e, sem ferramenta e sem arquivo, o arquivo não é criado); o `/dh:doctor` segue somente leitura, relata uma linha por ferramenta (`presente` ou `ausente`) e sugere `/dh:setup` quando a chave difere do detectado. O `/dh:discover` oferece a ferramenta ao dono, numa linha, ao chegar ao mock só quando `media_tools` a lista; ele pode ficar com o HTML estático, e com a chave vazia ou ausente o discover não menciona ferramenta de mídia. `docs/contrato.md` §3 e `local.yaml.example` ganham a chave. O orçamento do `discover` na tabela do `/dh:auto` vai a 5750 bytes. Sem código novo no `dh` e sem mudança na saída do `dh doctor`; compatível com a 1.x.
