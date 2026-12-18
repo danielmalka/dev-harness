@@ -81,7 +81,7 @@ test('cloneAsk: git commit|tag and gh pr|issue receivers, quoted redirections an
     `true && cat <<'EOF'\n${BODY}\nEOF`, `cd x; cat <<'EOF'\n${BODY}\nEOF`, `cat <<'EOF' | tee f | head -n 3\n${BODY}\nEOF`,
     `cat <<'EOF' > "\${T}/x"\n${BODY}\nEOF`, `cat <<'EOF' >> $T/x\n${BODY}\nEOF`, `cat > "$HOME/a b" <<'EOF'\n${BODY}\nEOF`, `cat <<'EOF' >'x y' 2>&1\n${BODY}\nEOF`,
     `git commit --message="${BODY}"`, `git commit -m"${BODY}"`, `git commit --message='${BODY}'`, `gh pr create --title="${BODY}" --body="${BODY}"`,
-    `echo "x" # plain words with a hash#inside`.replace('# plain words with a hash#inside', 'a#b'),
+    'echo "x" a#b', // a `#` inside a word is no comment
   ]) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
 })
 
@@ -319,21 +319,19 @@ test('cloneAsk: a `.` command after a redirection, assignment or brace turns the
 
 test('cloneAsk: a rejected message heredoc does not make the scan quadratic', { timeoutMs: 30_000 }, () => {
   const rep = (n: number) => `x -m "$(cat <<'EOF'\na\nEOF\n)"\n`.repeat(n) + BODY // `x` is no commit: every match is rejected
-  const t0 = performance.now(), r = cloneAsk(rep(8000)), ms = performance.now() - t0
-  expect([r, ms < 2000]).toEqual(['o/r', true]) // generous: a loaded CI runner is slow, a quadratic scan here takes much longer
+  expect(cloneAsk(rep(8000))).toBe('o/r')
   expect(scalesLinearly(n => cloneAsk(rep(n)), 2000)).toBe(true)
 })
 
 // CLONE-ASK code review round 2: regexes with quadratic backtracking. Each input ends in a real clone and must still ask.
 test('cloneAsk: pathological quotes and digits run fast and still ask', { timeoutMs: 30_000 }, () => {
-  const inputs = [
-    '"\\'.repeat(20000) + '\n' + BODY, `cat ${'"\\'.repeat(20000)} <<'EOF'\n${BODY}\nEOF`, `echo ${"'\"\\".repeat(20000)}; ${BODY}`,
-    `cat <<'EOF' ${'1'.repeat(50000)}\nEOF\n${BODY}`, `cat <<'EOF' ${'1'.repeat(50000)} > ${'2'.repeat(50000)}\nEOF\n${BODY}`, `${'1'.repeat(50000)}\n${BODY}`,
+  // Each input grows with n; the scale check (best of 3 at n and at 4n, see scalesLinearly) does not depend on the clock of the machine.
+  const inputs: [string, number, (n: number) => string][] = [
+    ['quote and backslash', 5000, n => '"\\'.repeat(n) + '\n' + BODY], ['quotes in a heredoc line', 5000, n => `cat ${'"\\'.repeat(n)} <<'EOF'\n${BODY}\nEOF`],
+    ['mixed quotes', 5000, n => `echo ${"'\"\\".repeat(n)}; ${BODY}`], ['digits after a heredoc', 12500, n => `cat <<'EOF' ${'1'.repeat(n)}\nEOF\n${BODY}`],
+    ['digits around a redirection', 12500, n => `cat <<'EOF' ${'1'.repeat(n)} > ${'2'.repeat(n)}\nEOF\n${BODY}`], ['digits only', 12500, n => `${'1'.repeat(n)}\n${BODY}`],
   ]
-  for (const cmd of inputs) {
-    const t0 = performance.now(), r = cloneAsk(cmd), ms = performance.now() - t0
-    expect([cmd.slice(0, 30), r, ms < 2000]).toEqual([cmd.slice(0, 30), 'o/r', true])
-  }
+  for (const [name, n, make] of inputs) expect([name, cloneAsk(make(4 * n)), scalesLinearly(k => cloneAsk(make(k)), n)]).toEqual([name, 'o/r', true])
 })
 
 test('cloneAsk: text stripping runs in linear time and keeps a real clone',{ timeoutMs: 30_000 }, () => {
