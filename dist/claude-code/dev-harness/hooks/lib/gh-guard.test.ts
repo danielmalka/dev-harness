@@ -519,9 +519,9 @@ test('cloneAsk: a wrapper, an unknown command with a path, or a write to a scrip
   const wrappers = ['nohup', 'sudo', 'doas', 'timeout 9', 'nice', 'ionice', 'setsid', 'watch', 'stdbuf -o0', 'time', 'strace', 'ltrace', 'chroot /', 'unshare', 'flock /tmp/l',
     'script -qc', 'parallel', 'at now', 'batch', 'su -c']
   for (const cmd of [...wrappers.map(x => `${w}${x} ./x.sh`), ...wrappers.map(x => `echo "${BODY}"; ${x} sh`),
-    `printf '%s' '${BODY}' > .git/hooks/pre-commit; chmod +x .git/hooks/pre-commit; git commit -m x`, `echo "${BODY}" | tee .husky/pre-commit`,
-    `cat > .git/config <<'EOF'\n[alias]\n${BODY}\nEOF`, `echo "${BODY}" > "/repo/.git/hooks/x"`,
-    `echo "${BODY}" > /repo/.git/hooks/post-merge`, `echo "${BODY}" | tee -a .husky/a b`, `echo "${BODY}" > ~/.gitattributes`,
+    `printf '%s' '${BODY}' > .git/hooks/pre-commit; chmod +x .git/hooks/pre-commit; git commit -m x`, `echo "${BODY}" | tee .husky/pre-commit; git commit -m x`,
+    `cat > .git/config <<'EOF'\n[x]\n${BODY}\nEOF\ngit status`, `echo "${BODY}" > "/repo/.git/hooks/x"; git log`,
+    `echo "${BODY}" > /repo/.git/hooks/post-merge; git pull`, `echo "${BODY}" | tee -a .husky/a b; git checkout x`, `echo "${BODY}" > ~/.gitattributes; git diff`,
     `somecmd ./x.sh; echo "${BODY}"`, `xyz /tmp/a; echo "${BODY}"`, `foo $D/x; echo "${BODY}"`, `foo ~/x; echo "${BODY}"`, `foo ../x; echo "${BODY}"`])
     expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
   for (const cmd of [`go test ./... && git commit -m "${BODY}"`, `git commit -m "${BODY}"`, `dh memory write "${BODY}"`, `mkdir -p x && cat > x/y <<'EOF'\n${BODY}\nEOF`,
@@ -550,10 +550,32 @@ test('cloneAsk: a file write next to a command that can run it keeps the command
     `echo "${BODY}" > f && git foo`, `echo "${BODY}" > f && git -C x fsck`, `find . -name x > l; echo "${BODY}"`, `tree > l; echo "${BODY}"`, `foo > /tmp/y; echo "${BODY}"`,
     `echo "${BODY}" | tee a.txt | gh pr view 1`, `echo "${BODY}" >> f; bar`])
     expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
-  for (const cmd of [`cat > f <<'EOF'\n${BODY}\nEOF`, `mkdir -p x && cat > x/y <<'EOF'\n${BODY}\nEOF`, `cat > /tmp/y <<'EOF'\n${BODY}\nEOF\ngit add . && git commit -m "x"`,
-    `dh memory write "${BODY}"`, `printf '%s' "${BODY}" | dh triagem antes --pedido-stdin > /dev/null`, `echo "${BODY}" > f && git commit -m x`, `git commit -m "${BODY}"`,
-    `echo "${BODY}" 2>&1 | tee log.txt`, `go test ./... && git commit -m "${BODY}"`, `echo "${BODY}" > f && git status && git log --oneline && git diff`,
-    `echo "${BODY}" 2>/dev/null; echo ok >/dev/null`, `echo "${BODY}" > f; git -C d add -A; git stash; git switch x`])
+  for (const cmd of [`cat > f <<'EOF'\n${BODY}\nEOF`, `mkdir -p x && cat > x/y <<'EOF'\n${BODY}\nEOF`, `cat > /tmp/y <<'EOF'\n${BODY}\nEOF\ngit add . && git branch`,
+    `dh memory write "${BODY}"`, `printf '%s' "${BODY}" | dh triagem antes --pedido-stdin > /dev/null`, `echo "${BODY}" > f && git add -A && git ls-files`, `git commit -m "${BODY}"`,
+    `echo "${BODY}" 2>&1 | tee log.txt`, `go test ./... && git commit -m "${BODY}"`, `echo "${BODY}" 2>/dev/null; echo ok >/dev/null`, `git commit -m "$(cat <<'EOF'\n${BODY}\nEOF\n)"`,
+    `echo "${BODY}" >&2; git commit -m x`, `echo "${BODY}" 2>&1 >&-; git status`, `cat > $T/criterio.md <<'EOF'\n${BODY}\nEOF\nprintf '%s' x | head -n 3`])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
+// CLONE-ASK extended round (293d3b9): the file-write rule reads the whole text (`>&f`, `>|f`, `&>f`), a git verb that runs a hook
+// or helper counts as a command that can run the written file, and the destination lists are gone.
+test('cloneAsk: a write by any redirection form, then a git verb that runs hooks or a changed directory, keeps the command analyzed', () => {
+  const t = `'${BODY}'`
+  for (const cmd of [`echo ${t} >&.git/hooks/pre-commit; chmod +x .git/hooks/pre-commit; git commit -m x`, `echo ${t} >&x.go && go run x.go`, `echo ${t} >|x.go && go run x.go`,
+    `echo ${t} &>x.go && go run x.go`, `echo ${t} &>>x.go && make`, `echo ${t} 2>x.go && make`, `echo ${t} >| f; git commit -m x`, `echo ${t} 1>>f; git status`,
+    `cd .git/hooks && cat > pre-commit <<'EOF'\n${BODY}\nEOF\nchmod +x pre-commit && cd ../.. && git commit -m x`, `H=.git/hooks; cat > $H/pre-commit <<'EOF'\n${BODY}\nEOF\ngit commit -m x`,
+    `pushd .git/hooks; echo ${t} > pre-commit; popd; git checkout x`, `cd .git/hooks && echo ${t} > pre-commit`, `echo ${t} > .githooks/pre-commit; chmod +x .githooks/pre-commit; git commit -m x`,
+    `cat > /tmp/y <<'EOF'\n${BODY}\nEOF\ngit add . && git commit -m "x"`, `echo ${t} > f && git commit -m x`, `echo ${t} > f && git status`, `echo ${t} > f; git stash; git switch x`,
+    `echo ${t} > f; git log`, `echo ${t} > f; git diff`, `echo ${t} > f; git pull`, `echo ${t} > f; git rebase x`, `echo ${t} > f; git fsck`,
+    `GH_EDITOR=ed gh pr create -e <<'EOF'\n${BODY}\nEOF`, `GH_PAGER=x gh pr create -F - <<'EOF'\n${BODY}\nEOF`, `BROWSER=x gh issue create -F - <<'EOF'\n${BODY}\nEOF`, `GH_BROWSER=x gh pr create -F - <<'EOF'\n${BODY}\nEOF`])
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+})
+
+test('cloneAsk: a gh download written inside sh -c, bash -c or eval asks', () => {
+  for (const cmd of [`sh -c 'gh release download v1 --archive=zip -R o/r'`, 'bash -c "gh api repos/o/r/$T"', `bash -c 'gh api repos/o/r/$T'`, `eval 'gh release download v1 -A zip -R o/r'`,
+    `sh -c 'gh api "$E"'`, `sh -c 'T=tarball; gh api repos/o/r/$T'`, `ssh h 'gh release download --archive zip'`, `eval "gh api repos/o/r/\\$T"`])
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  for (const cmd of [`sh -c 'gh pr view 1'`, `bash -c "gh api repos/o/r/pulls/1"`, `echo 'gh api repos/o/r/$T'`, `sh -c 'gh release download v1 -p "*.zip"'`])
     expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
 })
 

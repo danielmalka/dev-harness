@@ -174,7 +174,7 @@ const repoOf = (a: string) => (a.replace(/[;&|)<>]+$/, '').replace(/^[\w.-]{2,}:
 // A plain `NAME=value` before the command is fine, unless the name or the value can change which program runs.
 const TEXT_SINK = new Set(['cat', 'tee', 'dh', 'head', 'tail', 'wc', 'uniq', 'tr', 'cut', 'grep']) // none interprets stdin
 const ASSIGN = /^[A-Za-z_]\w*=/
-const UNSAFE_ENV = /^(?:PATH|BASH_ENV|ENV|IFS|SHELL|EDITOR|VISUAL|PAGER|PS4|PROMPT_COMMAND|SSH_ASKPASS|LD_\w*|DYLD_\w*|GIT_(?:EXEC_PATH|SSH\w*|ASKPASS|CONFIG\w*|EDITOR|PAGER|SEQUENCE_EDITOR|EXTERNAL_DIFF|PROXY_COMMAND|TEMPLATE_DIR))$/
+const UNSAFE_ENV = /^(?:PATH|BASH_ENV|ENV|IFS|SHELL|EDITOR|VISUAL|PAGER|PS4|PROMPT_COMMAND|BROWSER|GH_EDITOR|GH_PAGER|GH_BROWSER|SSH_ASKPASS|LD_\w*|DYLD_\w*|GIT_(?:EXEC_PATH|SSH\w*|ASKPASS|CONFIG\w*|EDITOR|PAGER|SEQUENCE_EDITOR|EXTERNAL_DIFF|PROXY_COMMAND|TEMPLATE_DIR))$/
 const PATH_ARG = '\u0002', QUOTED_TEXT = '\u0001' // placeholders, see dropQuoted
 const ENV_VALUE = /^(?:[\w./:@+,%=~\u0001\u0002-]|'[^']*'|"[^"$`\\]*")*$/ // no expansion, no `$(`, no backtick
 // Index of the command word past safe leading assignments, or -1 when one of them is unsafe.
@@ -229,19 +229,13 @@ const DOT_SKIP = /^(?:then|do|else|elif|if|while|until|time|!)$/
 // a word outside the short text and read list (`git` only with a plain subcommand) keeps everything analyzed: the written
 // file may be run by that word (`npm run`, `go run`, `make`, `docker build`, `git y`). Cost accepted: write a file and run
 // `go test` or `make` or `npm` in the SAME command, and the text cites a clone, and it asks.
-const SHORT_OK = new Set(['cat', 'tee', 'echo', 'printf', 'mkdir', 'cd', 'ls', 'dh', 'head', 'tail', 'wc', 'sort', 'uniq', 'tr', 'cut', 'grep', 'rg', 'diff', 'test', '[', '[[', 'true', 'false',
+const SHORT_OK = new Set(['cat', 'tee', 'echo', 'printf', 'mkdir', 'ls', 'dh', 'head', 'tail', 'wc', 'sort', 'uniq', 'tr', 'cut', 'grep', 'rg', 'diff', 'test', '[', '[[', 'true', 'false',
   'pwd', 'date', 'stat', 'touch', 'chmod', 'chown', 'cp', 'mv', 'rm', 'basename', 'dirname', 'readlink', 'realpath', 'which', 'sleep', ''])
-const GIT_PLAIN = new Set(['commit', 'tag', 'add', 'status', 'diff', 'log', 'show', 'checkout', 'switch', 'branch', 'stash', 'restore', 'reset', 'rev-parse', 'ls-files'])
-const shortOk = (w: string[], k: number) => w[k] === 'git' ? GIT_PLAIN.has(gitVerb(w.slice(k))) : SHORT_OK.has(w[k] ?? '')
-function writesFile(w: string[], k: number): boolean {
-  const lost = (t: string | undefined) => t !== undefined && t !== '' && !t.startsWith('&') && !/^\/dev\/(?:null|stderr)$/.test(t)
-  for (let j = 0; j < w.length; j++) {
-    const m = /^[\d&]*>>?(.*)$/.exec(w[j]!)
-    if (m) { if (lost(m[1] || w[j + 1])) return true }
-    else if (j > k && w[k] === 'tee' && !w[j]!.startsWith('-') && lost(w[j])) return true
-  }
-  return false
-}
+const GIT_SAFE = new Set(['add', 'rev-parse', 'ls-files', 'show', 'branch', 'tag']) // every other git verb can run a hook or a helper
+const shortOk = (w: string[], k: number) => w[k] === 'git' ? GIT_SAFE.has(gitVerb(w.slice(k))) : SHORT_OK.has(w[k] ?? '')
+// Output redirections read on the whole text, before any split: `>f` `>>f` `N>f` `&>f` `>|f` `>&f`; `>&N` and `>&-` are descriptors.
+const REDIRECT = /(?:&|(?<!\d)\d*)(?:>&|>>?\|?)[ \t]*([^\s;|&<>()]*)/g
+const redirectsToFile = (v: string) => [...v.matchAll(REDIRECT)].some(m => m[1] !== '' && !/^(?:\d+-?|-)$/.test(m[1]!) && !/^\/dev\/(?:null|stderr)$/.test(m[1]!))
 function dotRisky(v: string): boolean {
   const segs = v.split(/[;|\n(){}]|(?<![<>])&(?!>)/).map(seg => { // `2>&1` and `&>f` are redirections, not separators
     const w = seg.trim().split(/\s+/)
@@ -254,7 +248,7 @@ function dotRisky(v: string): boolean {
     }
     return { w, k }
   })
-  const writes = segs.some(s => writesFile(s.w, s.k))
+  const writes = redirectsToFile(v) || segs.some(({ w, k }) => w[k] === 'tee' && w.slice(k + 1).some(x => x !== '' && !x.startsWith('-') && !/^\/dev\/(?:null|stderr)$/.test(x)))
   const delims = new Set([...v.matchAll(/<<-?[ \t]*([\w.-]+)/g)].map(m => m[1]!)) // a heredoc terminator line is no command
   for (const { w, k } of segs) {
     const c = w[k] ?? ''
@@ -274,20 +268,6 @@ function dotRisky(v: string): boolean {
 }
 const KNOWN_TEXT = new Set(['git', 'gh', 'dh', 'cat', 'tee', 'ls', 'cd', 'go', 'find', 'cp', 'mv', 'mkdir', 'rm', 'echo', 'printf', 'head', 'tail', 'wc', 'sort', 'uniq', 'tr', 'cut', 'grep', 'rg',
   'diff', 'test', '[', '[[', 'true', 'false', 'pwd', 'sleep', 'date', 'which', 'stat', 'tree', 'chmod', 'chown', 'touch', 'basename', 'dirname', 'readlink', 'realpath', ''])
-// A write into `.git`, `.husky` or a gitconfig is run by git itself (a hook, `core.fsmonitor`), so even `git status` is not safe
-// after it. Read on the raw text, because a quoted destination is only a marker in the text above.
-const GIT_STATE = /(?:^|\/)(?:\.git|\.husky)(?:\/|$)|(?:^|\/)\.?gitconfig$|(?:^|\/)\.gitattributes$/
-function writesGitState(t: string): boolean {
-  for (const seg of t.split(/[;&|\n]/)) {
-    const w = seg.trim().split(/\s+/).map(x => x.replace(/["']/g, ''))
-    for (let j = 0; j < w.length; j++) {
-      const x = w[j]!, m = /^\d*>>?(.*)$/.exec(x)
-      if (m) { if (GIT_STATE.test(m[1] || w[j + 1] || '')) return true }
-      else if (x === 'tee') for (let i = j + 1; i < w.length; i++) if (!w[i]!.startsWith('-') && GIT_STATE.test(w[i]!)) return true
-    }
-  }
-  return false
-}
 const risky = (s: string) => { const v = visible(s); return RUNNER.test(v) || dotRisky(v) }
 // Replaces each quoted string that holds no expansion (no backtick, backslash or `$(`) by one placeholder word, so the words keep
 // their places: PATH_ARG when it is literal or only `$NAME` / `${NAME}` (fine as the argument of `git -C`), QUOTED_TEXT otherwise.
@@ -469,9 +449,10 @@ function blankText(c: string): string {
       for (let j = si; /^\|&?$/.test(segs[j]!.op); ) { const n = wordsOf(segs[++j]!); if (!isSink(n.r)) return false }
       return true
     }
+    const textArgs = (from: number) => w.slice(from).filter((x, i) => x.q && !/^[\d&]*[<>]+[|&]?$/.test(r[from + i - 1] ?? '')) // a redirection target is no text
     const cmd = r[k]
-    if ((cmd === 'echo' || cmd === 'printf') && piped()) cut.push(...w.slice(k + 1).filter(x => x.q))
-    else if (cmd === 'dh' && r[k + 1] === 'memory' && r[k + 2] === 'write') cut.push(...w.slice(k + 3).filter(x => x.q))
+    if ((cmd === 'echo' || cmd === 'printf') && piped()) cut.push(...textArgs(k + 1))
+    else if (cmd === 'dh' && r[k + 1] === 'memory' && r[k + 2] === 'write') cut.push(...textArgs(k + 3))
     else if (cmd === 'git') { let x = k + 1; while (r[x] === '-C') x += 2; if (r[x] === 'commit') value(/^(-[a-zA-Z]*m|--message)$/, new RegExp(`^(--message=|-[a-zA-Z]*m)(${QV})$`), x + 1) }
     else if (cmd === 'gh' && ((r[k + 1] === 'pr' && ['create', 'edit', 'comment'].includes(r[k + 2]!)) || (r[k + 1] === 'issue' && ['create', 'comment'].includes(r[k + 2]!)))) value(/^(-b|--body|-t|--title)$/, new RegExp(`^(--body=|--title=|-b|-t)(${QV})$`), k + 3)
   })
@@ -503,7 +484,7 @@ function mapQuoted(s: string, f: (m: string) => string): string {
   return o
 }
 export function cloneAsk(command: string, powershell = false): string | undefined {
-  if (!powershell && !hasComment(command)) { const text = blankText(stripHeredocs(msgHeredocs(command))); if (!risky(text) && !(text !== command && writesGitState(command))) command = text }
+  if (!powershell && !hasComment(command)) { const text = blankText(stripHeredocs(msgHeredocs(command))); if (!risky(text)) command = text }
   if (!powershell && /^\s*(grep|egrep|fgrep)\s/.test(command) && !/[;|&$()<>`\n]/.test(command)) return undefined
   const cont = powershell ? /`\r?\n/g : /\\\r?\n/g
   // A continuation is a space or nothing (`cl\<LF>one`): try both. Bash: backslashes removed, and as `/`; PowerShell: backtick removed, backslash as `/`.
@@ -534,7 +515,7 @@ export function cloneAsk(command: string, powershell = false): string | undefine
       }
     }
   }
-  const runtime = runtimeDownload(command, powershell)
+  const runtime = runtimeDownload(command, powershell) ?? (powershell ? undefined : runtimeDownload(command.replace(/['"]/g, ''), powershell)) // also what a `sh -c '...'` string holds
   if (runtime !== undefined) return runtime
   // Backstop for escaped separators / quote tricks that cut the command before the endpoint: on the raw text,
   // the gh executable, then `api`, then tarball|zipball anywhere. A false positive is only an extra prompt.
