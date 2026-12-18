@@ -413,7 +413,35 @@ test('cloneAsk: arithmetic `<<`, an expanding unquoted body, indirect execution 
   ]) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
 })
 
-test('cloneAsk: text stripping runs in linear time and keeps a real clone', { timeoutMs: 30_000 }, () => {
+// CLONE-ASK code review round 2 (fb704ff): a `#` comment desyncs the quote tracking, so any comment outside a heredoc
+// body turns every removal off; a heredoc body (a markdown `# title`) does not count.
+test('cloneAsk: a comment outside a heredoc body keeps the whole command analyzed', () => {
+  for (const cmd of [
+    `echo ok # "\necho "\ncat <<'EOF'\n"\n${BODY}\nEOF`, // example A: bash runs the clone
+    `git commit --allow-empty -m x # -m "$(cat <<'EOF'\n${BODY}; (echo "\nEOF\n)"`, // example B
+    `echo ok ;# "\necho "\ncat <<'EOF'\n"\n${BODY}\nEOF`, `echo ok &# "\necho "\ncat <<'EOF'\n"\n${BODY}\nEOF`, `(# "\necho "\ncat <<'EOF'\n"\n${BODY}\nEOF`,
+    `cat <<'EOF' > f\nbody\nEOF\necho ok # "\necho "\ncat <<'EOF'\n"\n${BODY}\nEOF`, // a comment after a removable heredoc
+    `echo "x" # c\n${BODY}`, `git commit -m "x" # c\n${BODY}`,
+  ]) expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  for (const cmd of [ // a body is not scanned
+    `cat > f <<'EOF'\n# title\n## more\ntext ${BODY}\nEOF`, `cat <<"EOF" > f\n  # not a comment ${BODY}\nEOF\nls`,
+    `git commit -m "$(cat <<'EOF'\n# Summary\n${BODY}\nEOF\n)"`, `gh pr create --body "$(cat <<'EOF'\n## Summary\n# x\n${BODY}\nEOF\n)"`,
+  ]) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
+// CLONE-ASK code review round 2: regexes with quadratic backtracking. Each input ends in a real clone and must still ask.
+test('cloneAsk: pathological quotes and digits run fast and still ask', { timeoutMs: 30_000 }, () => {
+  const inputs = [
+    '"\\'.repeat(20000) + '\n' + BODY, `cat ${'"\\'.repeat(20000)} <<'EOF'\n${BODY}\nEOF`, `echo ${"'\"\\".repeat(20000)}; ${BODY}`,
+    `cat <<'EOF' ${'1'.repeat(50000)}\nEOF\n${BODY}`, `cat <<'EOF' ${'1'.repeat(50000)} > ${'2'.repeat(50000)}\nEOF\n${BODY}`, `${'1'.repeat(50000)}\n${BODY}`,
+  ]
+  for (const cmd of inputs) {
+    const t0 = performance.now(), r = cloneAsk(cmd), ms = performance.now() - t0
+    expect([cmd.slice(0, 30), r, ms < 300]).toEqual([cmd.slice(0, 30), 'o/r', true])
+  }
+})
+
+test('cloneAsk: text stripping runs in linear time and keeps a real clone',{ timeoutMs: 30_000 }, () => {
   const real = '\n' + BODY
   const heredocs = (n: number) => "cat <<'EOF'\n".repeat(n) + BODY // no terminator: the clone is body text, and it asks
   expect(cloneAsk(heredocs(5000))).toBe('o/r')

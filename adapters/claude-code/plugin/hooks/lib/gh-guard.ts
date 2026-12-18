@@ -160,7 +160,7 @@ function isReadPipeline(raw: string): boolean {
 // (a URL, `user@host:path`, or `host:path` with a host of 2+ chars, so `c:/x` is local). No subcommand parsing.
 // shortcut: `git fetch origin main:main` and `git clone ./local host:d` ask too; the ask is a prompt, never a deny.
 // Unanchored, so a remote inside a token (`{git@h:o/r,}`, `url=git@h:o/r`) is found; the match is the repository part.
-const REMOTE = /[^\s{,=]*:\/\/[^\s,}]*|[\w.-]+@[\w.-]+:[^\s,}]*|(?<![\w.-])[\w.-]{2,}:(?!\/\/)[^\s,}]+/
+const REMOTE = /(?<![^\s{,=])[^\s{,=]*:\/\/[^\s,}]*|(?<![\w.-])[\w.-]+@[\w.-]+:[^\s,}]*|(?<![\w.-])[\w.-]{2,}:(?!\/\/)[^\s,}]+/
 const FETCHY = word('(?:clone|fetch|pull|submodule|remote|archive|autocorrect)') // autocorrect: `-c help.autocorrect=1 clon` hides the verb
 const repoOf = (a: string) => (a.replace(/[;&|)<>]+$/, '').replace(/^[\w.-]{2,}:(?!\/\/)/, '').replace(/^.*?(:\/\/[^/]*\/|@[^:]*:)/, '').replace(/\.git$|\/$/g, '').split('/').slice(-2).join('/')) || 'um repositório remoto' // never empty: the caller asks on `!== undefined`
 // Text is not a download: a heredoc body and the quoted arguments of commands that only print or store text are
@@ -183,22 +183,82 @@ const ASSIGN = /^[A-Za-z_]\w*=/
 // `bash x.sh` with clone text in the message asks. A quoted one-word string still counts (`"bash" <<EOF`); empty quote
 // pairs and backslashes are dropped first (`ba''sh`, `b\ash`).
 const RUNNER = /(?<![\w.-])(?:(?:bash|sh|zsh|dash|ksh|fish|python[\w.]*|node|deno|bun|perl|ruby|php|eval|source|exec|xargs|ssh|env|command|builtin|hash|enable|trap|read|alias|function)(?![\w.-])|PATH=|printf[ \t]+-\w*v)|\w[ \t]*\([ \t]*\)|(?:^|[;&|(\n])[ \t]*\.(?=[ \t])/
-const risky = (s: string) => RUNNER.test(s.replace(/''|""/g, '').replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, m => /^(['"])[\w.-]+\1$/.test(m) ? m.slice(1, -1) : ' ').replace(/\\/g, ''))
+// The text outside quoted strings; a quoted one-word string stays, an unclosed quote leaves the rest visible. One pass.
+function visible(t: string): string {
+  const s = t.replace(/''|""/g, '')
+  let o = ''
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!
+    if (c !== "'" && c !== '"') { o += c; continue }
+    let j = i + 1
+    if (c === "'") j = s.indexOf("'", j)
+    else { while (j < s.length && s[j] !== '"') j += s[j] === '\\' ? 2 : 1; if (j >= s.length) j = -1 }
+    if (j < 0) { o += s.slice(i); break }
+    const body = s.slice(i + 1, j)
+    o += /^[\w.-]+$/.test(body) ? body : ' '
+    i = j
+  }
+  return o.replace(/\\/g, '')
+}
+const risky = (s: string) => RUNNER.test(visible(s))
+// Drops the quoted strings that hold no expansion (no backtick, backslash or `$(`); an odd one stays and is rejected by the caller. One pass.
+function dropQuoted(s: string): string {
+  let o = ''
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!
+    if (c === "'") { const j = s.indexOf("'", i + 1); if (j >= 0) { i = j; continue } }
+    else if (c === '"') {
+      let j = i + 1
+      while (j < s.length && s[j] !== '"' && s[j] !== '\\' && s[j] !== '`' && !(s[j] === '$' && s[j + 1] === '(')) j++
+      if (s[j] === '"') { i = j; continue }
+    }
+    o += c
+  }
+  return o
+}
 // Only a quoted delimiter is a heredoc: its body is never expanded. An unquoted one (`<<EOF`, `$[1<<2]`) is left analyzed.
 const HEREDOC = /(?<!<)<<(?!<)-?[ \t]*(?:'([^'\n]+)'|"([^"\n]+)")/g
 const HEREDOC_OP = /(?<!<)<<(?!<)/g
 // One simple command or a pipeline of sinks, after any `;` / `&&` / `||` (the earlier commands stay analyzed as text).
 function heredocPrefixOk(prefix: string): boolean {
-  const p = prefix.replace(/\d*>&\d+/g, '').replace(/'[^']*'|"(?:[^"$`\\]|\$(?!\())*"/g, '').replace(/&&/g, ';')
+  const p = dropQuoted(prefix.replace(/(?<!\d)\d*>&\d+/g, '')).replace(/&&/g, ';')
   if (/['"`\\{}()&]|\$[('"[]|[<>]\(/.test(p)) return false
   const last = p.split(/;|\|\|/).pop()!
   return last.split('|').every(sinkText)
 }
 // What follows the delimiter: redirections to a path (quoted or not, `$VAR` / `${VAR}`) and pipes into sinks only.
-const REDIR = /\d*>>?[ \t]*(?:"(?:[^"$`\\]|\$\{\w+\}|\$\w+)*"|'[^']*'|(?:[^\s;&|`()<>$'"\\]|\$\{\w+\}|\$\w+)*)/g
+const REDIR = /(?<!\d)\d*>>?[ \t]*(?:"(?:[^"$`\\]|\$\{\w+\}|\$\w+)*"|'[^']*'|(?:[^\s;&|`()<>$'"\\]|\$\{\w+\}|\$\w+)*)/g
 function heredocRestOk(rest: string): boolean {
-  const r = rest.replace(/\d*>&\d+/g, '').replace(REDIR, '')
+  const r = rest.replace(/(?<!\d)\d*>&\d+/g, '').replace(REDIR, '')
   return !/[;&`()<>\\]|\$[({'"]/.test(r) && r.split('|').slice(1).every(sinkText)
+}
+// A word-start `#` (line start, or after space, tab, `; | & (`) outside quotes and outside heredoc bodies. A comment can hide a
+// quote, which desyncs every quote reader below, so one comment turns all removal off. Before the first `#` the quote
+// state is exact. A quoted-delimiter body is skipped (markdown `# title` is text); an unterminated one counts as a comment.
+const HEREDOC_AT = /<<(?!<)(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)")/y
+function hasComment(cmd: string): boolean {
+  const lines = cmd.split('\n')
+  let q = ''
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!, pend: [string, boolean][] = []
+    for (let k = 0; k < line.length; k++) {
+      const c = line[k]!
+      if (c === '\\' && q !== "'") k++
+      else if (c === '<' && line[k - 1] !== '<' && (q === '' || (q === '"' && /\$\(cat[ \t]+$/.test(line.slice(Math.max(0, k - 40), k))))) {
+        HEREDOC_AT.lastIndex = k
+        const m = HEREDOC_AT.exec(line)
+        if (m) { pend.push([m[2] ?? m[3]!, m[1] === '-']); k += m[0].length - 1 }
+      } else if (q) { if (c === q) q = '' } else if (c === "'" || c === '"') q = c
+      else if (c === '#' && (k === 0 || ' \t;|&('.includes(line[k - 1]!))) return true
+    }
+    for (const [d, dash] of pend) {
+      let j = i + 1
+      while (j < lines.length && (dash ? lines[j]!.replace(/^\t+/, '') : lines[j]) !== d) j++
+      if (j >= lines.length) return true
+      i = j
+    }
+  }
+  return false
 }
 function stripHeredocs(cmd: string): string {
   if (!cmd.includes('<<')) return cmd
@@ -206,15 +266,13 @@ function stripHeredocs(cmd: string): string {
   let q = '', budget = lines.length * 2 + 100 // body scans are bounded overall: linear on adversarial input
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!, inQuote = q !== '', cont = i > 0 && lines[i - 1]!.endsWith('\\')
-    let hash = false
     out.push(line)
     for (let k = 0; k < line.length; k++) {
       const c = line[k]!
       if (c === '\\' && q !== "'") k++
       else if (q) { if (c === q) q = '' } else if (c === "'" || c === '"') q = c
-      else if (c === '#' && (k === 0 || ' \t;|&('.includes(line[k - 1]!))) hash = true // a comment: its `<<` is not a heredoc
     }
-    if (inQuote || q || hash || cont || !line.includes('<<') || budget < 0) continue
+    if (inQuote || q || cont || !line.includes('<<') || budget < 0) continue
     const ms = [...line.matchAll(HEREDOC)], m = ms[0]
     if (!m || ms.length !== 1 || (line.match(HEREDOC_OP)?.length ?? 0) !== 1) continue
     if (!heredocPrefixOk(line.slice(0, m.index)) || !heredocRestOk(line.slice(m.index + m[0].length))) continue
@@ -325,14 +383,36 @@ function blankText(c: string): string {
   return res + c.slice(prev)
 }
 
+// `s.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, f)` in one pass: that regex is quadratic on an unclosed quote. When a start fails (no closer, or a
+// `\` before a line break or the end), every later start before that point fails the same way, so it is skipped.
+function mapQuoted(s: string, f: (m: string) => string): string {
+  let o = '', sqDead = false, dqFail = -1
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!
+    let j = -1
+    if (c === "'" && !sqDead) { j = s.indexOf("'", i + 1); if (j < 0) sqDead = true }
+    else if (c === '"' && i >= dqFail) {
+      j = i + 1
+      while (j < s.length && s[j] !== '"') {
+        if (s[j] !== '\\') j++
+        else if (j + 1 >= s.length || /[\n\r\u2028\u2029]/.test(s[j + 1]!)) { dqFail = j >= s.length ? Infinity : j + 1; j = -1; break }
+        else j += 2
+      }
+      if (j >= s.length) { dqFail = Infinity; j = -1 }
+    }
+    if (j < 0) { o += c; continue }
+    o += f(s.slice(i, j + 1)); i = j
+  }
+  return o
+}
 export function cloneAsk(command: string, powershell = false): string | undefined {
-  if (!powershell) { const text = blankText(stripHeredocs(msgHeredocs(command))); if (!risky(text)) command = text }
+  if (!powershell && !hasComment(command)) { const text = blankText(stripHeredocs(msgHeredocs(command))); if (!risky(text)) command = text }
   if (!powershell && /^\s*(grep|egrep|fgrep)\s/.test(command) && !/[;|&$()<>`\n]/.test(command)) return undefined
   const cont = powershell ? /`\r?\n/g : /\\\r?\n/g
   // A continuation is a space or nothing (`cl\<LF>one`): try both. Bash: backslashes removed, and as `/`; PowerShell: backtick removed, backslash as `/`.
   // Quotes are dropped two ways: plain (a quoted verb or endpoint is seen), and with `;|&` and newlines inside the quotes
   // blanked (a quoted `--jq '. | .'` must not cut the command before the endpoint).
-  const unq = [(s: string) => s.replace(/['"]/g, ''), (s: string) => s.replace(/\\[;|&]/g, ' ').replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, m => m.slice(1, -1).replace(/[;|&\r\n]/g, ' '))]
+  const unq = [(s: string) => s.replace(/['"]/g, ''), (s: string) => mapQuoted(s.replace(/\\[;|&]/g, ' '), m => m.slice(1, -1).replace(/[;|&\r\n]/g, ' '))]
   for (const t of [' ', ''].flatMap(sub => unq.flatMap(f => { const lc = f(command.toLowerCase().replace(cont, sub)); return powershell ? [lc.replace(/`/g, '').replace(/\\/g, '/')] : [lc.replace(/\\/g, ''), lc.replace(/\\/g, '/')] }))) {
     const r = GIT.test(t) && FETCHY.test(t) && REMOTE.exec(t)
     if (r) return repoOf(r[0])
@@ -379,8 +459,7 @@ export function cloneAsk(command: string, powershell = false): string | undefine
 const RUNTIME_LABEL = 'repositório remoto (endpoint montado em tempo de execução)'
 const API_VALUE_FLAGS = /^(--jq|-q|--cache|-h|--header|-x|--method|-f|--field|--raw-field|--input|-t|--template|-p|--preview|--hostname)$/
 function runtimeDownload(command: string, powershell: boolean): string | undefined {
-  const lc = command.toLowerCase().replace(powershell ? /`\r?\n/g : /\\\r?\n/g, ' ')
-    .replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, m => m.replace(/[\s;|&]/g, '\u0001'))
+  const lc = mapQuoted(command.toLowerCase().replace(powershell ? /`\r?\n/g : /\\\r?\n/g, ' '), m => m.replace(/[\s;|&]/g, '\u0001'))
   const dynamic = powershell ? /\$/ : /[$`]/
   for (const seg of lc.split(/[;|&\n]/)) {
     const t = seg.trim().split(/\s+/)
