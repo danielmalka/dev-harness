@@ -181,7 +181,7 @@ Uma chamada de dúvida no meio do build é uma revisão `code` montada pelo mesm
 
 ## Relacionado
 
-Papéis: coordinator, document-validator, reviewer, implementation-planner. Comandos: `/dh-review`, `/dh-discover`, `/dh-secure`, `/dh-plan-loop`, `/dh-auto` (carrega esta skill). Skills: code-review, document-review, security-review (donas dos formatos de veredito que esta skill lê), implementation-planning (dona do formato de saída que "A chamada de planejamento" testa), project-onboarding (`local.yaml` da pasta global é escrito na primeira invocação de revisor de CLI, não pelo setup).
+Papéis: coordinator, document-validator, reviewer, implementation-planner. Comandos: `/dh-review`, `/dh-discover`, `/dh-secure`, `/dh-plan-loop`, `/dh-auto` (carrega esta skill). Skills: code-review, document-review, security-review (donas dos formatos de veredito que esta skill lê), implementation-planning (dona do formato de saída que "A chamada de planejamento" testa), project-onboarding (o setup grava só `media_tools` no `local.yaml` da pasta global; as demais chaves vêm da primeira invocação de revisor de CLI).
 
 ## Caso de prova
 
