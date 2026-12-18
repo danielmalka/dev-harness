@@ -520,14 +520,14 @@ test('cloneAsk: a wrapper, an unknown command with a path, or a write to a scrip
     'script -qc', 'parallel', 'at now', 'batch', 'su -c']
   for (const cmd of [...wrappers.map(x => `${w}${x} ./x.sh`), ...wrappers.map(x => `echo "${BODY}"; ${x} sh`),
     `printf '%s' '${BODY}' > .git/hooks/pre-commit; chmod +x .git/hooks/pre-commit; git commit -m x`, `echo "${BODY}" | tee .husky/pre-commit`,
-    `cat > .git/config <<'EOF'\n[alias]\n${BODY}\nEOF`, `printf '%s' '${BODY}' >> run.py`, `echo "${BODY}" > "$T/x.sh"`, `echo "${BODY}" > x.rb`, `echo "${BODY}" 2>/dev/null >x.js`,
-    `echo "${BODY}" > /repo/.git/hooks/post-merge`, `echo "${BODY}" | tee -a a.bash b.zsh`, `echo "${BODY}" > t.pl`,
+    `cat > .git/config <<'EOF'\n[alias]\n${BODY}\nEOF`, `echo "${BODY}" > "/repo/.git/hooks/x"`,
+    `echo "${BODY}" > /repo/.git/hooks/post-merge`, `echo "${BODY}" | tee -a .husky/a b`, `echo "${BODY}" > ~/.gitattributes`,
     `somecmd ./x.sh; echo "${BODY}"`, `xyz /tmp/a; echo "${BODY}"`, `foo $D/x; echo "${BODY}"`, `foo ~/x; echo "${BODY}"`, `foo ../x; echo "${BODY}"`])
     expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
   for (const cmd of [`go test ./... && git commit -m "${BODY}"`, `git commit -m "${BODY}"`, `dh memory write "${BODY}"`, `mkdir -p x && cat > x/y <<'EOF'\n${BODY}\nEOF`,
     `cat > /tmp/y <<'EOF'\n${BODY}\nEOF`, `cd /tmp && git commit -m "${BODY}"`, `ls ./x && echo "${BODY}"`, `find . -name x && echo "${BODY}"`, `cp ./a /tmp/b && echo "${BODY}"`,
-    `rm -rf /tmp/x && echo "${BODY}"`, `chmod +x ./x && echo "${BODY}"`, `foo > /tmp/y; echo "${BODY}"`, `cat > f <<'EOF'\n${BODY}\nEOF`, `echo "${BODY}" > notes.md`,
-    `echo "${BODY}" > "$T/criterio.md"`, `printf '%s' "${BODY}" | tee log.txt`, `mkdir -p /tmp/x && cat > /tmp/x/TASK.md <<'EOF'\n${BODY}\nEOF`])
+    `rm -rf /tmp/x && echo "${BODY}"`, `chmod +x ./x && echo "${BODY}"`,`cat > f <<'EOF'\n${BODY}\nEOF`, `echo "${BODY}" > notes.md`,
+    `echo "${BODY}" > "$T/criterio.md"`, `printf '%s' '${BODY}' >> run.py`, `echo "${BODY}" > x.rb`, `echo "${BODY}" | tee a.bash b.zsh`,`printf '%s' "${BODY}" | tee log.txt`, `mkdir -p /tmp/x && cat > /tmp/x/TASK.md <<'EOF'\n${BODY}\nEOF`])
     expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
 })
 
@@ -537,6 +537,31 @@ test('cloneAsk: every interpreter, runner and package runner turns the removal o
     const cmd = `${r} x; echo "${BODY}"`
     expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
   }
+})
+
+// CLONE-ASK code review round 9 (dd23cc5): one structural rule. A file write plus any command outside a short text and
+// read list keeps the whole command analyzed; `$(` or a backtick inside double quotes cannot be tracked.
+test('cloneAsk: a file write next to a command that can run it keeps the command analyzed', () => {
+  const cl = `{"scripts":{"x":"${BODY}"}}`
+  for (const cmd of [`cat > package.json <<'EOF'\n${cl}\nEOF\nnpm run x`, `cat > ~/.gitconfig <<'EOF'\n[alias]\n  y = !${BODY}\nEOF\ngit y`,
+    `cat > x.go <<'EOF'\n// ${BODY}\nEOF\ngo run x.go`, `cat > build.rs <<'EOF'\n// ${BODY}\nEOF\ncargo run`, `cat > Dockerfile <<'EOF'\nRUN ${BODY}\nEOF\ndocker build .`,
+    `printf '%s' '${BODY}' > .git/hooks/pre-commit; chmod +x .git/hooks/pre-commit; git commit -m x`, `echo "${BODY}" > .git/config; git status`,
+    `echo "${BODY}" | tee .husky/pre-commit; git commit -m x`, `echo "${BODY}" > ~/.gitconfig; git status`, `echo "${BODY}" > f && go test ./...`, `echo "${BODY}" > f && make`,
+    `echo "${BODY}" > f && git foo`, `echo "${BODY}" > f && git -C x fsck`, `find . -name x > l; echo "${BODY}"`, `tree > l; echo "${BODY}"`, `foo > /tmp/y; echo "${BODY}"`,
+    `echo "${BODY}" | tee a.txt | gh pr view 1`, `echo "${BODY}" >> f; bar`])
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  for (const cmd of [`cat > f <<'EOF'\n${BODY}\nEOF`, `mkdir -p x && cat > x/y <<'EOF'\n${BODY}\nEOF`, `cat > /tmp/y <<'EOF'\n${BODY}\nEOF\ngit add . && git commit -m "x"`,
+    `dh memory write "${BODY}"`, `printf '%s' "${BODY}" | dh triagem antes --pedido-stdin > /dev/null`, `echo "${BODY}" > f && git commit -m x`, `git commit -m "${BODY}"`,
+    `echo "${BODY}" 2>&1 | tee log.txt`, `go test ./... && git commit -m "${BODY}"`, `echo "${BODY}" > f && git status && git log --oneline && git diff`,
+    `echo "${BODY}" 2>/dev/null; echo ok >/dev/null`, `echo "${BODY}" > f; git -C d add -A; git stash; git switch x`])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
+test('cloneAsk: `$(` or a backtick inside double quotes turns the removal off', () => {
+  for (const cmd of [`echo "$(echo ")" # "\n)"; ${BODY}`, `echo "$(true)"; cat <<'EOF'\n${BODY}\nEOF`, 'echo "`true`"; cat <<\'EOF\'\n' + BODY + '\nEOF',
+    `echo "a $(b)"\ncat > f <<'EOF'\n${BODY}\nEOF`])
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  expect(cloneAsk(`git commit -m "$(cat <<'EOF'\n${BODY}\nEOF\n)"`)).toBe(undefined) // the usual message form stays text
 })
 
 // CLONE-ASK code review round 4 (202d9c0).

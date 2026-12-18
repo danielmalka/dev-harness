@@ -225,17 +225,41 @@ const DOT_PATH = new Set(['git', 'ls', 'cd', 'find', 'cp', 'mv', 'du', 'tar', 'r
 const DOT_SKIP = /^(?:then|do|else|elif|if|while|until|time|!)$/
 // Also a command word that is a path (`./x.sh`, `/bin/sh`, `~/x`), a variable or a quoted string runs something written in the
 // same command, and so does `find -exec`. Cost accepted: text written to a file and run by ANOTHER command is not seen.
+// The one structural rule on top: any file write (`>`, `>>`, `tee FILE`; not /dev/null, /dev/stderr or `2>&1`) in a command with
+// a word outside the short text and read list (`git` only with a plain subcommand) keeps everything analyzed: the written
+// file may be run by that word (`npm run`, `go run`, `make`, `docker build`, `git y`). Cost accepted: write a file and run
+// `go test` or `make` or `npm` in the SAME command, and the text cites a clone, and it asks.
+const SHORT_OK = new Set(['cat', 'tee', 'echo', 'printf', 'mkdir', 'cd', 'ls', 'dh', 'head', 'tail', 'wc', 'sort', 'uniq', 'tr', 'cut', 'grep', 'rg', 'diff', 'test', '[', '[[', 'true', 'false',
+  'pwd', 'date', 'stat', 'touch', 'chmod', 'chown', 'cp', 'mv', 'rm', 'basename', 'dirname', 'readlink', 'realpath', 'which', 'sleep', ''])
+const GIT_PLAIN = new Set(['commit', 'tag', 'add', 'status', 'diff', 'log', 'show', 'checkout', 'switch', 'branch', 'stash', 'restore', 'reset', 'rev-parse', 'ls-files'])
+const shortOk = (w: string[], k: number) => w[k] === 'git' ? GIT_PLAIN.has(gitVerb(w.slice(k))) : SHORT_OK.has(w[k] ?? '')
+function writesFile(w: string[], k: number): boolean {
+  const lost = (t: string | undefined) => t !== undefined && t !== '' && !t.startsWith('&') && !/^\/dev\/(?:null|stderr)$/.test(t)
+  for (let j = 0; j < w.length; j++) {
+    const m = /^[\d&]*>>?(.*)$/.exec(w[j]!)
+    if (m) { if (lost(m[1] || w[j + 1])) return true }
+    else if (j > k && w[k] === 'tee' && !w[j]!.startsWith('-') && lost(w[j])) return true
+  }
+  return false
+}
 function dotRisky(v: string): boolean {
-  for (const seg of v.split(/[;&|\n(){}]/)) {
+  const segs = v.split(/[;|\n(){}]|(?<![<>])&(?!>)/).map(seg => { // `2>&1` and `&>f` are redirections, not separators
     const w = seg.trim().split(/\s+/)
     let k = 0 // the command word: past assignments, keywords and redirections (`> f` takes its target)
     for (; k < w.length; k++) {
       const x = w[k]!
       if (ASSIGN.test(x) || DOT_SKIP.test(x)) continue
-      if (/^\d*[<>]/.test(x)) { if (/^\d*[<>]+$/.test(x)) k++; continue }
+      if (/^[\d&]*[<>]/.test(x)) { if (/^[\d&]*[<>]+$/.test(x)) k++; continue }
       break
     }
+    return { w, k }
+  })
+  const writes = segs.some(s => writesFile(s.w, s.k))
+  const delims = new Set([...v.matchAll(/<<-?[ \t]*([\w.-]+)/g)].map(m => m[1]!)) // a heredoc terminator line is no command
+  for (const { w, k } of segs) {
     const c = w[k] ?? ''
+    if (w.length === 1 && delims.has(c)) continue
+    if (writes && !shortOk(w, k)) return true
     if (/^(?:\.{1,2}\/|\/|~\/|\$|\u0003)/.test(c)) return true
     if (c === 'find' && w.some(x => /^-(?:exec|execdir|ok|okdir)$/.test(x))) return true
     if (w.includes('.') && !DOT_PATH.has(c)) return true
@@ -250,15 +274,16 @@ function dotRisky(v: string): boolean {
 }
 const KNOWN_TEXT = new Set(['git', 'gh', 'dh', 'cat', 'tee', 'ls', 'cd', 'go', 'find', 'cp', 'mv', 'mkdir', 'rm', 'echo', 'printf', 'head', 'tail', 'wc', 'sort', 'uniq', 'tr', 'cut', 'grep', 'rg',
   'diff', 'test', '[', '[[', 'true', 'false', 'pwd', 'sleep', 'date', 'which', 'stat', 'tree', 'chmod', 'chown', 'touch', 'basename', 'dirname', 'readlink', 'realpath', ''])
-// A write to a script or a hook (`> x.sh`, `tee .husky/pre-commit`, `> .git/hooks/pre-commit`) next to removable text may be run in the same command.
-const EXEC_DEST = /(?:^|\/)\.git\/(?:hooks\/|config)|(?:^|\/)\.husky\/|\.(?:sh|bash|zsh|py|js|pl|rb)$/
-function writesExec(t: string): boolean {
+// A write into `.git`, `.husky` or a gitconfig is run by git itself (a hook, `core.fsmonitor`), so even `git status` is not safe
+// after it. Read on the raw text, because a quoted destination is only a marker in the text above.
+const GIT_STATE = /(?:^|\/)(?:\.git|\.husky)(?:\/|$)|(?:^|\/)\.?gitconfig$|(?:^|\/)\.gitattributes$/
+function writesGitState(t: string): boolean {
   for (const seg of t.split(/[;&|\n]/)) {
     const w = seg.trim().split(/\s+/).map(x => x.replace(/["']/g, ''))
     for (let j = 0; j < w.length; j++) {
       const x = w[j]!, m = /^\d*>>?(.*)$/.exec(x)
-      if (m) { if (EXEC_DEST.test(m[1] || w[j + 1] || '')) return true }
-      else if (x === 'tee') for (let i = j + 1; i < w.length; i++) if (!w[i]!.startsWith('-') && EXEC_DEST.test(w[i]!)) return true
+      if (m) { if (GIT_STATE.test(m[1] || w[j + 1] || '')) return true }
+      else if (x === 'tee') for (let i = j + 1; i < w.length; i++) if (!w[i]!.startsWith('-') && GIT_STATE.test(w[i]!)) return true
     }
   }
   return false
@@ -315,7 +340,8 @@ function hasComment(cmd: string): boolean {
         const m = HEREDOC_AT.exec(line)
         if (m) { pend.push([m[2] ?? m[3]!, m[1] === '-']); k += m[0].length - 1 }
         else { HEREDOC_UNQUOTED.lastIndex = k; if (HEREDOC_UNQUOTED.test(line)) return true }
-      } else if (!q && c === '$' && (line[k + 1] === "'" || line[k + 1] === '"')) return true // `$'a\'b'`: ANSI-C and translated quotes escape differently, so the quote tracking cannot be trusted
+      } else if (q === '"' && (c === '`' || (c === '$' && line[k + 1] === '(' && !/^\$\(cat[ \t]+<<-?[ \t]*['"]/.test(line.slice(k, k + 40))))) return true // a substitution inside double quotes has its own quoting, which is not followed here (the usual `-m "$(cat <<'EOF'` is)
+      else if (!q && c === '$' && (line[k + 1] === "'" || line[k + 1] === '"')) return true // `$'a\'b'`: ANSI-C and translated quotes escape differently, so the quote tracking cannot be trusted
       else if (q) { if (c === q) q = '' } else if (c === "'" || c === '"') q = c
       else if (c === '#' && (k === 0 || ' \t;|&(){}<>'.includes(line[k - 1]!))) return true
     }
@@ -477,7 +503,7 @@ function mapQuoted(s: string, f: (m: string) => string): string {
   return o
 }
 export function cloneAsk(command: string, powershell = false): string | undefined {
-  if (!powershell && !hasComment(command)) { const text = blankText(stripHeredocs(msgHeredocs(command))); if (!risky(text) && !(text !== command && writesExec(command))) command = text }
+  if (!powershell && !hasComment(command)) { const text = blankText(stripHeredocs(msgHeredocs(command))); if (!risky(text) && !(text !== command && writesGitState(command))) command = text }
   if (!powershell && /^\s*(grep|egrep|fgrep)\s/.test(command) && !/[;|&$()<>`\n]/.test(command)) return undefined
   const cont = powershell ? /`\r?\n/g : /\\\r?\n/g
   // A continuation is a space or nothing (`cl\<LF>one`): try both. Bash: backslashes removed, and as `/`; PowerShell: backtick removed, backslash as `/`.
