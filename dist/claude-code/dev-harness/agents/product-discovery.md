@@ -89,6 +89,9 @@ Carregue e siga a skill do kit `requirements-discovery` para o procedimento de d
 - Comportamento desejado
 - Usuários afetados
 - Fora de escopo
+- Tela: sim | não, com o motivo
+- Mock: o que provou, decisão do dono, data | não se aplica: motivo
+- Referências: até 3 (nome, URL, licença, sha ou data lida, comportamento aproveitado, diferença) | nenhuma referência útil: consulta | não se aplica: motivo
 
 ## Hipóteses
 - Afirmação / como estaria errada
