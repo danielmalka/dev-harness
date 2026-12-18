@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | rascunho emendado em 2026-12-18 conforme o plano; aguardando revalidação |
+| Status | aprovado em 2026-12-18; fatia A em 1.20.0 neste PR, fatia B pendente |
 | Responsável | Daniel Malka |
 | Criado / atualizado | 2026-12-16 / 2026-12-18 |
 | Tickets | a definir pelo planejador: uma tarefa por fatia (A, B); a B depende da A |
