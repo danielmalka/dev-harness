@@ -46,10 +46,22 @@ func TestNoDecisionsMdLeftoverAndNoTemplate(t *testing.T) {
 			return nil
 		})
 	}
-	for _, g := range []string{"*.md", "*.html"} {
-		m, _ := filepath.Glob(filepath.Join(root, "docs", g))
-		files = append(files, m...)
-	}
+	docs := filepath.Join(root, "docs")
+	filepath.WalkDir(docs, func(p string, e os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if e.IsDir() {
+			if rel, _ := filepath.Rel(docs, p); rel == "prd" || rel == "adr" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if ext := filepath.Ext(p); ext == ".md" || ext == ".html" {
+			files = append(files, p)
+		}
+		return nil
+	})
 	if len(files) == 0 {
 		t.Fatal("scan found no files")
 	}
