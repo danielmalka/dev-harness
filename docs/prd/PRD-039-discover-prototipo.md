@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | aprovado em 2026-12-18; fatia A em 1.20.0 neste PR, fatia B pendente |
+| Status | entregue em 1.21.0 |
 | Responsável | Daniel Malka |
 | Criado / atualizado | 2026-12-16 / 2026-12-18 |
 | Tickets | a definir pelo planejador: uma tarefa por fatia (A, B); a B depende da A |
@@ -26,7 +26,7 @@ Não há medição própria do kit sobre esse custo. O PRD não afirma número.
 Dois passos novos no discover. Cada um deixa uma linha de evidência no PRD. A entrega tem duas fatias.
 
 - **Fatia A (núcleo, portátil):** mock em HTML estático clicável, repositório de referência e a linha `Tela`.
-- **Fatia B:** `/dh:setup` e `/dh:doctor` detectam ferramentas de mídia (ex.: hyperframes, remotion) e detectam o que há e o Coordenador grava o resultado no perfil local (`local.yaml` da pasta global). O discover só as oferece ao dono quando presentes. O mock da fatia A não depende delas.
+- **Fatia B:** `/dh:setup` e `/dh:doctor` detectam ferramentas de mídia (ex.: hyperframes, remotion) e o Coordenador grava o resultado no perfil local (`local.yaml` da pasta global). O discover só as oferece ao dono quando presentes. O mock da fatia A não depende delas.
 
 - **Mock.** Artefato descartável feito só para tirar dúvida de produto. Em tarefa com tela (UI nova ou mudança visual de fluxo) o mock é obrigatório. Nas demais, o mock é opcional. Ele mora na pasta global do projeto, fora do repositório em qualquer modo do harness que tenha pasta global (no modo `none` não há; ver R5). O dono o aprova antes do PRD ir ao validador, e o Coordenador o apaga no fim do discover. A versão de verdade se refaz do zero no `builder`.
 - **Repositório de referência.** Em funcionalidade nova, o discover procura projetos abertos que já fazem algo parecido, lê o que importa e registra no PRD o que aproveitou como comportamento. A busca usa `gh search code` e a leitura usa `gh api`, sem pergunta. Clonar só com o ok do dono, nomeando o repositório.
@@ -132,3 +132,27 @@ Termos deste PRD:
 - `<id>` da pasta do mock é o id do PRD (`PRD-039`), por não haver outro id estável no discover.
 - `/dh:auto` encadeia o discover, e a parada para aprovar o mock vale também ali, como as demais decisões do dono; a fatia A confere `.commands/auto.md` e devolve ao Coordenador qualquer contorno.
 - "Funcionalidade nova" exclui correção, refatoração e texto.
+
+## Resumo executado
+
+- **Entregue**: o discover ganhou a linha `Tela`, o mock descartável na pasta global, as referências por busca no GitHub e, na fatia B, a detecção das ferramentas de mídia no setup e no doctor com a oferta no mock, como a Solução descreve (A 1.20.0, PR #137, d2419d2; B 1.21.0). Tudo é texto do kit e testes de prosa; nenhuma regra ficou sem honrar. Revisão de código da B: ver o relatório da PR.
+- **Regras**:
+  - R1, R14, R15: honradas. Texto em pt-BR; o teste de prosa prende a ausência de `AskUserQuestion`, `run_in_background` e `Monitor` e a linha 3 do `discover.md` como `description:` (`internal/kit/discover_mock_prose_test.go`, `TestDiscoverTextIsPortableAndKeepsDescriptionOnLine3`). O texto não depende do `dh decidir`.
+  - R2, R3, R4, R16: honradas. Linha `Tela: sim | não`, o dono fixa antes de qualquer despacho, mock obrigatório sem dispensa com `sim` e validador só após a aprovação registrada no `MEMORY.md`; com `não` o mock é opcional (`.commands/discover.md`, skill `requirements-discovery` passo 10; `TestDiscoverTelaGatesTheValidatorWithoutWaiver`). O `/dh:auto` sempre para na aprovação do mock com `Tela: sim` e, por extensão do Coordenador, para o dono fixar `Tela` (`.commands/auto.md:16`; `TestAutoAlwaysStopsForMockApproval`, `TestAutoStopsForOwnerToFixTela`). Decisão do dono em 2026-12-18 (opção 1), só do registro.
+  - R5: honrada. `<global>/mocks/<id>/` com `<global>` do campo `global` de `dh harness-path --json`, sem caminho digitado; no modo `none` o Coordenador não despacha o mock, pede `dh link` ou `/dh:setup` e espera (`TestDiscoverMockLivesInGlobalFolderAndNoneModeStops`).
+  - R6, R7: honradas. Apaga ao `aprovado` ou `cancelado` só com `<global>` não vazio e caminho resolvido terminando em `mocks/<id>`, e registra o caminho no `MEMORY.md` (`.commands/discover.md:29`; `TestDiscoverMockDeletionIsGuardedAndLogged`); o mock não vira base de código.
+  - R8: honrada. `templates/PRD.md` (linhas 23 a 25) e a skill trazem `Tela:`, `Mock:` e `Referências:` (`TestDiscoverPRDLinesInTemplateSkillAndAgent`).
+  - R9: honrada, só como texto. A escrita sem teto só na pasta do mock está nas três frases (`.agents/product-discovery.md`, `.commands/discover.md`, skill), presas por `TestDiscoverMockWriteIsUnlimitedOnlyInsideTheMockFolder`; não há hook que a imponha, como o PRD já dizia.
+  - R10, R11, R12, R13: honradas no texto. Busca por `gh search code` e leitura por `gh api` sem pergunta, "referência não buscada: <motivo>", clone, tarball e `git fetch` remoto só com ok que nomeia o repositório, até 3 referências com seis campos, "nenhuma referência útil" (`TestDiscoverReferencesAreSearchedByGhWithSixFields`). Nada disso foi exercitado contra o GitHub.
+  - R17: honrada. Cada fatia levou as suas docs no próprio PR (ver Docs). Fatia B: clone limpo ok, só do registro (relato do Coordenador); só testes de `internal/kit` mudaram, sem código de produção novo.
+  - R18: honrada. A linha 3 do `discover.md` segue `description:` (`TestDiscoverKeepsDescriptionOnLine3AfterMediaTools`); `docs/contrato.md` §3 ganhou a chave `media_tools` e `local.yaml.example` a mostra.
+  - R19: honrada. O PRD-040 estava entregue na 1.19.0 antes da fatia A.
+  - R20: honrada. O `/dh:setup` detecta por `command -v hyperframes`, `command -v remotion` ou `node_modules/.bin/remotion`, sem instalar nem rodar `npx`, e grava só a chave `media_tools` (`.commands/setup.md:24`); o `/dh:doctor` segue `writes: nenhum` e só relata (`.commands/doctor.md:9`); o `dh` não lê a chave (`TestSetupDetectsMediaToolsAndWritesOnlyTheKey`, `TestDoctorReportsMediaToolsReadOnly`, `TestMediaToolsKeyIsDocumentedInContractAndExample`).
+  - R21: honrada. O discover só oferece a ferramenta quando `media_tools` a lista, o dono pode ficar com o HTML estático, e com a chave vazia ou ausente não a menciona (`TestDiscoverOffersMediaToolOnlyWhenListed`).
+- **Tickets**:
+  - PRD-039-A (backend): 1.20.0, PR #137 (d2419d2). Dúvida r1 request changes (2 Major, 2 Minor: `auto.md` sem os gates, falta do teste de prosa, apagamento sem guarda de `global` vazio, formato de saída do agente), tratada na fatia (`tasks/PRD-039-A/reports/doubt-opencode-1.md`). Code r1 request changes (1 Major, 2 Minor; `auto.md:16`), r2 approve sem achados (`tasks/PRD-039-A/reports/code-opencode-1.md` e `code-opencode-2.md`).
+  - PRD-039-TA (teste): 8 testes de prosa em `internal/kit/discover_mock_prose_test.go`; QA aprovado. Só do registro: a pasta da tarefa não guarda relatório de QA.
+  - PRD-039-B (backend): 1.21.0. Dúvida r1 request changes (1 Major: sem teste de prosa de `media_tools`; 1 Minor: Status do PRD defasado), tratada pelo TB e por este fechamento (`tasks/PRD-039-B/reports/doubt-opencode-1.md`). Revisão de código da B: ver o relatório da PR.
+  - PRD-039-TB (teste): 5 testes de prosa em `internal/kit/media_tools_prose_test.go`, 6 mutações pegas, clone limpo ok. Só do registro (relato do Coordenador): a pasta da tarefa não guarda relatório de QA.
+- **Docs**: `.commands/discover.md`, `.commands/auto.md`, `.commands/setup.md`, `.commands/doctor.md`, skill `requirements-discovery`, `.agents/product-discovery.md`, `templates/PRD.md`, `docs/contrato.md` §3, `.skills/external-clis/references/local.yaml.example`, `docs/tutorial.html`, `docs/glossario.md` §2 (mock e tela), `CHANGELOG.md` (1.20.0 e 1.21.0), `docs/roadmap.html` (um card por fatia). O orçamento do `discover` na tabela do `/dh:auto` foi medido à mão (5350 bytes na A, 5750 na B); nenhum teste o confere.
+- **Fora de escopo**: tudo o que o Apêndice lista, e ainda subcomando `dh` para criar ou apagar o mock, hook que imponha o limite de escrita do `product-discovery`, o `dh decidir` (cartão 490) e o doctor gravando `media_tools`. Limites da prova: só prosa e testes de prosa; nenhum fluxo real do discover com mock nem do setup ou doctor com ferramenta de mídia foi rodado em sessão.
