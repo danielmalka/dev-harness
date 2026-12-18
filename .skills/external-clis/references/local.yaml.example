@@ -1,4 +1,4 @@
-# Esquema de exemplo de .harness/local.yaml — só dados específicos da máquina.
+# Esquema de exemplo de local.yaml (pasta global do projeto, campo `global` de `dh harness-path --json`) — só dados específicos da máquina.
 # Nunca copie caminhos nem slugs reais da máquina deste repositório para
 # este arquivo: ele é um exemplo, mantido portável com marcadores de posição.
 #

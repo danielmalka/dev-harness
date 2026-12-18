@@ -4,7 +4,7 @@ Padrões de falha generalizados, observados ao invocar essas CLIs como revisores
 
 ## not_installed
 
-- `command -v <binary>` não encontra um binário que está instalado quando o diretório dele fica só no `PATH` de um shell de login. · Consulte `binaries.<binary>` em `.harness/local.yaml` antes de classificar; uma falha de `command -v` sozinha não é `not_installed`.
+- `command -v <binary>` não encontra um binário que está instalado quando o diretório dele fica só no `PATH` de um shell de login. · Consulte `binaries.<binary>` em `local.yaml` da pasta global antes de classificar; uma falha de `command -v` sozinha não é `not_installed`.
 
 ## auth_required
 

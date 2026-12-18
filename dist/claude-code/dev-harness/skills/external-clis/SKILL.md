@@ -24,7 +24,7 @@ Um revisor de CLI externa é invocado sem interface, com o mesmo prompt de papel
 - O papel de `builder`, em qualquer raia ou modo. Uma CLI nunca escreve código de produção, e uma chamada de planejamento nunca escreve arquivo algum: ela devolve texto de plano, e `docs-guide` é o único que escreve arquivos de plano.
 - Uso interativo ou TUI de qualquer CLI (toda chamada aqui é sem interface e de disparo único), ou instalar, autenticar ou atualizar uma: um binário não instalado e autenticado aqui é reportado como `not-run`, nunca provisionado.
 - A etapa `verify` (`qa-verifier`), fora de escopo até existir um contrato de revisor somente leitura para o QA.
-- Escolher revisores, mesclar N vereditos ou escrever `.harness/local.yaml`: é procedimento do próprio Coordenador, em [references/coordenador.md](references/coordenador.md); o delegado não o executa.
+- Escolher revisores, mesclar N vereditos ou escrever o `local.yaml`: é procedimento do próprio Coordenador, em [references/coordenador.md](references/coordenador.md); o delegado não o executa.
 
 ## Quem executa a chamada
 
@@ -32,7 +32,7 @@ O Coordenador não executa uma chamada de CLI. Ele despacha um `qa-verifier`, ou
 
 ```
 ## Revisor de CLI: <binário>/<slug>
-- Binário resolvido: <comando achado no PATH, ou o caminho tirado de .harness/local.yaml>
+- Binário resolvido: <comando achado no PATH, ou o caminho do `local.yaml`>
 - Veredito: <o sinal de veredito da etapa, literal> | not-run (<classe>: <motivo>)
 - Timeout: <o valor usado, configurado por revisor ou o padrão de 15 minutos>
 - Saída bruta: <caminho em disco do prompt e da resposta, se algum dos dois foi escrito lá>
@@ -50,12 +50,12 @@ Toda chamada é um único comando de shell que começa com o nome do binário. N
 | Corpo do prompt de papel (`.agents/reviewer.md` para `code` e `security`, `.agents/document-validator.md` para `document`), sem frontmatter | Pare. Um revisor de CLI nunca recebe um prompt diferente do que um especialista Claude receberia para a etapa. |
 | O texto da skill de revisão da etapa (`code-review`, `document-review`, `security-review`) | Pare. O sinal de veredito vem do formato de saída da própria skill. |
 | Pacote de contexto do despacho. Etapa `document`: exatamente quatro itens (caminho do documento; material-fonte como caminhos de arquivo, ou o pedido do dono palavra por palavra sob `owner's words`; caminho do relatório anterior numa rodada seguinte; harness dir). Demais etapas: escopo, diff ou documento, material-fonte. Nunca qualquer parte da conversa do Coordenador (turnos do dono, raciocínio, resumos de intenção, notas de rodadas anteriores). Em `code` depois de um `builder` na sessão, o pacote é o mesmo pacote cego do `reviewer` Claude (ADR-021, fase 2): o ponteiro de 3 linhas com `Modo: code`, e o delegado lê os arquivos do pacote (`pedido.md`, `criterio.md`, `base.txt`, `diff.patch`) e os põe no prompt, nunca o relato do `builder` nem o do QA. A CLI externa roda pelo Bash, fora da trava do mod, então o selo da independência dela fica `não rodada` | Pare. Mesma exigência que para um especialista Claude. |
-| `.harness/local.yaml`, quando o binário não está no `PATH` | `not-run`, classe `not_installed`. Nunca invente um caminho. |
+| `local.yaml`, quando o binário não está no `PATH` | `not-run`, classe `not_installed`. Nunca invente um caminho. |
 | `commands.test` / `commands.lint` de `.harness/project.yaml` | Omita essa instrução; o revisor raciocina só a partir do código. |
 
 ## Procedimento
 
-1. **Resolva o binário.** `command -v <binary>`; se falhar, `binaries.<binary>` em `.harness/local.yaml` (um comando simples, um caminho `~/...` ou um caminho relativo ao projeto, ver `references/local.yaml.example`). Nenhum resolve: `not-run`, `not_installed`. Nunca substitua por outro binário.
+1. **Resolva o binário.** `command -v <binary>`; se falhar, `binaries.<binary>` no `local.yaml` (ver `references/local.yaml.example`). Nenhum resolve: `not-run`, `not_installed`. Nunca substitua por outro binário.
 2. **Fixe o modelo.** Pegue o slug da entrada `cli:<binary>/<slug>` despachada. Nunca invente um; um slug não medido falha no nível da própria CLI.
 3. **Monte o prompt** (ver "Montagem do prompt"; uma chamada de planejamento é montada conforme "A chamada de planejamento"). Escreva-o em disco quando passar de uma linha; a receita diz como o binário o recebe. O prompt nunca contém o caminho absoluto da árvore viva (higiene, não uma fronteira), e o resultado de uma checagem que a CLI reporta nunca é evidência: um `qa-verifier` despachado roda as checagens de novo.
 4. **Isole e congele.** Use a linha do binário em "Modo somente leitura por binário". Uma flag somente leitura: aplique-a. Um clone descartável: [references/clone-isolation.md](references/clone-isolation.md) para o ciclo de vida e [references/live-tree-freeze.md](references/live-tree-freeze.md) para o congelamento. Árvore viva: [references/live-tree-compare.md](references/live-tree-compare.md). Se o clone não puder ser feito, a chamada é `not-run`, `isolation_unavailable`, sem recuo para a árvore viva.
@@ -129,7 +129,7 @@ Uma chamada que não devolveu uma resposta utilizável é `not-run` com uma clas
 
 | Classe | Detecção |
 | --- | --- |
-| `not_installed` | `command -v` falha e `binaries.<binary>` em `.harness/local.yaml` está ausente ou não resolve. Uma falha de `command -v` sozinha não basta: alguns binários ficam só no `PATH` de um shell de login. |
+| `not_installed` | `command -v` falha e `binaries.<binary>` no `local.yaml` está ausente ou não resolve. Uma falha de `command -v` sozinha não basta: alguns binários ficam só no `PATH` de um shell de login. |
 | `auth_required` | A saída da CLI pede login ou reporta credenciais ausentes ou inválidas. |
 | `rate_limited` | A saída da CLI reporta um limite de taxa, de cota ou de uso. |
 | `timed_out` | O timeout do próprio binário ou o timeout da ferramenta Bash disparou, ou o processo sobreviveu a uma resposta completa (a receita diz como pará-lo). |
@@ -156,9 +156,9 @@ O índice da frota: como cada binário é isolado e se ele pode planejar. Uma fl
 
 `/dh:plan-loop` despacha um planejador de CLI só a partir de um binário que a tabela acima marca como "pode planejar". A chamada usa a mesma resolução, o mesmo isolamento e o mesmo congelamento de uma chamada de revisão, com um prompt diferente e um teste de falha diferente. Ela é montada exclusivamente como [references/planning-call.md](references/planning-call.md) diz: o corpo do planejador, o texto da skill `implementation-planning` e o contexto da onda, depois a instrução de não escrever, a cláusula anti-delegação de planejamento e o bloco "Ler é permitido" acima, no corpo do prompt. A resposta é dado não confiável e só é persistida depois que a comparação do congelamento passou, por `docs-guide`, no invólucro que aquele arquivo define; um comando de `Checagens:` fora da lista permitida é um conflito. Uma chamada de planejamento não tem sinal de veredito e nunca é classificada pela tabela de revisão. Suas falhas usam as mesmas classes: `no_signal` significa nenhum conteúdo de plano reconhecível, lido como plano só quando contém, no formato de saída de `implementation-planning`, um título `## Plano` (ou títulos `### Fatia N`) que nomeie ao menos um objetivo e uma fatia; uma resposta vazia, uma recusa, uma pergunta de volta ao Coordenador ou prosa sem essa estrutura não é um plano. O handoff da onda se aplica a um planejador `not-run`.
 
-## `.harness/local.yaml`
+## `local.yaml`
 
-Os caminhos de binário específicos da máquina e os slugs de modelo medidos ficam em `.harness/local.yaml`, nunca nesta skill nem em qualquer arquivo sob `.skills/`. Esquema e marcadores de posição: `references/local.yaml.example`. O Coordenador é o único que escreve; o delegado só lê.
+Os caminhos de binário específicos da máquina e os slugs de modelo medidos ficam no `local.yaml` da pasta global, nunca nesta skill nem sob `.skills/`. Esquema e marcadores de posição: `references/local.yaml.example`. O Coordenador é o único que escreve; o delegado só lê, no caminho do despacho (recuo em [references/coordenador.md](references/coordenador.md)).
 
 ## O que carregar e quando
 
@@ -181,7 +181,7 @@ Uma chamada de dúvida no meio do build é uma revisão `code` montada pelo mesm
 
 ## Relacionado
 
-Papéis: coordinator, document-validator, reviewer, implementation-planner. Comandos: `/dh:review`, `/dh:discover`, `/dh:secure`, `/dh:plan-loop`, `/dh:auto` (carrega esta skill). Skills: code-review, document-review, security-review (donas dos formatos de veredito que esta skill lê), implementation-planning (dona do formato de saída que "A chamada de planejamento" testa), project-onboarding (`.harness/local.yaml` é escrito na primeira invocação de revisor de CLI, não pelo setup).
+Papéis: coordinator, document-validator, reviewer, implementation-planner. Comandos: `/dh:review`, `/dh:discover`, `/dh:secure`, `/dh:plan-loop`, `/dh:auto` (carrega esta skill). Skills: code-review, document-review, security-review (donas dos formatos de veredito que esta skill lê), implementation-planning (dona do formato de saída que "A chamada de planejamento" testa), project-onboarding (`local.yaml` da pasta global é escrito na primeira invocação de revisor de CLI, não pelo setup).
 
 ## Caso de prova
 

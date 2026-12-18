@@ -114,7 +114,9 @@ Legado: `language` e a antiga chave de idioma do código dentro de `conventions`
 
 Idioma: não há chave de idioma. Commits, PRs, código, comentários e docstrings do projeto são sempre em inglês, sem exceção; um `AGENTS.md`, `CLAUDE.md` ou `README.md` do projeto não muda isso. README, `docs/` e os outros documentos do projeto ficam no idioma que as partes combinarem; a conversa com o operador e os registros do kit são em pt-BR (ADR-011, emenda de 2026-12-05; `.agents/coordinator.md:86`).
 
-### `local.yaml` (no harness dir, só desta máquina)
+### `local.yaml` (na pasta global do projeto, só desta máquina)
+
+Caminho: `<global>/local.yaml`, com `<global>` do campo `global` de `dh harness-path --json`. Recuo (1.19.0): sem ele, o Coordenador lê `<harness dir>/local.yaml` e avisa uma vez; a cópia é dele, por `cp` sem sobrescrever e `cmp`, e a origem fica. O `dh` não lê o arquivo (subcomando nenhum o cria nem o copia).
 
 | Chave | Tipo e valores | Padrão | Quem lê | Fato |
 | --- | --- | --- | --- | --- |
@@ -145,12 +147,12 @@ Congelam os nomes de topo. O conteúdo e os ids dentro de `tasks/` e de `session
 | `<home>/projects/<nome>/` | pasta global do projeto (`global` do `dh harness-path --json`); harness dir no modo global | `internal/harness/global.go:7-12`, `internal/harness/home.go:59-79` |
 | `<home>/projects/<nome>/pdocs/` | documentação do projeto; dado sempre global, nos dois modos | `internal/harness/pdocs.go:8-15` |
 | `<home>/projects/<nome>/mocks/` | mocks do projeto (PRD-039); dado sempre global, conteúdo livre (como `tasks/`) | `docs/prd/PRD-040-dados-sempre-globais.md` |
-| `<home>/projects/<nome>/local.yaml` | nome reservado na pasta global (dado sempre global); até a 1.19.0 (fatia C do PRD-040) o `local.yaml` ainda é lido no harness dir (§3) | `docs/prd/PRD-040-dados-sempre-globais.md` |
+| `<home>/projects/<nome>/local.yaml` | nome reservado na pasta global (dado sempre global); o Coordenador o lê e grava aí desde a 1.19.0 (§3), com recuo ao arquivo antigo do harness dir | `docs/prd/PRD-040-dados-sempre-globais.md` |
 | `<home>/sessions/<session-id>.json` | instantâneo de sessão gravado pelo mod; conteúdo livre | `internal/harness/home.go:38` |
 | `<home>/metrics/<nome>/TRIAGE.md` | registro das decisões de triagem, uma linha por pedido; só o Coordenador escreve; não é harness dir | `internal/harness/metrics.go:7-24` |
 | `<repo>/.harness/` | harness dir no modo repo; vence o modo global | `docs/adr/ADR-007-harness-global.md`, `AGENTS.md:21` |
 
-Dentro do harness dir, os nomes de topo: `project.yaml`, `local.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `FACTS.md`, `REPO-MAP.md`, `tasks/`, `prd/`, `adr/`, `rfc/` e `proposals/`. Um destes marca a pasta como harness dir: `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks`, `prd` (`internal/harness/pdocs.go:24-29`). A pasta global só com `pdocs/`, `mocks/` e `local.yaml` (ao menos um, em qualquer combinação) é dado sempre global (ADR-007, emenda; PRD-040) e não conta como harness dir; a pasta vazia conta. Os três nomes de topo da pasta global são esses; o conteúdo de `mocks/` é livre.
+Dentro do harness dir, os nomes de topo: `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `FACTS.md`, `REPO-MAP.md`, `tasks/`, `prd/`, `adr/`, `rfc/` e `proposals/`. Um destes marca a pasta como harness dir: `project.yaml`, `MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `tasks`, `prd` (`internal/harness/pdocs.go:24-29`). A pasta global só com `pdocs/`, `mocks/` e `local.yaml` (ao menos um, em qualquer combinação) é dado sempre global (ADR-007, emenda; PRD-040) e não conta como harness dir; a pasta vazia conta. Os três nomes de topo da pasta global são esses; o conteúdo de `mocks/` é livre.
 
 Na árvore do projeto: `REVIEW.md` na raiz (o guia de revisão, quando o `review_guide` aponta para ele; `.skills/project-onboarding/SKILL.md:67`) e `.worktrees/<id>/`, ignorado pelo git (`.commands/setup.md:22,47`, `.commands/build.md:35-36`).
 
