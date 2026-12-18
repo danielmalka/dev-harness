@@ -352,6 +352,17 @@ test('cloneAsk: text stripping runs in linear time and keeps a real clone',{ tim
   expect(scalesLinearly(n => cloneAsk('git commit -m "x" -m "y" '.repeat(n) + real), 5000)).toBe(true)
 })
 
+// CLONE-ASK extended round 4 (bc8372b): the heredoc delimiter is the whole word, so text glued to a quote is another delimiter.
+test('cloneAsk: only a delimiter that is exactly one quoted segment is a heredoc', () => {
+  for (const cmd of [`cat <<'A'B\nx\nAB\n${BODY}\nA`, `cat <<"A"B\nx\nAB\n${BODY}\nA`, `cat <<-'A'B\nx\nAB\n${BODY}\nA`, `cat <<'A''B'\nx\nAB\n${BODY}\nA`,
+    `cat <<'A'"B"\nx\nAB\n${BODY}\nA`, `cat <<x'y'\nx\nxy\n${BODY}\nx`, `cat <<\\A\nx\nA\n${BODY}\nA`, `cat <<'A'\\ \nx\nA\n${BODY}\nA`, `cat <<'A'x > f\nx\nAx\n${BODY}\nA`,
+    `cat <<"A"'B' | cat\nx\nAB\n${BODY}\nA`, `cat <<'A'$X\nx\nA\n${BODY}\nA`])
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  for (const cmd of [`cat <<'EOF'\n${BODY}\nEOF`, `cat <<"EOF"\n${BODY}\nEOF`, `cat <<-'EOF'\n\t${BODY}\n\tEOF`, `cat <<'EOF' > f\n${BODY}\nEOF`, `cat <<'EOF' | cat\n${BODY}\nEOF`,
+    `cat <<'EOF'>f\n${BODY}\nEOF`, `grep x <<'END_1' 2>/dev/null\n${BODY}\nEND_1`])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
 // CLONE-ASK extended round 3 (717c6a5): the short "text only" lists shrink to what is provably inert.
 test('cloneAsk: sort, uniq, rg and a dh that runs git are not text-only next to a file write', () => {
   const p = `printf '%s\\n' '#!/bin/sh' '${BODY} /tmp/r' > /tmp/p && chmod +x /tmp/p`

@@ -124,7 +124,8 @@ function dropQuoted(s: string): string {
   return o
 }
 // Only a quoted delimiter is a heredoc: its body is never expanded. An unquoted one (`<<EOF`, `$[1<<2]`) is left analyzed.
-const HEREDOC = /(?<!<)<<(?!<)-?[ \t]*(?:'([^'\n]+)'|"([^"\n]+)")/g
+// The delimiter is the whole word: exactly one quoted segment with nothing glued after it (`<<'A'B` ends at `AB`), else it is no heredoc here.
+const HEREDOC = /(?<!<)<<(?!<)-?[ \t]*(?:'([^'\n\\$`\s"]+)'|"([^"\n\\$`\s']+)")(?=$|[ \t;|&<>()])/g
 const HEREDOC_OP = /(?<!<)<<(?!<)/g
 // One simple command or a pipeline of sinks, after any `;` / `&&` / `||` (the earlier commands stay analyzed as text).
 function heredocPrefixOk(prefix: string): boolean {
@@ -142,8 +143,8 @@ function heredocRestOk(rest: string): boolean {
 // A `$'` or `$"` outside quotes counts the same (the quote readers below do not follow their escapes). A word-start `#` (line start, or after space, tab or any of `; | & ( ) { } < >`, a superset on purpose: `${#x}` counts too) outside quotes and outside heredoc bodies. A comment can hide a
 // quote, which desyncs every quote reader below, so one comment turns all removal off. Before the first `#` the quote
 // state is exact. A quoted-delimiter body is skipped (markdown `# title` is text); an unterminated one counts as a comment.
-const HEREDOC_AT = /<<(?!<)(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)")/y
-const HEREDOC_UNQUOTED = /<<(?!<)-?[ \t]*(?=[^\s'"])/y // an unquoted delimiter expands the body, which can hold a nested `<<'X'` that is not one
+const HEREDOC_AT = /<<(?!<)(-?)[ \t]*(?:'([^'\n\\$`\s"]+)'|"([^"\n\\$`\s']+)")(?=$|[ \t;|&<>()])/y
+const HEREDOC_UNQUOTED = /<<(?!<)-?[ \t]*(?=\S)/y // any other delimiter word (unquoted, glued text, `<<\A`) expands or ends elsewhere: all removal off
 function hasComment(cmd: string): boolean {
   const lines = cmd.split('\n')
   let q = ''
