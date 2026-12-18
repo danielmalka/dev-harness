@@ -118,7 +118,7 @@ function dropQuoted(s: string): string {
     else if (c === '"') {
       let j = i + 1
       while (j < s.length && s[j] !== '"' && s[j] !== '\\' && s[j] !== '`' && !(s[j] === '$' && s[j + 1] === '(')) j++
-      if (s[j] === '"') { o += /^(?:[^$]|\$\w+|\$\{\w+\})*$/.test(s.slice(i + 1, j)) ? PATH_ARG : QUOTED_TEXT; i = j; continue }
+      if (s[j] === '"') { o += /^(?:[^$]|\$\w|\$\{\w+\})*$/.test(s.slice(i + 1, j)) ? PATH_ARG : QUOTED_TEXT; i = j; continue }
     }
     o += c
   }
@@ -136,7 +136,7 @@ function heredocPrefixOk(prefix: string): boolean {
   return last.split('|').every(sinkText)
 }
 // What follows the delimiter: redirections to a path (quoted or not, `$VAR` / `${VAR}`) and pipes into sinks only.
-const REDIR = /(?<!\d)\d*>>?[ \t]*(?:"(?:[^"$`\\]|\$\{\w+\}|\$\w+)*"|'[^']*'|(?:[^\s;&|`()<>$'"\\]|\$\{\w+\}|\$\w+)*)/g
+const REDIR = /(?<!\d)\d*>>?[ \t]*(?:"(?:[^"$`\\]|\$\{\w+\}|\$\w)*"|'[^']*'|(?:[^\s;&|`()<>$'"\\]|\$\{\w+\}|\$\w)*)/g
 function heredocRestOk(rest: string): boolean {
   const r = rest.replace(/(?<!\d)\d*>&\d+/g, '').replace(REDIR, '')
   return !/[;&`()<>\\]|\$[({'"]/.test(r) && r.split('|').slice(1).every(sinkText)
@@ -235,7 +235,7 @@ function lexSegments(c: string): Seg[] | undefined {
   return segs
 }
 // A quoted value that is text: `$X`, `${X}` and escapes are fine, `$(`, a backtick or `${X:-..}` are not (disjoint alternatives, linear).
-const QV = `'[^']*'|"(?:[^"$\\\\]|\\\\.|\\$\\w+|\\$\\{\\w+\\})*"`
+const QV = `'[^']*'|"(?:[^"$\\\\]|\\\\.|\\$\\w|\\$\\{\\w+\\})*"`
 // The usual commit / PR text, `-m "$(cat <<'EOF'` ... `EOF` newline `)"`: only `cat`, a quoted delimiter, the first line equal to
 // the delimiter ends it and `)"` follows at once; the value after a git commit / gh pr|issue create|edit|comment flag becomes `''`.
 // Any other shape is left alone (analyzed). One scan per heredoc, and the first failure stops the pass.

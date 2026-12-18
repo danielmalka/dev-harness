@@ -350,6 +350,20 @@ test('cloneAsk: text stripping runs in linear time and keeps a real clone',{ tim
   expect(scalesLinearly(n => cloneAsk('git commit -m "x" -m "y" '.repeat(n) + real), 5000)).toBe(true)
 })
 
+// CLONE-ASK extended round 6 (24ec695): `(?:[^$]|\$\w+)*` had two parses for `$ab`, so a failing value cost 2^N. Each entry
+// point below ends in a clone that must still be asked about, and grows with n (scalesLinearly: n against 4n, best of 3).
+test('cloneAsk: a long run of $NAME groups ending in `$!` is read in linear time', { timeoutMs: 60_000 }, () => {
+  const v = (n: number) => '$ab'.repeat(n) + '$!'
+  const inputs: [string, (n: number) => string][] = [
+    ['heredoc line', n => `cat "${v(n)}" <<'EOF'\n${BODY}\nEOF\n${BODY}`], ['message window', n => `git commit -m "${v(n)}" -m "$(cat <<'EOF'\n${BODY}\nEOF\n)"\n${BODY}`],
+    ['glued value', n => `git commit --message="${v(n)}"\n${BODY}`], ['redirection', n => `cat <<'EOF' > "${v(n)}"\nx\nEOF\n${BODY}`],
+    ['unquoted redirection', n => `cat <<'EOF' > ${v(n)}\nx\nEOF\n${BODY}`], ['assignment', n => `X="${v(n)}" cat <<'EOF'\nx\nEOF\n${BODY}`],
+  ]
+  for (const [name, make] of inputs) expect([name, cloneAsk(make(20000)), scalesLinearly(k => cloneAsk(make(k)), 5000)]).toEqual([name, 'o/r', true])
+  for (const cmd of [`cat "$HOME/x" <<'EOF'\n${BODY}\nEOF`, `git commit -m "a $B c" -m "$(cat <<'EOF'\n${BODY}\nEOF\n)"`, `git commit -m "a $B c \${B} ${BODY}"`, `cat <<'EOF' > "$T/\${N}x"\n${BODY}\nEOF`])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
 // CLONE-ASK extended round 5 (07871be): a runner name inside a path (`internal/time`, `src/env`) is a directory, not a command.
 test('cloneAsk: a runner name glued to a slash in an argument is no runner', () => {
   for (const cmd of [`git add internal/time && git commit -m "${BODY}"`, `cd packages/node && git commit -m "${BODY}"`, `ls src/env && echo "${BODY}"`,
