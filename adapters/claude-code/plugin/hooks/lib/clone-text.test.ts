@@ -350,6 +350,26 @@ test('cloneAsk: text stripping runs in linear time and keeps a real clone',{ tim
   expect(scalesLinearly(n => cloneAsk('git commit -m "x" -m "y" '.repeat(n) + real), 5000)).toBe(true)
 })
 
+// CLONE-ASK extended round 7 (29678b9): a quoted heredoc that is NOT removed still has its body read line by line, so a
+// `cat <<'X'` inside it was cut out. Any heredoc left with a body keeps the whole command analyzed.
+test('cloneAsk: a heredoc that stays keeps every removal off, so a nested one cannot hide a clone', () => {
+  const inner = `cat <<'X'\n${BODY}\nX`
+  for (const r of ['julia', 'Rscript -', 'java', 'psql', 'osascript', 'ruby', 'php', 'perl', 'unknowncmd', 'python3 -', 'bash', 'sh', 'node', 'sqlite3', 'ed', 'vim -', 'm4', 'irb'])
+    for (const cmd of [`${r} <<'EOF'\n${inner}\nEOF`, `${r} <<'EOF'\ngit commit -m "$(cat <<'Y'\n${BODY}\nY\n)"\nEOF`, `x=$(${r} <<'EOF'\n${inner}\nEOF\n)`,
+      `${r} <<'EOF' <<'B'\n${inner}\nEOF\nB`, `${r} <<'EOF'\necho "x" ; ${inner}\nEOF`])
+      expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  for (const cmd of [`cat <<'EOF'\n${BODY}\nEOF`, `dh memory write <<'EOF'\n${BODY}\nEOF`, `git commit -m "$(cat <<'EOF'\n${BODY}\nEOF\n)"`, `cat > f <<'EOF'\n${inner}\nEOF`])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
+test('cloneAsk: the interpreters a heredoc usually feeds turn the removal off', () => {
+  for (const r of ['julia', 'Rscript', 'R', 'java', 'jshell', 'groovy', 'kotlin', 'scala', 'clojure', 'sqlite3', 'psql', 'mysql', 'osascript', 'gdb', 'lldb', 'ghci', 'irb', 'pry', 'nu',
+    'elvish', 'xonsh', 'ex', 'vim', 'vi', 'ed', 'emacs', 'm4']) {
+    const cmd = `${r} x; echo "${BODY}"`
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  }
+})
+
 // CLONE-ASK extended round 6 (24ec695): `(?:[^$]|\$\w+)*` had two parses for `$ab`, so a failing value cost 2^N. Each entry
 // point below ends in a clone that must still be asked about, and grows with n (scalesLinearly: n against 4n, best of 3).
 test('cloneAsk: a long run of $NAME groups ending in `$!` is read in linear time', { timeoutMs: 60_000 }, () => {

@@ -38,7 +38,7 @@ const sinkText = (s: string) => isSink(s.trim().split(/\s+/))
 // `bash x.sh` with clone text in the message asks. A quoted one-word string still counts (`"bash" <<EOF`); empty quote
 // pairs and backslashes are dropped first (`ba''sh`, `b\ash`).
 // A `/` glued before or after the word makes it a path part (`internal/time`, `src/env`), not a command; a path as the COMMAND is dotRisky's.
-const RUNNER =/(?<![\w./-])(?:(?:bash|sh|zsh|dash|ksh|fish|python[\w.]*|node|deno|bun|perl|ruby|php|eval|source|exec|xargs|ssh|env|command|builtin|hash|enable|trap|read|alias|unalias|function|make|[gmn]?awk|sed|rbash|ksh93|t?csh|lua[\w.]*|pwsh|powershell|tclsh|busybox|expect|tsx|ts-node|bunx|npx|pnpx|uvx|pipx|nohup|sudo|doas|timeout|nice|ionice|setsid|watch|stdbuf|time|strace|ltrace|chroot|unshare|flock|script|parallel|at|batch|su)(?![\w./-])|PATH=|printf[ \t]+-\w*v)|\w[ \t]*\([ \t]*\)/
+const RUNNER =/(?<![\w./-])(?:(?:bash|sh|zsh|dash|ksh|fish|python[\w.]*|node|deno|bun|perl|ruby|php|eval|source|exec|xargs|ssh|env|command|builtin|hash|enable|trap|read|alias|unalias|function|make|[gmn]?awk|sed|rbash|ksh93|t?csh|lua[\w.]*|pwsh|powershell|tclsh|busybox|expect|tsx|ts-node|bunx|npx|pnpx|uvx|pipx|julia|Rscript|R|java|jshell|groovy|kotlin|scala|clojure|sqlite3|psql|mysql|osascript|gdb|lldb|ghci|irb|pry|nu|elvish|xonsh|ex|vim|vi|ed|emacs|m4|nohup|sudo|doas|timeout|nice|ionice|setsid|watch|stdbuf|time|strace|ltrace|chroot|unshare|flock|script|parallel|at|batch|su)(?![\w./-])|PATH=|printf[ \t]+-\w*v)|\w[ \t]*\([ \t]*\)/
 // The text outside quoted strings; a quoted one-word string stays, an unclosed quote leaves the rest visible. One pass.
 function visible(t: string): string {
   const s = t.replace(/''|""/g, '')
@@ -323,8 +323,23 @@ export function mapQuoted(s: string, f: (m: string) => string): string {
   return o
 }
 // The command without its inert text, or the command itself when anything is doubtful (a comment, odd quoting, a runner).
+// A quoted heredoc that is still there with a body (its receiver was not text, or it could not be read) has a body that no reader
+// above understands: a nested `<<'X'` in it was cut out as if it were real. A removed one is an opener followed at once by its terminator.
+function liveHeredoc(text: string): boolean {
+  if (!text.includes('<<')) return false
+  const lines = text.split('\n')
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!
+    if (!line.includes('<<')) continue
+    const ms = [...line.matchAll(HEREDOC)]
+    if (ms.length !== (line.match(HEREDOC_OP)?.length ?? 0) || ms.length > 1) return true
+    const m = ms[0]
+    if (m && (m[0].startsWith('<<-') ? lines[i + 1]?.replace(/^\t+/, '') : lines[i + 1]) !== (m[1] ?? m[2])) return true
+  }
+  return false
+}
 export function stripText(command: string): string {
   if (hasComment(command)) return command
   const text = blankText(stripHeredocs(msgHeredocs(command)))
-  return risky(text) ? command : text
+  return risky(text) || liveHeredoc(text) ? command : text
 }
