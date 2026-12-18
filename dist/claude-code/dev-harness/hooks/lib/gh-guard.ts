@@ -182,7 +182,7 @@ const ASSIGN = /^[A-Za-z_]\w*=/
 // or alias, a new PATH), nothing is removed and the whole command stays analyzed. Cost accepted: a commit chained to
 // `bash x.sh` with clone text in the message asks. A quoted one-word string still counts (`"bash" <<EOF`); empty quote
 // pairs and backslashes are dropped first (`ba''sh`, `b\ash`).
-const RUNNER = /(?<![\w.-])(?:(?:bash|sh|zsh|dash|ksh|fish|python[\w.]*|node|deno|bun|perl|ruby|php|eval|source|exec|xargs|ssh|env|command|builtin|hash|enable|trap|read|alias|function)(?![\w.-])|PATH=|printf[ \t]+-\w*v)|\w[ \t]*\([ \t]*\)|(?:^|[;&|(\n])[ \t]*\.(?=[ \t])/
+const RUNNER = /(?<![\w.-])(?:(?:bash|sh|zsh|dash|ksh|fish|python[\w.]*|node|deno|bun|perl|ruby|php|eval|source|exec|xargs|ssh|env|command|builtin|hash|enable|trap|read|alias|unalias|function)(?![\w.-])|PATH=|printf[ \t]+-\w*v)|\w[ \t]*\([ \t]*\)|(?:^|[;&|(){\n!]|(?<![\w.-])(?:then|do|else|elif|if|while|until|time)[ \t]+)[ \t]*\.(?=[ \t]|$)/
 // The text outside quoted strings; a quoted one-word string stays, an unclosed quote leaves the rest visible. One pass.
 function visible(t: string): string {
   const s = t.replace(/''|""/g, '')
@@ -232,7 +232,7 @@ function heredocRestOk(rest: string): boolean {
   const r = rest.replace(/(?<!\d)\d*>&\d+/g, '').replace(REDIR, '')
   return !/[;&`()<>\\]|\$[({'"]/.test(r) && r.split('|').slice(1).every(sinkText)
 }
-// A word-start `#` (line start, or after space, tab, `; | & (`) outside quotes and outside heredoc bodies. A comment can hide a
+// A word-start `#` (line start, or after space, tab or any of `; | & ( ) { } < >`, a superset on purpose: `${#x}` counts too) outside quotes and outside heredoc bodies. A comment can hide a
 // quote, which desyncs every quote reader below, so one comment turns all removal off. Before the first `#` the quote
 // state is exact. A quoted-delimiter body is skipped (markdown `# title` is text); an unterminated one counts as a comment.
 const HEREDOC_AT = /<<(?!<)(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)")/y
@@ -249,7 +249,7 @@ function hasComment(cmd: string): boolean {
         const m = HEREDOC_AT.exec(line)
         if (m) { pend.push([m[2] ?? m[3]!, m[1] === '-']); k += m[0].length - 1 }
       } else if (q) { if (c === q) q = '' } else if (c === "'" || c === '"') q = c
-      else if (c === '#' && (k === 0 || ' \t;|&('.includes(line[k - 1]!))) return true
+      else if (c === '#' && (k === 0 || ' \t;|&(){}<>'.includes(line[k - 1]!))) return true
     }
     for (const [d, dash] of pend) {
       let j = i + 1
@@ -297,7 +297,7 @@ function lexSegments(c: string): Seg[] | undefined {
   for (let i = 0; i < c.length; i++) {
     const ch = c[i]!, nx = c[i + 1]
     if (ch === ' ' || ch === '\t') end(i)
-    else if (ch === '#' && (ws < 0 || c[i - 1] === '(')) return undefined // a comment: what follows is not what bash runs, analyze everything
+    else if (ch === '#' && (ws < 0 || '(){}<>;&|'.includes(c[i - 1]!))) return undefined // a comment: what follows is not what bash runs, analyze everything
     else if ((ch === '&' && (c[i - 1] === '>' || c[i - 1] === '<' || nx === '>')) || (ch === '|' && c[i - 1] === '>')) touch(i, false) // `2>&1`, `&>`, `>|` are redirections
     else if (ch === ';' || ch === '&' || ch === '|' || ch === '\n') {
       end(i)

@@ -429,6 +429,27 @@ test('cloneAsk: a comment outside a heredoc body keeps the whole command analyze
   ]) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
 })
 
+// CLONE-ASK code review round 3 (11d0c14): a `#` after `)` `<` `>` `{` `}` is a comment too, and `.` / the runners count after
+// `then` `do` `else` `{` `(` `&&` `||`, not only first in the segment.
+test('cloneAsk: a comment after `)` `<` `>` `{` `}` keeps the whole command analyzed', () => {
+  const tail = `"\necho "\ncat <<'EOF'\n"\n${BODY}\nEOF`
+  for (const cmd of [`(echo ok)# ${tail}`, `echo ok>#${tail}`, `cat < f# ${tail}`.replace('f#', '#'), `{ echo ok; }# ${tail}`, `{# ${tail}`, `echo ok;}# ${tail}`,
+    `echo \${#x} "${BODY}"`, `echo ok >f #${tail}`])
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+})
+
+test('cloneAsk: an interpreter or `.` after a keyword, brace, subshell or && || turns the text removal off', () => {
+  const words = ['. ./f', 'source ./f', 'eval x', 'exec x', 'bash', 'sh', 'zsh', 'dash', 'ksh', 'fish', 'python3', 'node', 'deno', 'bun', 'perl', 'ruby', 'php',
+    'xargs', 'ssh', 'env', 'command', 'builtin', 'hash', 'enable', 'trap x', 'alias a=b', 'unalias cat', 'function f', 'printf -v x y', 'read x', 'f() { :; }']
+  for (const pre of ['', 'then ', 'do ', 'else ', 'elif ', '{ ', '( ', 'true && ', 'false || ', '! ', 'while ', 'if '])
+    for (const w of words) {
+      const cmd = `${pre}${w}; echo "${BODY}"`
+      expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+    }
+  // control: `git add .` is not a `.` command, so the commit text still goes
+  expect(cloneAsk(`git add . && git commit -m "${BODY}"`)).toBe(undefined)
+})
+
 // CLONE-ASK code review round 2: regexes with quadratic backtracking. Each input ends in a real clone and must still ask.
 test('cloneAsk: pathological quotes and digits run fast and still ask', { timeoutMs: 30_000 }, () => {
   const inputs = [
