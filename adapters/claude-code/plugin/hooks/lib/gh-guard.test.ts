@@ -491,6 +491,28 @@ test('cloneAsk: git -C with a plain variable or quoted path is text; a command o
     expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
 })
 
+// CLONE-ASK code review round 7 (7f2d926).
+test('cloneAsk: an unquoted heredoc delimiter expands its body, so it turns all removal off', () => {
+  for (const cmd of [`cat <<EOF\ncat <<'X'\n$(${BODY})\nX\nEOF`, `cat <<-EOF\n\tcat <<'X'\n$(${BODY})\n\tX\n\tEOF`, `cat <<EOF\ncat <<'X'\n\`${BODY}\`\nX\nEOF`,
+    `cat <<\\EOF\ncat <<'X'\n${BODY}\nX\nEOF`, `cat <<E.OF\ncat <<"X"\n$(${BODY})\nX\nE.OF`, `cat <<EOF > f\ncat <<'X'\n$(${BODY})\nX\nEOF`,
+    `x=$[1<<2]\ncat <<'EOF'\n${BODY}\nEOF\n${BODY}`])
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  for (const cmd of [`cat > f <<'EOF'\ntext ${BODY}\nEOF`, `cat > f <<-'EOF'\n\ttext ${BODY}\n\tEOF`, `cat <<"EOF" > f\n${BODY} $(x)\nEOF`, `git commit -F - <<'EOF'\n${BODY}\nEOF`])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
+test('cloneAsk: text written to a file and run in the same command keeps the whole command analyzed', () => {
+  const w = `printf '%s\\n' '${BODY}' > x.sh && chmod +x x.sh && `
+  for (const cmd of [`${w}./x.sh`, `${w}"/bin/sh" x.sh`, `${w}../x.sh`, `${w}/tmp/x.sh`, `${w}~/x.sh`, `${w}$D/x.sh`, `${w}"$D"/x.sh`, `${w}make -f x.sh`,
+    `echo "${BODY}" > f.awk && awk -f f.awk`, `echo "${BODY}" > f.awk && gawk -f f.awk`, `echo "${BODY}" > x.sed && sed -f x.sed y`, `echo "${BODY}" > x; find . -name x -exec cat {} +`,
+    `echo "${BODY}" | tee x.sh; if true; then ./x.sh; fi`, `echo "${BODY}" > x.sh; { ./x.sh; }`, `echo "${BODY}" > x.sh; >/dev/null ./x.sh`, `echo "${BODY}" > x.sh; FOO=1 ./x.sh`])
+    expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+  for (const cmd of [`cat > f <<'EOF'\ntext ${BODY}\nEOF`, `git commit -m "${BODY}"`, `dh memory write "${BODY}"`, `go test ./... && git commit -m "${BODY}"`,
+    `mkdir -p x && cat > x/y <<'EOF'\n${BODY}\nEOF`, `cd /tmp && git commit -m "${BODY}"`, `find . -name x && echo "${BODY}"`, `echo "${BODY}" > notes.txt`,
+    `git add . && git commit -m "${BODY}"`, `ls ./x && echo "${BODY}"`, `cat ./x > /tmp/y && echo "${BODY}"`])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
 // CLONE-ASK code review round 4 (202d9c0).
 test('cloneAsk: each of `<` `>` `)` `}` `;` `&` `|` `(` `{` right before a # is a comment', () => {
   for (const c of ['<', '>', ')', '}', ';', '&', '|', '(', '{']) {

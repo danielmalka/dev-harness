@@ -166,8 +166,8 @@ const repoOf = (a: string) => (a.replace(/[;&|)<>]+$/, '').replace(/^[\w.-]{2,}:
 // Text is not a download: a heredoc body and the quoted arguments of commands that only print or store text are
 // dropped before the net runs. Fail-safe: anything not clearly inert (an unknown receiver, a `$(` or backtick, a
 // backslash, an open quote, a pipe into a command that could run the text) keeps the text analyzed. Bash only.
-// shortcut: text written to a file and run later (`cat > x.sh <<EOF` then `bash x.sh`) is no longer seen; the next
-// command is what runs, and a clone inside it still asks.
+// shortcut: text written to a file in one command and run by ANOTHER command (`cat > x.sh <<'EOF'`, later `bash x.sh`) is
+// not seen; a runner or a path command in the same command turns the removal off, and a clone inside the later command still asks.
 // Commands whose stdin is data, never code. `git` and `gh` are not here as plain receivers: an alias or an extension
 // runs the body (`git -c alias.y='!bash' y`), so only the exact text subcommands count (`git commit|tag`, `gh pr|issue
 // create|edit|comment`). `git -c` (a config alias) fails the match, and so does anything but `-C <dir>` before the subcommand.
@@ -202,7 +202,7 @@ const sinkText = (s: string) => isSink(s.trim().split(/\s+/))
 // or alias, a new PATH), nothing is removed and the whole command stays analyzed. Cost accepted: a commit chained to
 // `bash x.sh` with clone text in the message asks. A quoted one-word string still counts (`"bash" <<EOF`); empty quote
 // pairs and backslashes are dropped first (`ba''sh`, `b\ash`).
-const RUNNER = /(?<![\w.-])(?:(?:bash|sh|zsh|dash|ksh|fish|python[\w.]*|node|deno|bun|perl|ruby|php|eval|source|exec|xargs|ssh|env|command|builtin|hash|enable|trap|read|alias|unalias|function)(?![\w.-])|PATH=|printf[ \t]+-\w*v)|\w[ \t]*\([ \t]*\)/
+const RUNNER = /(?<![\w.-])(?:(?:bash|sh|zsh|dash|ksh|fish|python[\w.]*|node|deno|bun|perl|ruby|php|eval|source|exec|xargs|ssh|env|command|builtin|hash|enable|trap|read|alias|unalias|function|make|[gmn]?awk|sed)(?![\w.-])|PATH=|printf[ \t]+-\w*v)|\w[ \t]*\([ \t]*\)/
 // The text outside quoted strings; a quoted one-word string stays, an unclosed quote leaves the rest visible. One pass.
 function visible(t: string): string {
   const s = t.replace(/''|""/g, '')
@@ -215,7 +215,7 @@ function visible(t: string): string {
     else { while (j < s.length && s[j] !== '"') j += s[j] === '\\' ? 2 : 1; if (j >= s.length) j = -1 }
     if (j < 0) { o += s.slice(i); break }
     const body = s.slice(i + 1, j)
-    o += /^[\w.-]+$/.test(body) ? body : ' '
+    o += /^[\w.-]+$/.test(body) ? body : '\u0003' // a marker keeps a quoted command word visible to dotRisky
     i = j
   }
   return o.replace(/\\/g, '')
@@ -223,10 +223,11 @@ function visible(t: string): string {
 // A whole-word `.` is `source` unless the segment's command is one where `.` is only a path (`git add .`, `ls .`, `go build .`).
 const DOT_PATH = new Set(['git', 'ls', 'cd', 'find', 'cp', 'mv', 'du', 'tar', 'rsync', 'grep', 'rg', 'diff', 'go', 'rm', 'chmod', 'chown', 'cat', 'stat', 'tree'])
 const DOT_SKIP = /^(?:then|do|else|elif|if|while|until|time|!)$/
+// Also a command word that is a path (`./x.sh`, `/bin/sh`, `~/x`), a variable or a quoted string runs something written in the
+// same command, and so does `find -exec`. Cost accepted: text written to a file and run by ANOTHER command is not seen.
 function dotRisky(v: string): boolean {
   for (const seg of v.split(/[;&|\n(){}]/)) {
     const w = seg.trim().split(/\s+/)
-    if (!w.includes('.')) continue
     let k = 0 // the command word: past assignments, keywords and redirections (`> f` takes its target)
     for (; k < w.length; k++) {
       const x = w[k]!
@@ -234,7 +235,10 @@ function dotRisky(v: string): boolean {
       if (/^\d*[<>]/.test(x)) { if (/^\d*[<>]+$/.test(x)) k++; continue }
       break
     }
-    if (!DOT_PATH.has(w[k] ?? '')) return true
+    const c = w[k] ?? ''
+    if (/^(?:\.{1,2}\/|\/|~\/|\$|\u0003)/.test(c)) return true
+    if (c === 'find' && w.some(x => /^-(?:exec|execdir|ok|okdir)$/.test(x))) return true
+    if (w.includes('.') && !DOT_PATH.has(c)) return true
   }
   return false
 }
@@ -276,6 +280,7 @@ function heredocRestOk(rest: string): boolean {
 // quote, which desyncs every quote reader below, so one comment turns all removal off. Before the first `#` the quote
 // state is exact. A quoted-delimiter body is skipped (markdown `# title` is text); an unterminated one counts as a comment.
 const HEREDOC_AT = /<<(?!<)(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)")/y
+const HEREDOC_UNQUOTED = /<<(?!<)-?[ \t]*(?=[^\s'"])/y // an unquoted delimiter expands the body, which can hold a nested `<<'X'` that is not one
 function hasComment(cmd: string): boolean {
   const lines = cmd.split('\n')
   let q = ''
@@ -288,6 +293,7 @@ function hasComment(cmd: string): boolean {
         HEREDOC_AT.lastIndex = k
         const m = HEREDOC_AT.exec(line)
         if (m) { pend.push([m[2] ?? m[3]!, m[1] === '-']); k += m[0].length - 1 }
+        else { HEREDOC_UNQUOTED.lastIndex = k; if (HEREDOC_UNQUOTED.test(line)) return true }
       } else if (!q && c === '$' && (line[k + 1] === "'" || line[k + 1] === '"')) return true // `$'a\'b'`: ANSI-C and translated quotes escape differently, so the quote tracking cannot be trusted
       else if (q) { if (c === q) q = '' } else if (c === "'" || c === '"') q = c
       else if (c === '#' && (k === 0 || ' \t;|&(){}<>'.includes(line[k - 1]!))) return true
