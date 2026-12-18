@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.0 — 2026-12-17
+
+- **O relatório do `/dh:setup` no modo `repo` lista as classes de arquivo (PRD-040 fatia B)**. Traz as listas "sempre globais" (`pdocs/`, `mocks/`, `local.yaml` e `TRIAGE.md`) e "sugerido para o git" (`project.yaml`, `RISKS.md`, `FACTS.md`, `REPO-MAP.md` e `adr/`) e lembra o dono de acrescentar `~/.harness` a `additionalDirectories`, como no modo `global`; o setup só lista e não edita o `.gitignore` além da linha `.worktrees/`. As skills `document-review`, `code-review` e `regression-testing` passam a citar `docs/adr/` e `docs/decisoes/` no lugar de `docs/DECISIONS.md`. Só texto do kit; sem mudança de comando nem de saída do `dh`; compatível com a 1.x.
+
 ## 1.17.0 — 2026-12-17
 
 - **`dh harness-path --json` traz o campo `global` (PRD-040 fatia A)**. É `<home>/projects/<nome>` do nome registrado do checkout principal (igual em todo worktree ligado), nos modos `repo` e `global`; `""` no modo `none` ou com nome inválido; a pasta não é criada. Campo novo no JSON é minor (ADR-017); os demais campos não mudam. A pasta global que tem só `pdocs/`, `mocks/` e `local.yaml` (ao menos um) deixa de contar como harness dir: o resolvedor, o `dh link` e o `doctor` a tratam como dado sempre global (ADR-007, emenda). `docs/contrato.md` lista o campo e os três nomes de topo.
