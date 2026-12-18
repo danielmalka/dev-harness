@@ -1,0 +1,98 @@
+package kit
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// PRD-040 task TB: file classes in the /dh:setup report and the DECISIONS.md cleanup.
+const setupFile = ".commands/setup.md"
+
+// sugeridoList returns the "Sugerido para o git" list of setup.md: from its label up to the sentence that bars items from it.
+func sugeridoList(t *testing.T) string {
+	t.Helper()
+	_, rest, ok := strings.Cut(lerDoRepo(t, setupFile), `"Sugerido para o git" (`)
+	if !ok {
+		t.Fatal(setupFile + " lost the \"Sugerido para o git\" list")
+	}
+	list, _, ok := strings.Cut(rest, "Prompt do dono")
+	if !ok {
+		t.Fatal(setupFile + " lost the sentence that bars owner prompt, binary path and mock from the list")
+	}
+	return list
+}
+
+// R20: the three skills point to docs/adr/ and docs/decisoes/.
+func TestSkillsCiteAdrAndDecisoesDirs(t *testing.T) {
+	for _, f := range []string{".skills/document-review/SKILL.md", ".skills/code-review/SKILL.md", ".skills/regression-testing/SKILL.md"} {
+		needAll(t, f, lerDoRepo(t, f), "docs/adr/", "docs/decisoes/")
+	}
+}
+
+// R19 + R20: no old DECISIONS.md mention in the kit sources and docs, and no templates/DECISIONS.md.
+func TestNoDecisionsMdLeftoverAndNoTemplate(t *testing.T) {
+	if _, err := os.Stat(filepath.Join("..", "..", "templates", "DECISIONS.md")); !os.IsNotExist(err) {
+		t.Fatalf("templates/DECISIONS.md must not exist (err=%v)", err)
+	}
+	root := filepath.Join("..", "..")
+	var files []string
+	for _, d := range []string{".skills", ".commands", ".agents", "templates"} {
+		filepath.WalkDir(filepath.Join(root, d), func(p string, e os.DirEntry, err error) error {
+			if err == nil && !e.IsDir() {
+				files = append(files, p)
+			}
+			return nil
+		})
+	}
+	for _, g := range []string{"*.md", "*.html"} {
+		m, _ := filepath.Glob(filepath.Join(root, "docs", g))
+		files = append(files, m...)
+	}
+	if len(files) == 0 {
+		t.Fatal("scan found no files")
+	}
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(b), "DECISIONS.md") {
+			t.Errorf("%s still mentions DECISIONS.md", f)
+		}
+	}
+}
+
+// R13: the report lists both classes and the Coordinator does not touch .gitignore beyond .worktrees/.
+func TestSetupReportListsBothClassesAndLeavesGitignore(t *testing.T) {
+	needAll(t, setupFile, lerDoRepo(t, setupFile), "Sempre globais", "Sugerido para o git", "`.gitignore`", "`.worktrees/`", "não edita o `.gitignore` além da linha `.worktrees/`")
+}
+
+// Acceptance 2: the repo mode reminds the owner about additionalDirectories.
+func TestSetupRepoModeRemindsAdditionalDirectories(t *testing.T) {
+	needAll(t, setupFile, lerDoRepo(t, setupFile), "`additionalDirectories`", "`~/.harness`", "modo `repo`")
+}
+
+// R12: the "sugerido" list never carries local.yaml, the owner prompt, a binary path or a mock.
+func TestSugeridoListExcludesLocalPromptBinaryMock(t *testing.T) {
+	list := strings.ToLower(sugeridoList(t))
+	needAll(t, setupFile+" (sugerido)", list, "`project.yaml`", "`risks.md`", "`facts.md`")
+	for _, bad := range []string{"local.yaml", "prompt", "binário", "mock"} {
+		if strings.Contains(list, bad) {
+			t.Errorf("sugerido list cites %q", bad)
+		}
+	}
+	needAll(t, setupFile, lerDoRepo(t, setupFile), "Prompt do dono, caminho de binário e mock nunca entram na lista")
+}
+
+// R14: only the Coordinator writes the four memory files.
+func TestSetupKeepsCoordinatorOnlyWriterRule(t *testing.T) {
+	needAll(t, setupFile, lerDoRepo(t, setupFile), "Só o Coordenador escreve `MEMORY.md`, `EPOCHAL.md` e `RISKS.md`", "`FACTS.md` só o Coordenador grava")
+}
+
+// B3: README and tutorial describe the reminder and both lists.
+func TestReadmeAndTutorialDescribeReminderAndLists(t *testing.T) {
+	needAll(t, "README.md", lerDoRepo(t, "README.md"), "sempre globais", "sugerido para o git", "additionalDirectories")
+	needAll(t, "docs/tutorial.html", lerDoRepo(t, "docs/tutorial.html"), "sempre globais", "sugerido para o git", "additionalDirectories")
+}
