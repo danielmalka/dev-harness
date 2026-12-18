@@ -123,6 +123,7 @@ Caminho: `<global>/local.yaml`, com `<global>` do campo `global` de `dh harness-
 | `worktree` | `always` ou `on-request`, linha de topo lida como texto | ausente: `defaults.worktree` do `dh harness-path --json` | Coordenador (`/dh:build`, `/dh:auto`) | `.commands/build.md:33`, `.skills/external-clis/references/local.yaml.example:9-13` |
 | `binaries.<cli>` | caminho: comando no PATH, `~/…` ou relativo ao projeto | ausente: só `command -v` | `external-clis` | `.skills/external-clis/references/local.yaml.example:15-19` |
 | `models.<cli>` | lista de slugs medidos nesta máquina | ausente: a CLI não roda | `external-clis` | `.skills/external-clis/references/local.yaml.example:21-26` |
+| `media_tools` | linha de topo `media_tools:` e itens `- hyperframes` e `- remotion` (lista fechada), lida como texto, sem analisador; o `dh` não a lê (1.21.0) | ausente: nenhuma | Coordenador (`/dh:setup` grava; `/dh:doctor` e `/dh:discover` leem) | `.commands/setup.md`, `.skills/external-clis/references/local.yaml.example:28-34` |
 
 ### `config.yaml` (em `<home>`)
 
