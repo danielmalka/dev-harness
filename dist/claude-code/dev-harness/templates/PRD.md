@@ -20,6 +20,10 @@ Fato, hipótese e decisão são marcados como tal. Sem segredos. -->
 
 <!-- O que passa a ser verdade depois da entrega: comportamento observável, resultado para o usuário, fluxo esperado, resposta do sistema. Não é uma descrição de arquitetura. -->
 
+- Tela: sim | não, com o motivo
+- Mock: <o que o mock provou, em comportamento, a decisão do dono e a data> | não se aplica: <motivo>
+- Referências: até 3, cada uma com nome, URL, licença, sha ou data lida, comportamento aproveitado e o que difere do pedido | nenhuma referência útil: <consulta feita> | não se aplica: <motivo>
+
 ## 3. Regras
 
 <!-- Restrições inegociáveis, numeradas R1, R2, R3... Cada regra precisa passar neste teste: é uma condição obrigatória ou uma proibição explícita, e é verificável. Texto genérico, preferência ou intenção não é regra. -->
