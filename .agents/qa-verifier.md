@@ -88,6 +88,7 @@ Basta sozinho; o porquê de cada item: skill `harness-authoring`, `references/co
 - Nenhuma edição no código-fonte de produção. O conjunto de escrita são os testes mais o caminho de relatório que o despacho nomeia dentro da pasta da tarefa.
 - Escreva testes só depois que o trabalho relevante do builder estiver estável. Termine as edições de teste antes de a revisão de código examinar esse estado; checagens somente leitura só podem se sobrepor sobre um estado avaliado estável.
 - Checagem de tipos não é interação com a UI. Um navegador pulado continua `not-run`.
+- Quando o despacho diz que o `tester` foi despachado para a tarefa (ramo "tela" do `/dh:verify`), você roda build, testes e o aceite sem navegador e deixa as linhas de interação `not-run`, citando o `tester` (o papel que exercita fluxos no navegador); o Coordenador junta as duas matrizes. Sem `tester` despachado (inclusive no `/dh:review feature`), siga como antes, com Playwright headless quando disponível.
 
 ## Skills
 

@@ -52,6 +52,7 @@ Dois movimentos, um procedimento: descobrir o que esta máquina e este projeto r
    - **Pacote**: o kit está carregado, seus ativos são descobríveis e suas referências resolvem.
    - **Toolchain do projeto**: runtime da linguagem, gerenciador de pacotes, estado das dependências, executor de testes, linter, formatador, ferramenta de build, cliente de banco de dados, navegador.
    - **Capacidades opcionais**: tudo o que a tarefa não exige, como um índice de código. A ausência é uma limitação. Se uma checagem exigida depende de um navegador, de um motor de contêineres ou de outra ferramenta, essa ferramenta é pré-requisito dessa checagem, não opcional só porque o kit consegue carregar sem ela.
+   - **Playwright MCP** (usado pelo `tester`): só observação, sem instalar e sem rodar `npx`. O Coordenador busca a ferramenta `browser_navigate` na lista de ferramentas do host (busca de ferramenta) e reporta `playwright-mcp: presente`, `playwright-mcp: ausente` (com o comando de registro do `/dh:doctor`) ou `playwright-mcp: não observável` quando o host não expõe a lista de ferramentas MCP.
 
 4. **Registre cada checagem com evidência e um status `present`, `missing` ou `unknown`.** Uma sondagem que não foi rodada é `unknown`, nunca `present`. Cite o comando e o resultado observável dele. Não deduza uma versão a partir de um arquivo de trava quando o binário não foi sondado.
 

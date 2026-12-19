@@ -35,14 +35,14 @@ Exercite o fluxo como uma pessoa o faria e depois reporte cada critério como `p
 | Os critérios de aceite, como comportamento visível ao usuário | Derive uma lista de critérios da mudança e devolva-a ao Coordenador para confirmação antes de rodar; não verifique contra critérios que você inventou e confirmou para si mesmo. |
 | Como rodar a aplicação localmente: comando, porta, rota de entrada | Pergunte. Registre todo critério de interação como `not-run` até que seja respondido. |
 | Dados de seed ou de fixture que produzem os estados de carregamento, de erro e vazio | Verifique os estados que você consegue alcançar e registre os demais como `not-run` com o motivo. |
-| Um navegador, headless ou não | Rode as checagens estáticas, registre os critérios de interação como `not-run` e declare a verificação visual `pending`. Nunca instale um navegador, um driver ou um pacote para obtê-lo, e nunca baixe um runtime na hora da verificação. |
+| Um navegador, headless ou não | Rode as checagens estáticas, registre os critérios de interação como `not-run` e declare a verificação visual `pending`. O `tester` pode usar o navegador que o Playwright MCP já abre; continua proibido instalar navegador, driver ou pacote, e baixar um runtime na hora da verificação. |
 | Ativos visuais exigidos: fontes, ícones, imagens, tokens | Não os busque na hora da verificação. Um ativo ausente é um critério `failed`, porque o projeto deve entregá-lo. |
 
 ## Procedimento
 
 1. **Transforme os critérios numa checklist.** Uma linha por comportamento visível ao usuário, redigida como um resultado observável. Acrescente as linhas fixas da Referência rápida que se aplicam à superfície alterada e identifique as checagens exigidas pelo aceite e pelo contexto da tarefa. Não invente estados de carregamento ou de falha para uma superfície que não os tem. Esta checklist é o esqueleto da saída; toda linha aplicável vai terminar como `passed`, `failed` ou `not-run`.
 
-2. **Estabeleça que evidência é possível.** Determine se a aplicação roda localmente e se há um navegador disponível. Headless serve e é o padrão num ambiente sem display. Registre a resposta agora, porque ela decide quais linhas podem chegar a `passed`. Nunca instale um navegador, um driver ou um pacote para obtê-lo, e nunca baixe um runtime na hora da verificação. Sem navegador, as linhas de interação ficam `not-run`.
+2. **Estabeleça que evidência é possível.** Determine se a aplicação roda localmente e se há um navegador disponível. O `tester` não inicia a aplicação: ela já vem rodando, com a URL no despacho; o `qa-verifier` pode iniciá-la. Headless serve e é o padrão num ambiente sem display. Registre a resposta agora, porque ela decide quais linhas podem chegar a `passed`. O `tester` pode usar o navegador que o Playwright MCP já abre; continua proibido instalar navegador, driver ou pacote, e baixar um runtime na hora da verificação. Sem navegador, as linhas de interação ficam `not-run`.
 
 3. **Rode primeiro as checagens do próprio projeto.** Build, checagem de tipos, lint, testes unitários e de componente, com os comandos do perfil do projeto. Registre cada uma como um comando mais um resultado. Essas linhas são evidência de compilação e de comportamento unitário, e de nada mais. Não deixe um resultado verde fechar uma linha de interação.
 
@@ -177,7 +177,7 @@ Entrada: um formulário de convite com os critérios "um endereço inválido mos
 
 ## Relacionado
 
-Papéis: `builder`, `qa-verifier`, `coordinator`, `docs-guide`. Comando: `/dh:verify`, e o passo de verificação dentro de `/dh:build`. Skills: `regression-testing` para transformar uma linha `failed` numa checagem automatizada, `code-review` para o diff por trás da superfície, `api-contracts` quando a falha está nos dados que a superfície recebe, `delivery-readiness` para o que um release precisa antes da decisão.
+Papéis: `tester` (dono do teste no navegador), `builder`, `qa-verifier`, `coordinator`, `docs-guide`. Comando: `/dh:verify`, e o passo de verificação dentro de `/dh:build`. Skills: `regression-testing` para transformar uma linha `failed` numa checagem automatizada, `code-review` para o diff por trás da superfície, `api-contracts` quando a falha está nos dados que a superfície recebe, `delivery-readiness` para o que um release precisa antes da decisão.
 
 ## Caso de prova
 

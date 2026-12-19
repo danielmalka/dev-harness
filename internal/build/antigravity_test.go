@@ -88,8 +88,8 @@ func TestAntigravityPackage(t *testing.T) {
 
 	t.Run("models (R5)", func(t *testing.T) {
 		paths, _ := filepath.Glob(filepath.Join(agy, "agents", "*.md"))
-		if len(paths) != 13 {
-			t.Fatalf("agents: got %d, want 13", len(paths))
+		if len(paths) != 14 {
+			t.Fatalf("agents: got %d, want 14", len(paths))
 		}
 		for _, path := range paths {
 			name := strings.TrimSuffix(filepath.Base(path), ".md")
@@ -121,6 +121,11 @@ func TestAntigravityPackage(t *testing.T) {
 				want := "read_file,send_message"
 				if got := strings.Join(tools, ","); got != want {
 					t.Errorf("%s: tools %q, want %q", name, got, want)
+				}
+			case "tester":
+				// Read maps to read_file; Write and mcp__* have no agy equivalent (PRD-042).
+				if got := strings.Join(tools, ","); got != "read_file" {
+					t.Errorf("%s: tools %q, want read_file", name, got)
 				}
 			case "coordinator":
 			default:

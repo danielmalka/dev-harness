@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	MinAgents   = 13
+	MinAgents   = 14
 	MinCommands = 17
 	MinSkills   = 16
 )
