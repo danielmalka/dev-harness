@@ -578,10 +578,10 @@ test('SEC-042 S2 the tester navigation: loopback follows the engine, an external
     expect([r.decision, r.reason]).toEqual(['ask', expect.stringContaining(new URL(u).hostname)])
   }
   expect((await nav('https://example.com/p?d=secret-value')).reason).toContain('https://example.com/p?d=secret-value') // the question shows the query
-  // the denies live in tool.call (they hold even if tool.check never fires); tool.check only asks
+  // the denies live in tool.call (they hold even if tool.check never fires); tool.check repeats them on the nested input and asks
   for (const u of ['file:///etc/passwd', 'data:text/html,x', 'javascript:alert(1)', 'ftp://h/x', 'blob:http://l/x', 'chrome://x', 'about:blank', 'not a url']) {
     expect([u, text(await callAs($, 'mcp__playwright__browser_navigate', { url: u }, 'ag1'))]).toEqual([u, expect.stringContaining('só abre http(s)')])
-    expect([u, (await nav(u)).decision]).toEqual([u, 'allow'])
+    expect([u, (await nav(u)).decision]).toEqual([u, 'deny'])
   }
   expect((await callAs($, 'mcp__playwright__browser_navigate', { url: 'https://example.com' }, 'ag1')).deny).toBe(undefined) // an ask is not a call deny
   expect(text(await callAs($, 'mcp__playwright__browser_tabs', { action: 'new', url: 'file:///x' }, 'ag1'))).toContain('só abre http(s)')
@@ -618,7 +618,37 @@ test('SEC-042 S1 the tester MCP filename/path must be absolute and inside tasks/
   expect((await shot({ filename: `${TR}/.harness/tasks/T1/evidence/a.png`, input: {} })).deny).toBe(undefined)
   expect((await shot({ filename: `${TR}/.harness/tasks/T1/evidence/a.png` })).deny).toBe(undefined)
   expect((await shot({})).deny).toBe(undefined)
-  expect((await checkAs($, 'mcp__playwright__browser_take_screenshot', { filename: '/home/u/.bashrc' }, 'ag1')).decision).toBe('allow')
+  expect((await checkAs($, 'mcp__playwright__browser_take_screenshot', { filename: '/home/u/.bashrc' }, 'ag1')).decision).toBe('deny')
+  expect((await checkAs($, 'mcp__playwright__browser_take_screenshot', { filename: `${TR}/.harness/tasks/T1/evidence/a.png` }, 'ag1')).decision).toBe('allow')
   await spawnAs($, 'dh:qa-verifier')
   for (const agentId of ['ag1', undefined, 'never-spawned']) expect((await shot({ filename: `${TR}/AGENTS.md` }, agentId)).deny).toBe(undefined)
+})
+
+test('SEC-042 a value that is not text is denied for the tester and let through for the others', async ($, on) => {
+  tester(on)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:tester')
+  const bad = { toString: null }
+  const shot = (input: any, agentId = 'ag1') => callAs($, 'mcp__playwright__browser_take_screenshot', input, agentId)
+  expect(text(await shot({ filename: bad }))).toContain('valor que não é texto')
+  expect(text(await callAs($, 'mcp__playwright__browser_navigate', { url: bad }, 'ag1'))).toContain('só abre http(s)')
+  await spawnAs($, 'dh:qa-verifier')
+  for (const agentId of ['ag1', undefined, 'never-spawned']) {
+    expect((await shot({ filename: bad }, agentId)).deny).toBe(undefined)
+    expect((await callAs($, 'mcp__playwright__browser_navigate', { url: bad }, agentId)).deny).toBe(undefined)
+  }
+})
+
+test('SEC-042 an input key named tool or agentId cannot hide the tester call from tool.check', async ($, on) => {
+  tester(on)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:tester')
+  const r1 = await checkAs($, 'mcp__playwright__browser_take_screenshot', { filename: '/home/u/.bashrc', tool: 'x' }, 'ag1')
+  const r2 = await checkAs($, 'mcp__playwright__browser_navigate', { url: 'file:///x', agentId: 'zz' }, 'ag1')
+  expect([r1.decision, r2.decision]).toEqual(['deny', 'deny'])
+  await spawnAs($, 'dh:qa-verifier')
+  for (const agentId of ['ag1', undefined, 'never-spawned']) {
+    expect((await checkAs($, 'mcp__playwright__browser_take_screenshot', { filename: '/home/u/.bashrc', tool: 'x' }, agentId)).decision).toBe('allow')
+    expect((await checkAs($, 'mcp__playwright__browser_navigate', { url: 'file:///x', agentId: 'zz' }, agentId)).decision).toBe('allow')
+  }
 })

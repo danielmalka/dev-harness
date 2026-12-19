@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { ASK_NAV, isTesterType, navVerdict, outputPathDenied, testerWriteDenied, urlVerdict } from './tester-guard.ts'
+import { ASK_NAV, isTesterType, navVerdict, outputPathDenied, testerWriteDenied, urlVerdict, WRITE_MSG, type Stat } from './tester-guard.ts'
 
 // SEC-042 S1/S2. A small POSIX file system stands in for `$.fs.stat(p, { resolve: true })`: links are followed, `..` is folded after
 // the link before it, and a path with a missing folder before a `..` fails like the real one. Every existing path is listed.
@@ -113,6 +113,22 @@ test('S2 the question shows the normalized href and no raw newline, space or con
   expect(r).not.toMatch(/[\n\t\r]| b /)
   expect(ASK_NAV('h\u001b[31m', 'https://e.com/\u0007x')).toContain('\\u001b')
   expect(ASK_NAV('h\u001b[31m', 'https://e.com/\u0007x')).not.toMatch(/[\u0000-\u001f]/)
+})
+
+test('S2 a raw backtick in the host or the query cannot close the code span of the question', () => {
+  const r = urlVerdict('https://example.com/?q=a`b')!.reason
+  expect(r).toContain('?q=a\\u0060b')
+  expect(r.match(/`/g)!.length).toBe(4) // only the two code spans of the message
+  expect(ASK_NAV('h`x', 'https://e.com/')).toContain('h\\u0060x')
+})
+
+test('S1 a value that is not text never goes through String(): a constant message, no throw', async () => {
+  const stat: Stat = async () => undefined
+  const bad = { toString: null }
+  for (const input of [{ filename: bad }, { path: bad }]) expect(await outputPathDenied('mcp__playwright__browser_take_screenshot', input, '/h', stat)).toContain('valor que não é texto')
+  expect(await testerWriteDenied('/h', bad, '/', '', stat)).toContain('valor que não é texto')
+  expect(WRITE_MSG('a`b')).toContain('a\\u0060b')
+  expect(navVerdict('mcp__playwright__browser_navigate', { url: bad })?.decision).toBe('deny')
 })
 
 test('S2 an external host asks, naming the host', () => {

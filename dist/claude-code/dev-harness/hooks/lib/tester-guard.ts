@@ -28,20 +28,22 @@ async function place(stat: Stat, abs: string): Promise<string | undefined> {
   return undefined
 }
 
-export const WRITE_MSG = (file: string) => `dev-harness: o tester escreve só em \`tasks/<id>/evidence/\` do harness dir (trava de runtime do dev-harness); \`${file}\` fica fora. Devolva ao Coordinator o que precisar de outro arquivo.`
+// Control characters and backticks are escaped: the path is untrusted text inside a code span.
+const esc = (s: string) => s.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`).replace(/`/g, '\\u0060')
+// A value that is not text is never converted (`String()` on `{toString: null}` throws): a constant stands in.
+export const WRITE_MSG = (file: unknown) => `dev-harness: o tester escreve só em \`tasks/<id>/evidence/\` do harness dir (trava de runtime do dev-harness); \`${typeof file === 'string' ? esc(file) : 'valor que não é texto'}\` fica fora. Devolva ao Coordinator o que precisar de outro arquivo.`
 
 // S1: the deny message, or undefined when `filePath` really lands in `<root>/tasks/<one segment>/evidence/<something>`.
 // `root` is the harness dir. Both ends are resolved with `stat` (links followed) and compared by path segments, never by text prefix.
 export async function testerWriteDenied(root: string, filePath: unknown, cwd: string, userHome: string, stat: Stat): Promise<string | undefined> {
-  const shown = typeof filePath === 'string' ? filePath : String(filePath)
-  if (typeof filePath !== 'string' || !filePath) return WRITE_MSG(shown)
+  if (typeof filePath !== 'string' || !filePath) return WRITE_MSG(filePath)
   const expanded = userHome ? filePath.replace(/^~(?=$|[\\/])/, userHome) : filePath
   const abs = /^(\/|[A-Za-z]:[\\/]|[\\/]{2})/.test(expanded) ? expanded : `${cwd.replace(/[\\/]+$/, '')}/${expanded}`
   const [real, base] = await Promise.all([place(stat, abs), place(stat, root)])
-  if (real === undefined || base === undefined) return WRITE_MSG(shown)
+  if (real === undefined || base === undefined) return WRITE_MSG(filePath)
   const f = real.split('/').filter(Boolean), r = base.split('/').filter(Boolean), n = r.length
   const inside = f.length > n + 3 && r.every((s, i) => f[i] === s) && f[n] === 'tasks' && f[n + 2] === 'evidence'
-  return inside ? undefined : WRITE_MSG(shown)
+  return inside ? undefined : WRITE_MSG(filePath)
 }
 
 // S1 for the MCP server: a `mcp__playwright__*` call whose input carries `filename` or `path` makes the server write that file itself
@@ -53,7 +55,7 @@ export async function outputPathDenied(tool: unknown, input: unknown, root: stri
   for (const key of ['filename', 'path']) {
     const v = (input as any)[key]
     if (v === undefined) continue
-    if (typeof v !== 'string' || !/^(\/|[A-Za-z]:[\\/])/.test(v)) return WRITE_MSG(String(v))
+    if (typeof v !== 'string' || !/^(\/|[A-Za-z]:[\\/])/.test(v)) return WRITE_MSG(v)
     const out = await testerWriteDenied(root, v, '/', '', stat)
     if (out) return out
   }
@@ -68,9 +70,10 @@ const isLoopback = (host: string) => host === 'localhost' || host === '[::1]' ||
 export type NavVerdict = { decision: 'ask' | 'deny'; reason: string } | undefined
 
 const SHOWN = 200 // the url in the question is cut here: a query can carry the data that leaves
-// `url` is the parser's `href` (no raw spaces or newlines); control characters are escaped anyway, and a cut says how much was left out.
-const escapeCtl = (s: string) => s.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)
-export const ASK_NAV = (host: string, url: string) => `dev-harness: o tester vai navegar para o host externo \`${escapeCtl(host)}\`, URL \`${escapeCtl(url.slice(0, SHOWN))}${url.length > SHOWN ? `… (+${url.length - SHOWN} caracteres)` : ''}\`. Confirme com o dono antes de abrir.`
+// `url` is the parser's `href` (no raw spaces or newlines); control characters and backticks are escaped anyway, and a cut says how much was left out.
+export const ASK_NAV = (host: string, url: string) => `dev-harness: o tester vai navegar para o host externo \`${esc(host)}\`, URL \`${esc(url.slice(0, SHOWN))}${url.length > SHOWN ? `… (+${url.length - SHOWN} caracteres)` : ''}\`. Confirme com o dono antes de abrir.`
+// The tester's call could not be judged (an error in the lock): closed, because it may only write under `evidence/`.
+export const UNVERIFIED_MSG = 'dev-harness: o tester só escreve em `tasks/<id>/evidence/` (trava de runtime do dev-harness); a chamada não pôde ser verificada e foi negada.'
 export const DENY_NAV = (what: string) => `dev-harness: o tester só abre http(s) (trava de runtime do dev-harness); ${what} foi negado.`
 
 // S2: the verdict for the `url` of one playwright MCP call. undefined = not ours (no `url`, or loopback http(s)).

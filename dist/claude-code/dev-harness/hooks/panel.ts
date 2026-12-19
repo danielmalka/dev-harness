@@ -7,7 +7,7 @@ import {
   isHarnessPath, MSG, native, parseGateCommands, parseHarness, taskStatus,
 } from './lib/gate.ts'
 import { ASK_MSG, GH_MSG, cloneAsk, ghDenied } from './lib/gh-guard.ts'
-import { isTesterType, navVerdict, outputPathDenied, testerWriteDenied } from './lib/tester-guard.ts'
+import { isTesterType, navVerdict, outputPathDenied, testerWriteDenied, UNVERIFIED_MSG } from './lib/tester-guard.ts'
 import { triagemDenied } from './lib/triagem-guard.ts'
 import { lastTriageRow, readTriageSetting } from './lib/triage.ts'
 import {
@@ -52,20 +52,26 @@ async function homes($: EngineInterface): Promise<{ home: string; user: string; 
   }
 }
 
-// SEC-042 S1/S2: a tester call to playwright that must be denied (the message), else undefined. Pure of next(); the caller fails open.
-async function testerCallDenied($: EngineInterface, e: any): Promise<string | undefined> {
-  if (!e.agentId || !isTesterType(agentTypes.get(e.agentId))) return undefined
-  const { cwd } = await homes($)
-  // The engine flattens the input fields into the event, but an `input` key may ride along and the MCP server drops unknown keys:
-  // judge the event AND its `input` (when an object), so a decoy `input: {}` cannot hide a real `filename` or `url`.
-  const root = await harnessDir($, cwd)
-  for (const x of [e, e.input].filter(i => typeof i === 'object' && i !== null)) {
-    const w = await outputPathDenied(e.tool, x, root, p => $.fs.stat(p, { resolve: true }))
-    if (w) return w
-    const v = navVerdict(e.tool, x)
-    if (v?.decision === 'deny') return v.reason
+// SEC-042 S1/S2: a tester call to playwright that must be denied (the message), else undefined. `inputs` are the objects to judge:
+// at tool.call the event itself (the engine flattens the input into it) and its `input`; at tool.check the nested `input`, where
+// an input key cannot overwrite the engine's own `tool` and `agentId`. An error while judging fails CLOSED for a tester (it may
+// only write under `evidence/`); any other agent and the main session fail open (ADR-005).
+async function testerDenied($: EngineInterface, e: any, inputs: unknown[]): Promise<string | undefined> {
+  if (!e.agentId || !isTesterType(agentTypes.get(e.agentId)) || typeof e.tool !== 'string' || !e.tool.startsWith('mcp__playwright__')) return undefined
+  try {
+    const { cwd } = await homes($)
+    // The MCP server drops unknown keys: judge the event AND its `input`, so a decoy `input: {}` cannot hide a real `filename` or `url`.
+    const root = await harnessDir($, cwd)
+    for (const x of inputs.filter(i => typeof i === 'object' && i !== null)) {
+      const w = await outputPathDenied(e.tool, x, root, p => $.fs.stat(p, { resolve: true }))
+      if (w) return w
+      const v = navVerdict(e.tool, x)
+      if (v?.decision === 'deny') return v.reason
+    }
+    return undefined
+  } catch {
+    return UNVERIFIED_MSG
   }
-  return undefined
 }
 
 // R8: <home> is read here and passed in; guardFile cannot take $ across the import.
@@ -434,7 +440,7 @@ export const register: Register = on => {
   // BUG-001: every other tool call is activity too; recorded after the guards beneath have answered.
   // One matcher-less tool.call hook (the engine allows a single one): the tester lock first, then the activity record.
   on('tool.call', async ($, e: any, next) => {
-    const denied = await testerCallDenied($, e).catch(() => undefined) // fail open
+    const denied = await testerDenied($, e, [e, e.input])
     if (denied) return { deny: denied }
     const r = await next(e)
     recordTool($)
@@ -484,11 +490,14 @@ export const register: Register = on => {
 
   // SEC-042 S1/S2: the tester's playwright calls. The denies (a `filename`/`path` the MCP server would write outside
   // `tasks/<id>/evidence/`, absolute literal only; a scheme that is not http(s) or an unparsable `url`) live in `tool.call`, so they hold
-  // even if `tool.check` never fires. `tool.check` only asks: loopback http(s) follows the engine, another host asks (url and host in the
+  // even if `tool.check` never fires, and `tool.check` repeats them on the nested `input` (there an input key named `tool` or `agentId`
+  // cannot hide the call); the two cover each other. Loopback http(s) follows the engine, another host asks (url and host in the
   // message). Other agents are untouched. Accepted limit (ADR-005): a redirect or a click inside the browser does not pass through here.
   on('tool.check', async ($, e: any, next) => {
     const r = await next(e)
     if (r.decision === 'deny' || !e.agentId || !isTesterType(agentTypes.get(e.agentId))) return r
+    const denied = await testerDenied($, e, [e.input])
+    if (denied) return { ...r, decision: 'deny' as const, reason: denied }
     const v = navVerdict(e.tool, e.input)
     return v?.decision === 'ask' ? { ...r, decision: 'ask' as const, reason: v.reason } : r
   }).catch(failOpen)
