@@ -78,9 +78,9 @@ async function testerDenied($: EngineInterface, e: any, inputs: unknown[]): Prom
 async function guardWrite($: EngineInterface, e: any, next: any): Promise<any> {
   const { home, user, cwd } = await homes($)
   // SEC-042 S1: the tester writes only under <harness dir>/tasks/<id>/evidence/ (real path); other agents and the main session are untouched.
-  // An error inside the lock lets the call through (ADR-005); an agent id the mod never saw spawn is no tester (P1).
+  // An error inside the lock denies a tester (closed, like testerDenied) and lets any other call through (ADR-005); an agent id the mod never saw spawn is no tester (P1).
   const out = e.agentId && isTesterType(agentTypes.get(e.agentId))
-    ? await testerWriteDenied(await harnessDir($, cwd), e.file_path, cwd, user, p => $.fs.stat(p, { resolve: true })).catch(() => undefined)
+    ? await (async () => testerWriteDenied(await harnessDir($, cwd), e.file_path, cwd, user, p => $.fs.stat(p, { resolve: true })))().catch(() => UNVERIFIED_MSG)
     : undefined
   if (out) return { deny: out }
   return guardFile(home, e, async (x: typeof e) => markDirty($, await warnThenNext($, x, home, cwd, next), x), cwd, user)
@@ -491,15 +491,25 @@ export const register: Register = on => {
   // SEC-042 S1/S2: the tester's playwright calls. The denies (a `filename`/`path` the MCP server would write outside
   // `tasks/<id>/evidence/`, absolute literal only; a scheme that is not http(s) or an unparsable `url`) live in `tool.call`, so they hold
   // even if `tool.check` never fires, and `tool.check` repeats them on the nested `input` (there an input key named `tool` or `agentId`
-  // cannot hide the call); the two cover each other. Loopback http(s) follows the engine, another host asks (url and host in the
+  // cannot hide the call); the two cover each other, and `tool.check` repeats the native `Write`/`Edit` lock too. Loopback http(s) follows the engine, another host asks (url and host in the
   // message). Other agents are untouched. Accepted limit (ADR-005): a redirect or a click inside the browser does not pass through here.
   on('tool.check', async ($, e: any, next) => {
     const r = await next(e)
     if (r.decision === 'deny' || !e.agentId || !isTesterType(agentTypes.get(e.agentId))) return r
-    const denied = await testerDenied($, e, [e.input])
-    if (denied) return { ...r, decision: 'deny' as const, reason: denied }
-    const v = navVerdict(e.tool, e.input)
-    return v?.decision === 'ask' ? { ...r, decision: 'ask' as const, reason: v.reason } : r
+    // Any error while judging a tester call is a constant deny (closed); other agents and the main session returned above.
+    try {
+      let denied = await testerDenied($, e, [e.input])
+      // A native Write/Edit repeats the tool.call lock: an input key named `agentId` could hide it there (the engine's own `e.agentId` cannot be overwritten here).
+      if (!denied && (e.tool === 'Write' || e.tool === 'Edit')) {
+        const { user, cwd } = await homes($)
+        denied = await testerWriteDenied(await harnessDir($, cwd), e.input?.file_path, cwd, user, p => $.fs.stat(p, { resolve: true }))
+      }
+      if (denied) return { ...r, decision: 'deny' as const, reason: denied }
+      const v = navVerdict(e.tool, e.input)
+      return v?.decision === 'ask' ? { ...r, decision: 'ask' as const, reason: v.reason } : r
+    } catch {
+      return { ...r, decision: 'deny' as const, reason: UNVERIFIED_MSG }
+    }
   }).catch(failOpen)
 
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {

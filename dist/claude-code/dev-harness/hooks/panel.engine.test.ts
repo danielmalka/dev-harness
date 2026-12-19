@@ -652,3 +652,15 @@ test('SEC-042 an input key named tool or agentId cannot hide the tester call fro
     expect((await checkAs($, 'mcp__playwright__browser_navigate', { url: 'file:///x', agentId: 'zz' }, agentId)).decision).toBe('allow')
   }
 })
+
+test('SEC-042 tool.check repeats the native Write/Edit lock: an input key named agentId cannot hide it', async ($, on) => {
+  tester(on)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:tester')
+  for (const tool of ['Write', 'Edit']) {
+    expect((await checkAs($, tool, { file_path: '/home/u/.bashrc', agentId: 'zz' }, 'ag1')).decision).toBe('deny')
+    expect((await checkAs($, tool, { file_path: `${TR}/.harness/tasks/T1/evidence/a.png`, agentId: 'zz' }, 'ag1')).decision).toBe('allow')
+  }
+  await spawnAs($, 'dh:qa-verifier')
+  for (const agentId of ['ag1', undefined, 'never-spawned']) expect((await checkAs($, 'Write', { file_path: '/home/u/.bashrc', agentId: 'zz' }, agentId)).decision).toBe('allow')
+})
