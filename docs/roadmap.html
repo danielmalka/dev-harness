@@ -594,7 +594,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-18</b></span>
-          <span class="chip">status <b>1.22.0 · vivo</b></span>
+          <span class="chip">status <b>1.23.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -631,6 +631,13 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>1.23.0 · o ask de clone ignora texto (CLONE-ASK)</h3>
+        <p><strong>Status:</strong> entregue.</p>
+        <p><strong>Resumo:</strong> o <code>cloneAsk</code> (issue #54) deixa de perguntar quando <code>git clone</code>, <code>fetch</code> ou <code>gh repo clone</code> aparecem só como texto: corpo de heredoc de delimitador entre aspas entregue a <code>cat</code>, <code>tee</code>, <code>dh</code>, <code>head</code>, <code>tail</code>, <code>wc</code>, <code>tr</code>, <code>cut</code>, <code>grep</code>, <code>git commit|tag</code> ou <code>gh pr|issue create|edit|comment</code>, e argumentos entre aspas, sem expansão, de <code>echo</code>, <code>printf</code>, <code>dh memory write</code>, <code>git commit -m</code> e <code>gh pr|issue</code> (<code>--body</code>, <code>--title</code>). Interpretador, expansão, pipe para interpretador e o resto do comando continuam analisados. Nunca vira negação.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 1.23.0; <code>adapters/claude-code/plugin/hooks/lib/gh-guard.ts</code>.</p>
+      </div>
 
       <div class="card">
         <h3>1.22.0 · poda do coordinator.md (KIT-PODA)</h3>
@@ -2374,7 +2381,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.22.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.23.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

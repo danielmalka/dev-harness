@@ -1,6 +1,7 @@
 // PRD-027 2.3: a short rule on the command text, no parser. No I/O. Card 371 A1 (2026-12-05) adds the read pipeline below.
 // ponytail: accepted false positives and bypasses are listed in PRD 2.3 and 2.4. Ceiling: any text that names
 // `gh` or a git write word is denied unless it is a plain gh read or a plain grep; the main session runs the rest.
+import { mapQuoted, stripText } from './clone-text.ts'
 
 // Word boundaries (PRD 2.3): a word starts at the start or after a char that is not a letter, digit or `_`.
 const START = '(?<=^|[^A-Za-z0-9_])'
@@ -160,16 +161,19 @@ function isReadPipeline(raw: string): boolean {
 // (a URL, `user@host:path`, or `host:path` with a host of 2+ chars, so `c:/x` is local). No subcommand parsing.
 // shortcut: `git fetch origin main:main` and `git clone ./local host:d` ask too; the ask is a prompt, never a deny.
 // Unanchored, so a remote inside a token (`{git@h:o/r,}`, `url=git@h:o/r`) is found; the match is the repository part.
-const REMOTE = /[^\s{,=]*:\/\/[^\s,}]*|[\w.-]+@[\w.-]+:[^\s,}]*|(?<![\w.-])[\w.-]{2,}:(?!\/\/)[^\s,}]+/
+const REMOTE = /(?<![^\s{,=])[^\s{,=]*:\/\/[^\s,}]*|(?<![\w.-])[\w.-]+@[\w.-]+:[^\s,}]*|(?<![\w.-])[\w.-]{2,}:(?!\/\/)[^\s,}]+/
 const FETCHY = word('(?:clone|fetch|pull|submodule|remote|archive|autocorrect)') // autocorrect: `-c help.autocorrect=1 clon` hides the verb
 const repoOf = (a: string) => (a.replace(/[;&|)<>]+$/, '').replace(/^[\w.-]{2,}:(?!\/\/)/, '').replace(/^.*?(:\/\/[^/]*\/|@[^:]*:)/, '').replace(/\.git$|\/$/g, '').split('/').slice(-2).join('/')) || 'um repositório remoto' // never empty: the caller asks on `!== undefined`
+// A download inside a string that a shell or evaluator runs (`bash -c '...'`, `eval`, `ssh h '...'`, `su -c`) is read without quotes.
+const SHELL_STRING = /(?<![\w.-])(?:eval|ssh|su|bash|sh|zsh|dash|ksh|fish)(?![\w.-])/
 export function cloneAsk(command: string, powershell = false): string | undefined {
+  if (!powershell) command = stripText(command)
   if (!powershell && /^\s*(grep|egrep|fgrep)\s/.test(command) && !/[;|&$()<>`\n]/.test(command)) return undefined
   const cont = powershell ? /`\r?\n/g : /\\\r?\n/g
   // A continuation is a space or nothing (`cl\<LF>one`): try both. Bash: backslashes removed, and as `/`; PowerShell: backtick removed, backslash as `/`.
   // Quotes are dropped two ways: plain (a quoted verb or endpoint is seen), and with `;|&` and newlines inside the quotes
   // blanked (a quoted `--jq '. | .'` must not cut the command before the endpoint).
-  const unq = [(s: string) => s.replace(/['"]/g, ''), (s: string) => s.replace(/\\[;|&]/g, ' ').replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, m => m.slice(1, -1).replace(/[;|&\r\n]/g, ' '))]
+  const unq = [(s: string) => s.replace(/['"]/g, ''), (s: string) => mapQuoted(s.replace(/\\[;|&]/g, ' '), m => m.slice(1, -1).replace(/[;|&\r\n]/g, ' '))]
   for (const t of [' ', ''].flatMap(sub => unq.flatMap(f => { const lc = f(command.toLowerCase().replace(cont, sub)); return powershell ? [lc.replace(/`/g, '').replace(/\\/g, '/')] : [lc.replace(/\\/g, ''), lc.replace(/\\/g, '/')] }))) {
     const r = GIT.test(t) && FETCHY.test(t) && REMOTE.exec(t)
     if (r) return repoOf(r[0])
@@ -194,7 +198,7 @@ export function cloneAsk(command: string, powershell = false): string | undefine
       }
     }
   }
-  const runtime = runtimeDownload(command, powershell)
+  const runtime = runtimeDownload(command, powershell) ?? (!powershell && SHELL_STRING.test(command) ? runtimeDownload(command.replace(/['"]/g, ''), powershell) : undefined) // also what a `sh -c '...'` string holds
   if (runtime !== undefined) return runtime
   // Backstop for escaped separators / quote tricks that cut the command before the endpoint: on the raw text,
   // the gh executable, then `api`, then tarball|zipball anywhere. A false positive is only an extra prompt.
@@ -216,8 +220,7 @@ export function cloneAsk(command: string, powershell = false): string | undefine
 const RUNTIME_LABEL = 'repositório remoto (endpoint montado em tempo de execução)'
 const API_VALUE_FLAGS = /^(--jq|-q|--cache|-h|--header|-x|--method|-f|--field|--raw-field|--input|-t|--template|-p|--preview|--hostname)$/
 function runtimeDownload(command: string, powershell: boolean): string | undefined {
-  const lc = command.toLowerCase().replace(powershell ? /`\r?\n/g : /\\\r?\n/g, ' ')
-    .replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, m => m.replace(/[\s;|&]/g, '\u0001'))
+  const lc = mapQuoted(command.toLowerCase().replace(powershell ? /`\r?\n/g : /\\\r?\n/g, ' '), m => m.replace(/[\s;|&]/g, '\u0001'))
   const dynamic = powershell ? /\$/ : /[$`]/
   for (const seg of lc.split(/[;|&\n]/)) {
     const t = seg.trim().split(/\s+/)
