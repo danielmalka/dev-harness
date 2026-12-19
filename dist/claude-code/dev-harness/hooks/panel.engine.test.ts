@@ -606,7 +606,7 @@ test('SEC-042 S1 the tester MCP filename/path must be absolute and inside tasks/
   tester(on)
   on('tool.check', () => ({ decision: 'allow' }))
   await spawnAs($, 'dh:tester')
-  // the deny is in tool.call, with no matcher; tool.check does not decide it
+  // the deny is in tool.call, with no matcher; `$.tool.call` reaches tool.check too, so only the `deny` test below pins tool.call alone
   const shot = (input: any, agentId = 'ag1') => callAs($, 'mcp__playwright__browser_take_screenshot', input, agentId)
   for (const f of ['/home/u/.bashrc', `${TR}/AGENTS.md`, 'a.png', '~/.bashrc', '.harness/tasks/T1/evidence/a.png', `${TR}/.harness/tasks/T1/evidence/../../MEMORY.md`, `${TR}/.harness/tasks/T1/evidence/ev-link/x.png`]) {
     expect([f, text(await shot({ filename: f }))]).toEqual([f, expect.stringContaining('tasks/<id>/evidence/')])
@@ -696,4 +696,22 @@ test('SEC-042 an error while judging a tester call fails closed with UNVERIFIED_
   await spawnAs($, 'dh:qa-verifier')
   expect((await writeAs($, file, 'ag1')).deny).toBe(undefined)
   expect((await checkAs($, 'Write', { file_path: file }, 'ag1')).decision).toBe('allow')
+})
+
+// The engine's `$.tool.call` also reaches tool.check, which repeats the lock and answers `{ result, isError }`. Only the tool.call
+// hook answers `{ deny }`, so asserting the `deny` field (not `text()`, which reads both) pins the tool.call lock alone.
+test('SEC-042 the tool.call lock itself denies (field `deny`), whether or not tool.check would repeat it', async ($, on) => {
+  tester(on)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:tester')
+  const shot = (input: any, agentId?: string) => callAs($, 'mcp__playwright__browser_take_screenshot', input, agentId)
+  const nav = (url: string, agentId?: string) => callAs($, 'mcp__playwright__browser_navigate', { url }, agentId)
+  expect((await shot({ filename: '/home/u/.bashrc' }, 'ag1')).deny).toContain('tasks/<id>/evidence/')
+  expect((await nav('file:///x', 'ag1')).deny).toContain('só abre http(s)')
+  for (const tool of ['Write', 'Edit']) expect((await writeAs($, `${TR}/AGENTS.md`, 'ag1', tool)).deny).toContain('tasks/<id>/evidence/')
+  await spawnAs($, 'dh:qa-verifier')
+  for (const agentId of ['ag1', undefined, 'never-spawned']) {
+    expect((await shot({ filename: '/home/u/.bashrc' }, agentId)).deny).toBe(undefined)
+    expect((await nav('file:///x', agentId)).deny).toBe(undefined)
+  }
 })
