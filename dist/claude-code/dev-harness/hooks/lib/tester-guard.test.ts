@@ -43,7 +43,7 @@ test('isTesterType: the kit name and the bare name only', () => {
 test('S1 write outside tasks/<id>/evidence/ is denied, with the rule in the message', async () => {
   for (const p of ['/proj/.git/hooks/pre-commit', '~/.bashrc', 'AGENTS.md', '.claude/settings.json', '../outside/x', '/h/tasks/T1/evidence/../../MEMORY.md',
     '/h/tasks/T1/evidence/lnk/x', '/h/tasks/T1/evidence/flnk', '/h/tasks/T1/evidence', '/h/tasks/evidence/x.md', '/h/tasks/T1/evidenceX/a', '/h/tasks/T1/T2/evidence/a',
-    '/h/tasks/T1/evidence/new/../../../MEMORY.md', '/h/tasks/T1/evidence/new/../../x', '/h/MEMORY.md', '/h/tasks/T1/TASK.md', '/etc/passwd', '', undefined, 5, '//srv/share/x', 'C:\\x']) {
+    '/h/tasks/T1/evidence/new/../a.md', '/h/tasks/T1/evidence/new/./a.md', '/h/tasks/T1/evidence/new/../../../MEMORY.md','/h/tasks/T1/evidence/new/../../x', '/h/MEMORY.md', '/h/tasks/T1/TASK.md', '/etc/passwd', '', undefined, 5, '//srv/share/x', 'C:\\x']) {
     expect(await denied(H, p)).toContain('tasks/<id>/evidence/')
   }
 })
@@ -89,6 +89,7 @@ test('S2 loopback http(s) is not ours', () => {
 test('S2 an external host asks, naming the host', () => {
   for (const [u, host] of [['https://example.com/?d=x', 'example.com'], ['http://localhost.evil.com', 'localhost.evil.com'], ['http://127.0.0.1.evil.com', '127.0.0.1.evil.com'],
     ['http://localhost@evil.com', 'evil.com'], ['http://0.0.0.0:3000', '0.0.0.0'], ['http://[::ffff:127.0.0.1]/', '[::ffff:7f00:1]'], ['http://localhost.:3000', 'localhost.'],
+    ['http://evil.localhost/', 'evil.localhost'], ['http://notlocalhost/', 'notlocalhost'],
     ['http://128.0.0.1/', '128.0.0.1'], ['http://user:' + 'pw' + '@example.org:99/', 'example.org'], ['HTTPS://EXAMPLE.com', 'example.com'], ['http://127.0.0.1@evil.com/', 'evil.com']] as const) {
     const v = urlVerdict(u)
     expect([u, v?.decision, v?.reason]).toEqual([u, 'ask', expect.stringContaining(`\`${host}\``)])
@@ -130,6 +131,9 @@ test('S1 mcp filename: outside evidence/, relative, `..` and a link out are deni
   expect(await od(shot, { filename: '/h/tasks/T1/evidence/a.png' })).toBe(undefined)
   expect(await od(shot, { filename: '/h/tasks/NEW/evidence/sub/a.png' })).toBe(undefined)
   expect(await od(shot, { filename: '~/.harness/projects/p/tasks/T1/evidence/a.png' }, '/home/u/.harness/projects/p')).toBe(undefined)
+  // a relative name is denied even when `/` + it would land inside evidence/ (root `/`): the absolute-only check is what denies it
+  expect(await od(shot, { filename: 'tasks/T1/evidence/a.png' }, '/')).toContain('evidence')
+  expect(await od(shot, { filename: '/tasks/T1/evidence/a.png' }, '/')).toBe(undefined)
   expect(await od(shot, {})).toBe(undefined)
   expect(await od(shot, undefined)).toBe(undefined)
   expect(await od('Write', { filename: '/etc/passwd' })).toBe(undefined)
