@@ -19,15 +19,28 @@ const (
 	testerTutorial = "docs/tutorial.html"
 )
 
-// R1: the tester is the 14th agent; tools are limited and carry no Bash, Edit, Agent or NotebookEdit.
+// R1 (amendment 1.25.0): the tools are an explicit allow-list, no prefix, no Grep or Glob, no evaluate or file_upload.
 func TestTesterToolsAreRestricted(t *testing.T) {
 	tools := section(t, testerAgent, "\ntools:", "\n---")
-	for _, tool := range []string{"Skill", "Read", "Grep", "Glob", "ToolSearch", "Write", "mcp__playwright"} {
-		needAll(t, testerAgent+" tools", tools, "\n  - "+tool)
+	want := []string{"Skill", "Read", "ToolSearch", "Write"}
+	for _, n := range []string{"navigate", "snapshot", "click", "type", "fill_form", "press_key", "select_option", "hover",
+		"wait_for", "take_screenshot", "resize", "navigate_back", "handle_dialog", "console_messages"} {
+		want = append(want, "mcp__playwright__browser_"+n)
 	}
-	for _, tool := range []string{"Bash", "Edit", "Agent", "NotebookEdit"} {
-		if strings.Contains(tools, "- "+tool+"\n") || strings.HasSuffix(tools, "- "+tool) {
-			t.Errorf("%s tools must not list %s", testerAgent, tool)
+	var got []string
+	for _, l := range strings.Split(tools, "\n") {
+		if l = strings.TrimSpace(l); strings.HasPrefix(l, "- ") {
+			got = append(got, strings.TrimPrefix(l, "- "))
+		}
+	}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Errorf("%s tools must be exactly the explicit list\n got: %v\nwant: %v", testerAgent, got, want)
+	}
+	for _, tool := range []string{"Bash", "Edit", "Agent", "NotebookEdit", "Grep", "Glob", "mcp__playwright", "browser_evaluate", "browser_run_code", "browser_file_upload"} {
+		for _, g := range got {
+			if g == tool || (tool == "mcp__playwright" && strings.HasPrefix(g, tool) && !strings.HasPrefix(g, tool+"__browser_")) || (strings.HasPrefix(tool, "browser_") && strings.HasSuffix(g, tool+"_unsafe")) || strings.HasSuffix(g, "__"+tool) {
+				t.Errorf("%s tools must not list %s", testerAgent, g)
+			}
 		}
 	}
 }
@@ -68,12 +81,27 @@ func TestVerifyAndCoordinatorSayNeverByDefault(t *testing.T) {
 	needAll(t, testerCoord, lerDoRepo(t, testerCoord), "- `tester`", "só a pedido do dono ou quando o PRD da tarefa tem `Tela: sim`", "nunca por padrão", "depois do `qa-verifier`")
 }
 
-// R12: doctor detects by tool search, prints the three states and the spike command, writes nothing.
+// R12 (amendment 1.25.0): doctor detects by tool search and prints the pinned command, dedicated profile and output dir.
 func TestDoctorDetectsPlaywrightMCPReadOnly(t *testing.T) {
 	needIn(t, testerDoctor, "## Roteamento", "`browser_navigate`", "sem rodar `npx`", "`não observável`")
 	needIn(t, testerDoctor, "## Saída", "`playwright-mcp: presente`", "`playwright-mcp: ausente`", "`playwright-mcp: não observável`",
-		"--browser chromium", "--user-data-dir <pasta fora do repositório, escolhida pelo dono>", "--output-dir <harness dir>/tasks/<id>/evidence",
-		"sem rodá-lo", "Não escreva arquivos.")
+		"@playwright/mcp@0.0.88", "--browser chromium", "--user-data-dir", "dedicada ao tester", "nunca o perfil do navegador do dia a dia",
+		"--isolated", "--output-dir <harness dir>/tasks", "sem rodá-lo", "Não escreva arquivos.")
+	if strings.Contains(lerDoRepo(t, testerDoctor), "@playwright/mcp@latest") {
+		t.Errorf("%s must pin the Playwright MCP version, never @latest", testerDoctor)
+	}
+	needAll(t, testerAgent, lerDoRepo(t, testerAgent), "o mod nega `Write` e `Edit` do `tester` fora dessa pasta", "pede a confirmação do dono", "`filename` como caminho absoluto")
+}
+
+// Acceptance 12: ADR-005, PRD-042, README and tutorial carry the two guards, the accepted limit and the portability sentence.
+func TestTesterSecurityProseInDocs(t *testing.T) {
+	const adr, prd = "docs/adr/ADR-005-trava-de-runtime-por-mod.md", "docs/prd/PRD-042-papel-tester.md"
+	needAll(t, adr, lerDoRepo(t, adr), "as duas travas valem só no Claude Code", "Trava de escrita", "redirecionamento", "clique")
+	needAll(t, prd, lerDoRepo(t, prd), "## Emenda 1.25.0", "As duas travas valem só no Claude Code", "S1 ", "S2 ", "Redirecionamento, clique e formulário dentro da página não passam pelo hook",
+		"mcp__playwright__browser_navigate", "o prefixo `mcp__playwright`")
+	for _, f := range []string{"README.md", testerTutorial} {
+		needAll(t, f, lerDoRepo(t, f), "No Claude Code o mod trava o", "fora do Claude Code", "valem só em prosa", "redirecionamento e clique do próprio navegador não passam pelo hook")
+	}
 }
 
 // R10: ui-verification lets the tester use the MCP browser and still forbids installing anything.
