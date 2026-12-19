@@ -4,7 +4,7 @@ description: Rode checagens de aceite e devolva uma matriz de evidência
 author: malka
 argument-hint: "[id da tarefa ou critérios de aceite]"
 metadata:
-  roles: [coordinator, qa-verifier]
+  roles: [coordinator, qa-verifier, tester]
   skills: [regression-testing, ui-verification]
   writes: somente testes no escopo combinado
 ---
@@ -14,11 +14,13 @@ Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `co
 ## Roteamento
 Tarefa ou critérios: $ARGUMENTS. Despache `qa-verifier` com a ferramenta Agent, modelo `sonnet`, e exija que ele carregue a skill `regression-testing` do kit, mais `ui-verification` quando a mudança tem interface de usuário. Passe os critérios de aceite, a lista de arquivos tocados, os comandos de checagem de `.harness/project.yaml`, o escopo de escrita de testes autorizado e, para uma interface de usuário, como rodar a aplicação localmente. Passe também o caminho do `<harness dir>/REPO-MAP.md`, quando existir, e peça que ele use só a parte `## 7. Como provar` como dica para chegar às funcionalidades e observar o comportamento; o mapa não é regra, e o código vence.
 
+Ramo "tela": só quando o dono pede ou a tarefa marca tela, despache o `tester` depois do `qa-verifier`, com o aceite ou o PRD e o `<harness dir>/tasks/<id>/evidence/`; nunca por padrão, e o Coordenador junta a matriz do `qa-verifier` com o relatório por fluxo do `tester`.
+
 ## Pré-requisitos
 Critérios de aceite e uma mudança estabilizada. Pare e reporte qual dos dois falta quando um estiver ausente; `/dh-discover` ou `/dh-plan` produzem critérios. Pergunte ao dono só para autorizar uma dependência de ambiente, como um banco descartável.
 
 ## Saída
-O relatório no Formato de saída do `regression-testing`. Quando há interface de usuário, a matriz do `ui-verification` e as capturas de tela dela vão em `.harness/tasks/<id>/evidence/`. Registre o veredito e as lacunas restantes em `.harness/MEMORY.md`.
+O relatório no Formato de saída do `regression-testing`. Quando há interface de usuário, a matriz do `ui-verification` e as capturas de tela dela vão em `.harness/tasks/<id>/evidence/`; no ramo "tela", o relatório do `tester` fica em `tasks/<id>/evidence/tester-report.md`. Registre o veredito e as lacunas restantes em `.harness/MEMORY.md`.
 
 ## Limites
 - Edições de teste e de fixture acontecem só dentro do escopo de testes autorizado; os Limites do `qa-verifier` e as skills regem o resto.

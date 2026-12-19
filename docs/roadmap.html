@@ -593,8 +593,8 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <h1>Roadmap · Dev Harness</h1>
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
-           <span class="chip">data <b>2026-12-18</b></span>
-          <span class="chip">status <b>1.23.0 · vivo</b></span>
+           <span class="chip">data <b>2026-12-19</b></span>
+          <span class="chip">status <b>1.24.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -604,7 +604,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <pre><code>dev-harness/
   cmd/                    ponto de entrada do binário Go dh (cmd/dh)
   internal/               pacotes do binário: snapshot, validate, build, doctor
-  .agents/                13 papéis — fonte canônica
+  .agents/                14 papéis — fonte canônica
   .skills/                25 skills — fonte canônica
   .commands/              20 comandos — fonte canônica
   templates/              8 templates em pt-BR, numa pasta só — fonte canônica
@@ -614,7 +614,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
   evals/                  cases, baselines, rubrics, fixtures de avaliação
   adapters/               guias de uso manual por outras IAs (generic), o pacote Claude Code (claude-code) e o do Antigravity (antigravity, experimental)</code></pre>
       </div>
-      <p>Contagem atual (<code>harness-manifest.json</code>): 13 agentes, 20 comandos, 25 skills, 7 perfis, 8 templates
+      <p>Contagem atual (<code>harness-manifest.json</code>): 14 agentes, 20 comandos, 25 skills, 7 perfis, 8 templates
         (numa pasta só), 5 binários pré-compilados (linux amd64/arm64, darwin amd64/arm64, windows amd64).</p>
       <pre class="mermaid">
 flowchart LR
@@ -631,6 +631,13 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>1.24.0 · papel tester, teste em tela com prints (PRD-042 fatia A)</h3>
+        <p><strong>Status:</strong> entregue.</p>
+        <p><strong>Resumo:</strong> o 14º agente, <code>tester</code>, exercita os fluxos do aceite no navegador pelo Playwright MCP e devolve <code>passed</code>, <code>failed</code> ou <code>not-run</code> por fluxo, com prints e <code>tester-report.md</code> em <code>tasks/&lt;id&gt;/evidence/</code>. Só roda a pedido do dono ou com tela marcada, depois do <code>qa-verifier</code>; sem o MCP, todo fluxo é <code>not-run</code> e nada é instalado. O <code>/dh:doctor</code> imprime <code>playwright-mcp: presente|ausente|não observável</code>. Execução real numa tarefa com UI (aceite 11) é manual e fora do gate.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 1.24.0; <code>docs/prd/PRD-042-papel-tester.md</code>.</p>
+      </div>
 
       <div class="card">
         <h3>1.23.0 · o ask de clone ignora texto (CLONE-ASK)</h3>
@@ -2381,7 +2388,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.23.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.24.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>
