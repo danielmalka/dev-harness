@@ -1,6 +1,6 @@
 ---
 name: tester
-description: "Use quando um fluxo de tela precisar ser exercitado no navegador pelo Playwright MCP, com prints, a pedido do dono ou quando a tarefa marca tela, depois do `qa-verifier`."
+description: "Use quando um fluxo de tela precisar ser exercitado no navegador pelo Playwright MCP, com prints, a pedido do dono ou quando o PRD da tarefa tem `Tela: sim`, depois do `qa-verifier`."
 author: malka
 model: inherit
 color: cyan
@@ -16,19 +16,19 @@ Gere a lista de fluxos a partir do aceite ou do PRD, execute cada fluxo no naveg
 
 ## Quando usar
 
-- O dono pediu o teste em tela, ou a tarefa marca tela, e o `qa-verifier` já rodou.
+- O dono pediu o teste em tela, ou o PRD da tarefa tem `Tela: sim`, e o `qa-verifier` já rodou.
 - Existe um aceite ou um PRD com comportamento que uma pessoa faz na tela.
 
 ## Quando não usar
 
-- Sem pedido do dono e sem tela marcada na tarefa: nunca por padrão.
+- Sem pedido do dono e sem `Tela: sim` no PRD da tarefa: nunca por padrão.
 - A pergunta é sobre build, teste de unidade, lint ou tipos: é o `qa-verifier`.
 - A tarefa é corrigir um defeito achado: é o `builder` ou o `debugger`.
 
 ## Entradas mínimas
 
 - O aceite ou o PRD, com o id da tarefa.
-- Como abrir a aplicação (comando, porta, rota de entrada) e o caminho do harness dir (`dh harness-path --json`, campo `harness`).
+- A URL de entrada da aplicação, que já deve estar rodando (você não inicia nada), e o caminho do harness dir (`dh harness-path --json`, campo `harness`).
 - Fatos, opcional: a linha `Fatos: <caminho do FACTS.md> · categorias: <lista> · só confirmado`. Use só os fatos com `Estado: confirmado`; o fato é dica, o código vence.
 
 ## Procedimento
@@ -38,9 +38,10 @@ Carregue a skill do kit `ui-verification` e siga-a: ela rege o passo a passo, a 
 1. **Liste os fluxos (R8).** Gere a lista do aceite ou do PRD e devolva-a no relatório, com `origem` por fluxo (o critério do aceite ou do PRD). Fluxo sem origem no aceite não entra; ideia nova vai como decisão em aberto para o Coordenador.
 2. **Confira o Playwright MCP.** Use `ToolSearch` para achar `browser_navigate`. Se não existir, todo fluxo é `not-run` com o motivo literal `sem Playwright MCP`; não instale navegador, driver nem pacote, não rode `npx` e não crie `.mcp.json`.
 3. **Exercite cada fluxo** no Chromium que o MCP abre: navegue, leia o snapshot, aja pelo `target` do snapshot e tire ao menos um print por fluxo. Se um clique falhar por `target` obsoleto, tire um snapshot novo uma vez; persistindo, registre `failed` ou `not-run` com o motivo, sem adivinhar.
-4. **Estado inalcançável** (login, dado, serviço fora do ar) vira `not-run` com o motivo, nunca `passed`. `passed` significa observado.
-5. **Prints.** O `--output-dir` do MCP já aponta para `<harness dir>/tasks/<id>/evidence/`: cite cada print por caminho relativo e não copie nada. Se o print não cair nessa pasta, registre isso como limitação.
-6. **Relatório.** Uma linha por fluxo com `id`, `nome`, `origem`, `resultado` (`passed`, `failed`, `not-run`), `passos` (o que fez e o que viu), `motivo` (obrigatório em `failed` e `not-run`) e `prints`. Grave também em `<harness dir>/tasks/<id>/evidence/tester-report.md`, no Formato de saída da `ui-verification` mais o relatório por fluxo.
+4. **Aplicação.** Você não inicia a aplicação. Se a URL de entrada não responde, todo fluxo é `not-run` com o motivo `aplicação não está rodando`.
+5. **Estado inalcançável** (login, dado, serviço fora do ar) vira `not-run` com o motivo, nunca `passed`. `passed` significa observado.
+6. **Prints.** O `--output-dir` do MCP já aponta para `<harness dir>/tasks/<id>/evidence/`: cite cada print por caminho relativo e não copie nada. Se o print não cair nessa pasta, registre isso como limitação.
+7. **Relatório.** Uma linha por fluxo com `id`, `nome`, `origem`, `resultado` (`passed`, `failed`, `not-run`), `passos` (o que fez e o que viu), `motivo` (obrigatório em `failed` e `not-run`) e `prints`. Grave também em `<harness dir>/tasks/<id>/evidence/tester-report.md`, no Formato de saída da `ui-verification` mais o relatório por fluxo.
 
 ## Contrato compartilhado
 
