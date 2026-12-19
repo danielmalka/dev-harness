@@ -594,3 +594,19 @@ test('SEC-042 S2 another agent, the main session or an unknown id is not touched
     expect((await checkAs($, 'mcp__playwright__browser_navigate', { url: 'file:///etc/passwd' }, agentId)).decision).toBe('allow')
   }
 })
+
+test('SEC-042 S1 the tester MCP filename/path must be absolute and inside tasks/<id>/evidence/; other agents are not touched', async ($, on) => {
+  tester(on)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:tester')
+  const shot = (input: any, agentId = 'ag1') => checkAs($, 'mcp__playwright__browser_take_screenshot', input, agentId)
+  for (const f of ['/home/u/.bashrc', `${TR}/AGENTS.md`, 'a.png', '.harness/tasks/T1/evidence/a.png', `${TR}/.harness/tasks/T1/evidence/../../MEMORY.md`, `${TR}/.harness/tasks/T1/evidence/ev-link/x.png`]) {
+    const r = await shot({ filename: f })
+    expect([f, r.decision, r.reason]).toEqual([f, 'deny', expect.stringContaining('tasks/<id>/evidence/')])
+  }
+  expect((await checkAs($, 'mcp__playwright__browser_snapshot', { filename: `${TR}/AGENTS.md` }, 'ag1')).decision).toBe('deny')
+  expect((await shot({ filename: `${TR}/.harness/tasks/T1/evidence/a.png` })).decision).toBe('allow')
+  expect((await shot({})).decision).toBe('allow')
+  await spawnAs($, 'dh:qa-verifier')
+  for (const agentId of ['ag1', undefined, 'never-spawned']) expect((await shot({ filename: `${TR}/AGENTS.md` }, agentId)).decision).toBe('allow')
+})

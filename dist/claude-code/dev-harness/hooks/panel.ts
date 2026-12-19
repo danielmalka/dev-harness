@@ -7,7 +7,7 @@ import {
   isHarnessPath, MSG, native, parseGateCommands, parseHarness, taskStatus,
 } from './lib/gate.ts'
 import { ASK_MSG, GH_MSG, cloneAsk, ghDenied } from './lib/gh-guard.ts'
-import { isTesterType, navVerdict, testerWriteDenied } from './lib/tester-guard.ts'
+import { isTesterType, navVerdict, outputPathDenied, testerWriteDenied } from './lib/tester-guard.ts'
 import { triagemDenied } from './lib/triagem-guard.ts'
 import { lastTriageRow, readTriageSetting } from './lib/triage.ts'
 import {
@@ -463,14 +463,21 @@ export const register: Register = on => {
     }).catch(failOpen)
   }
 
-  // SEC-042 S2: the tester's playwright calls with a `url`: loopback http(s) follows the engine, another host asks (host in the
-  // message), any other scheme or an unparsable url is denied. A deny the engine already gave stays. Other agents are untouched.
+  // SEC-042 S1/S2: the tester's playwright calls. S2: with a `url`, loopback http(s) follows the engine, another host asks (host in the
+  // message), any other scheme or an unparsable url is denied. S1: a `filename`/`path` the MCP server would write must land in
+  // `tasks/<id>/evidence/` (absolute only). A deny the engine already gave stays. Other agents are untouched.
   // Accepted limit (ADR-005): a redirect or a click inside the browser does not pass through here.
   on('tool.check', async ($, e: any, next) => {
     const r = await next(e)
-    let v: ReturnType<typeof navVerdict>
-    try { v = e.agentId && isTesterType(agentTypes.get(e.agentId)) ? navVerdict(e.tool, e.input) : undefined } catch { v = undefined } // fail open
-    return v && r.decision !== 'deny' ? { ...r, decision: v.decision, reason: v.reason } : r
+    const tester = !!e.agentId && isTesterType(agentTypes.get(e.agentId))
+    if (!tester || r.decision === 'deny') return r
+    try {
+      const { cwd, user } = await homes($)
+      const w = await outputPathDenied(e.tool, e.input, await harnessDir($, cwd), user, p => $.fs.stat(p, { resolve: true }))
+      if (w) return { ...r, decision: 'deny', reason: w }
+      const v = navVerdict(e.tool, e.input)
+      return v ? { ...r, decision: v.decision, reason: v.reason } : r
+    } catch { return r } // fail open
   }).catch(failOpen)
 
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {

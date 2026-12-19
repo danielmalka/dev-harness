@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { isTesterType, navVerdict, testerWriteDenied, urlVerdict } from './tester-guard.ts'
+import { isTesterType, navVerdict, outputPathDenied, testerWriteDenied, urlVerdict } from './tester-guard.ts'
 
 // SEC-042 S1/S2. A small POSIX file system stands in for `$.fs.stat(p, { resolve: true })`: links are followed, `..` is folded after
 // the link before it, and a path with a missing folder before a `..` fails like the real one. Every existing path is listed.
@@ -115,6 +115,25 @@ test('S2 navVerdict: every playwright tool with a url, and nothing else', () => 
   expect(navVerdict('mcp__playwright__browser_navigate', { url: null })?.decision).toBe('deny') // a url that is there but not text
   expect(navVerdict('Read', { url: 'https://example.com' })).toBe(undefined)
   expect(navVerdict('mcp__other__navigate', { url: 'https://example.com' })).toBe(undefined)
+})
+
+// SEC-042 S1 for the MCP server: `filename`/`path` of any playwright tool follows the Write rule, absolute only.
+test('S1 mcp filename: outside evidence/, relative, `..` and a link out are denied; inside passes; other tools and keys are not ours', async () => {
+  const od = (tool: unknown, input: unknown, root = H) => outputPathDenied(tool, input, root, '/home/u', stat)
+  const shot = 'mcp__playwright__browser_take_screenshot'
+  for (const f of ['/home/u/.bashrc', '~/.bashrc', '/proj/AGENTS.md', 'a.png', 'tasks/T1/evidence/a.png', '/h/tasks/T1/evidence/../../MEMORY.md', '/h/tasks/T1/evidence/lnk/x.png', '/h/tasks/page-1.png', '', 5, null]) {
+    expect([f, await od(shot, { filename: f })]).toEqual([f, expect.stringContaining('tasks/<id>/evidence/')])
+  }
+  expect(await od('mcp__playwright__browser_snapshot', { filename: '/etc/passwd' })).toContain('evidence')
+  expect(await od('mcp__playwright__browser_console_messages', { path: '/etc/passwd' })).toContain('evidence')
+  expect(await od(shot, { filename: '/h/tasks/T1/evidence/a.png', path: 'rel' })).toContain('evidence')
+  expect(await od(shot, { filename: '/h/tasks/T1/evidence/a.png' })).toBe(undefined)
+  expect(await od(shot, { filename: '/h/tasks/NEW/evidence/sub/a.png' })).toBe(undefined)
+  expect(await od(shot, { filename: '~/.harness/projects/p/tasks/T1/evidence/a.png' }, '/home/u/.harness/projects/p')).toBe(undefined)
+  expect(await od(shot, {})).toBe(undefined)
+  expect(await od(shot, undefined)).toBe(undefined)
+  expect(await od('Write', { filename: '/etc/passwd' })).toBe(undefined)
+  expect(await od('mcp__other__x', { filename: '/etc/passwd' })).toBe(undefined)
 })
 
 test('S2 the checks are linear: a very long host and a very long path answer fast', async () => {

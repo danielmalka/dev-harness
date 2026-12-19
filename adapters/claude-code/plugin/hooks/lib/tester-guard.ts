@@ -43,6 +43,22 @@ export async function testerWriteDenied(root: string, filePath: unknown, cwd: st
   return inside ? undefined : WRITE_MSG(shown)
 }
 
+// S1 for the MCP server: a `mcp__playwright__*` call whose input carries `filename` or `path` makes the server write that file itself
+// (screenshot, snapshot, console log), past the `Write` lock. Same rule as `Write`, but only an absolute path counts: the server resolves
+// a relative one against its own cwd, which the hook does not know. The deny message, or undefined when not ours or inside `evidence/`.
+export async function outputPathDenied(tool: unknown, input: unknown, root: string, userHome: string, stat: Stat): Promise<string | undefined> {
+  if (typeof tool !== 'string' || !tool.startsWith('mcp__playwright__') || typeof input !== 'object' || input === null) return undefined
+  for (const key of ['filename', 'path']) {
+    const v = (input as any)[key]
+    if (v === undefined) continue
+    const expanded = typeof v === 'string' && userHome ? v.replace(/^~(?=$|[\\/])/, userHome) : v
+    if (typeof expanded !== 'string' || !/^(\/|[A-Za-z]:[\\/]|[\\/]{2})/.test(expanded)) return WRITE_MSG(String(v))
+    const out = await testerWriteDenied(root, expanded, '/', userHome, stat)
+    if (out) return out
+  }
+  return undefined
+}
+
 // Loopback as the URL parser spells it: `localhost`, 127.0.0.0/8 (the parser folds `127.1`, `0x7f.1` and `2130706433` into dotted form) and `[::1]`.
 // `0.0.0.0`, `localhost.evil.com`, `127.0.0.1.evil.com` and a name that merely resolves to loopback are not (P5: asking is the safe side).
 const LOOPBACK_V4 = /^127\.(?:\d{1,3})\.(?:\d{1,3})\.(?:\d{1,3})$/
