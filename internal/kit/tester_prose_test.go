@@ -85,22 +85,27 @@ func TestVerifyAndCoordinatorSayNeverByDefault(t *testing.T) {
 func TestDoctorDetectsPlaywrightMCPReadOnly(t *testing.T) {
 	needIn(t, testerDoctor, "## Roteamento", "`browser_navigate`", "sem rodar `npx`", "`não observável`")
 	needIn(t, testerDoctor, "## Saída", "`playwright-mcp: presente`", "`playwright-mcp: ausente`", "`playwright-mcp: não observável`",
-		"@playwright/mcp@0.0.88", "--browser chromium", "--user-data-dir", "dedicada ao tester", "nunca o perfil do navegador do dia a dia",
+		"@playwright/mcp@0.0.88", "--browser chromium", "--user-data-dir", "não tem `--port`", "dedicada ao tester", "nunca o perfil do navegador do dia a dia",
 		"--isolated", "--output-dir <harness dir>/tasks", "sem rodá-lo", "Não escreva arquivos.")
+	if strings.Contains(lerDoRepo(t, testerDoctor), "--port") && !strings.Contains(lerDoRepo(t, testerDoctor), "não tem `--port`") {
+		t.Errorf("%s must register the MCP over stdio, without --port", testerDoctor)
+	}
 	if strings.Contains(lerDoRepo(t, testerDoctor), "@playwright/mcp@latest") {
 		t.Errorf("%s must pin the Playwright MCP version, never @latest", testerDoctor)
 	}
-	needAll(t, testerAgent, lerDoRepo(t, testerAgent), "o mod nega `Write` e `Edit` do `tester` fora dessa pasta", "pede a confirmação do dono", "`filename` como caminho absoluto")
+	needAll(t, testerAgent, lerDoRepo(t, testerAgent), "o mod nega `Write` e `Edit` do `tester` fora dessa pasta", "pede a confirmação do dono", "`filename` como caminho absoluto",
+		"relativo e `~` são negados", "não protege a saída de dados por digitação", "não tem trava de caminho", "Risco aceito pelo dono")
 }
 
 // Acceptance 12: ADR-005, PRD-042, README and tutorial carry the two guards, the accepted limit and the portability sentence.
 func TestTesterSecurityProseInDocs(t *testing.T) {
 	const adr, prd = "docs/adr/ADR-005-trava-de-runtime-por-mod.md", "docs/prd/PRD-042-papel-tester.md"
-	needAll(t, adr, lerDoRepo(t, adr), "as duas travas valem só no Claude Code", "Trava de escrita", "redirecionamento", "clique")
+	needAll(t, adr, lerDoRepo(t, adr), "as duas travas valem só no Claude Code", "Trava de escrita", "redirecionamento", "clique", "NÃO protege a saída de dados por digitação", "não tem trava de caminho", "risco aceito pelo dono", "sem trava de `Read`")
 	needAll(t, prd, lerDoRepo(t, prd), "## Emenda 1.25.0", "As duas travas valem só no Claude Code", "S1 ", "S2 ", "Redirecionamento, clique e formulário dentro da página não passam pelo hook",
-		"mcp__playwright__browser_navigate", "o prefixo `mcp__playwright`")
+		"mcp__playwright__browser_navigate", "o prefixo `mcp__playwright`",
+		"NÃO protege a saída de dados por digitação", "não tem trava de caminho")
 	for _, f := range []string{"README.md", testerTutorial} {
-		needAll(t, f, lerDoRepo(t, f), "No Claude Code o mod trava o", "fora do Claude Code", "valem só em prosa", "redirecionamento e clique do próprio navegador não passam pelo hook")
+		needAll(t, f, lerDoRepo(t, f), "No Claude Code o mod trava o", "fora do Claude Code", "valem só em prosa", "redirecionamento e clique do próprio navegador não passam pelo hook", "não protege dado digitado em formulário", "não tem trava de caminho")
 	}
 }
 

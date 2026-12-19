@@ -3,7 +3,7 @@
 import { resolvePath } from '../runtime-guard.ts'
 
 // The agent type the engine saw at spawn: the kit's qualified name or the bare one.
-export const isTesterType = (type: unknown): boolean => type === 'dh:tester' || type === 'tester'
+export const isTesterType = (type: unknown): boolean => typeof type === 'string' && ['dh:tester', 'tester'].includes(type.toLowerCase())
 
 export type Stat = (path: string) => Promise<{ realPath?: string } | undefined>
 
@@ -12,15 +12,16 @@ export type Stat = (path: string) => Promise<{ realPath?: string } | undefined>
 // real path is undefined (unplaceable, the caller denies).
 async function place(stat: Stat, abs: string): Promise<string | undefined> {
   if (/^[\\/]{2}/.test(abs) || !/^(\/|[A-Za-z]:[\\/])/.test(abs)) return undefined
-  const parts = abs.split(/[\\/]+/).filter(Boolean)
   const lead = abs.startsWith('/') ? '/' : ''
+  const parts = abs.split(lead ? '/' : /[\\/]+/).filter(Boolean) // POSIX: `\` is an ordinary character, not a separator
   const tail: string[] = []
   for (let n = parts.length; n >= (lead ? 0 : 1); n--) {
     const own = lead + parts.slice(0, n).join('/') + (!lead && n === 1 ? '/' : '') // `C:` alone is drive-relative: ask for `C:/`
     const st = await (async () => stat(own))().catch(() => undefined)
     if (st?.realPath) {
       if (tail.some(s => s === '.' || s === '..')) return undefined
-      return resolvePath('/', [st.realPath, ...tail].join('/'))
+      // resolvePath folds `\` into `/`: only a drive path may go through it
+      return lead ? `/${[...st.realPath.split('/'), ...tail].filter(Boolean).join('/')}` : resolvePath('/', [st.realPath, ...tail].join('/'))
     }
     if (n > 0) tail.unshift(parts[n - 1]!)
   }
@@ -44,16 +45,16 @@ export async function testerWriteDenied(root: string, filePath: unknown, cwd: st
 }
 
 // S1 for the MCP server: a `mcp__playwright__*` call whose input carries `filename` or `path` makes the server write that file itself
-// (screenshot, snapshot, console log), past the `Write` lock. Same rule as `Write`, but only an absolute path counts: the server resolves
-// a relative one against its own cwd, which the hook does not know. The deny message, or undefined when not ours or inside `evidence/`.
-export async function outputPathDenied(tool: unknown, input: unknown, root: string, userHome: string, stat: Stat): Promise<string | undefined> {
+// (screenshot, snapshot, console log), past the `Write` lock. Same rule as `Write`, but only a LITERAL absolute path counts (`/...` or a
+// drive `X:\` / `X:/`): the server resolves a relative one against its own cwd, which the hook does not know, and expands no `~`.
+// The deny message, or undefined when not ours or inside `evidence/`.
+export async function outputPathDenied(tool: unknown, input: unknown, root: string, stat: Stat): Promise<string | undefined> {
   if (typeof tool !== 'string' || !tool.startsWith('mcp__playwright__') || typeof input !== 'object' || input === null) return undefined
   for (const key of ['filename', 'path']) {
     const v = (input as any)[key]
     if (v === undefined) continue
-    const expanded = typeof v === 'string' && userHome ? v.replace(/^~(?=$|[\\/])/, userHome) : v
-    if (typeof expanded !== 'string' || !/^(\/|[A-Za-z]:[\\/]|[\\/]{2})/.test(expanded)) return WRITE_MSG(String(v))
-    const out = await testerWriteDenied(root, expanded, '/', userHome, stat)
+    if (typeof v !== 'string' || !/^(\/|[A-Za-z]:[\\/])/.test(v)) return WRITE_MSG(String(v))
+    const out = await testerWriteDenied(root, v, '/', '', stat)
     if (out) return out
   }
   return undefined
@@ -66,7 +67,8 @@ const isLoopback = (host: string) => host === 'localhost' || host === '[::1]' ||
 
 export type NavVerdict = { decision: 'ask' | 'deny'; reason: string } | undefined
 
-export const ASK_NAV = (host: string) => `dev-harness: o tester vai navegar para o host externo \`${host}\`. Confirme com o dono antes de abrir.`
+const SHOWN = 200 // the url in the question is cut here: a query can carry the data that leaves
+export const ASK_NAV = (host: string, url: string) => `dev-harness: o tester vai navegar para o host externo \`${host}\`, URL \`${url.length > SHOWN ? `${url.slice(0, SHOWN)}…` : url}\`. Confirme com o dono antes de abrir.`
 export const DENY_NAV = (what: string) => `dev-harness: o tester só abre http(s) (trava de runtime do dev-harness); ${what} foi negado.`
 
 // S2: the verdict for the `url` of one playwright MCP call. undefined = not ours (no `url`, or loopback http(s)).
@@ -79,7 +81,7 @@ export function urlVerdict(url: unknown): NavVerdict {
     return { decision: 'deny', reason: DENY_NAV('uma URL que não dá para analisar') }
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return { decision: 'deny', reason: DENY_NAV(`o esquema \`${u.protocol}\``) }
-  return isLoopback(u.hostname) ? undefined : { decision: 'ask', reason: ASK_NAV(u.hostname) }
+  return isLoopback(u.hostname) ? undefined : { decision: 'ask', reason: ASK_NAV(u.hostname, url as string) }
 }
 
 // The tool call of the tester: any `mcp__playwright__*` whose input carries a `url` (`browser_navigate`, `browser_tabs` with `action: new`).

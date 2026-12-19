@@ -52,6 +52,16 @@ async function homes($: EngineInterface): Promise<{ home: string; user: string; 
   }
 }
 
+// SEC-042 S1/S2: a tester call to playwright that must be denied (the message), else undefined. Pure of next(); the caller fails open.
+async function testerCallDenied($: EngineInterface, e: any): Promise<string | undefined> {
+  if (!e.agentId || !isTesterType(agentTypes.get(e.agentId))) return undefined
+  const { cwd } = await homes($)
+  const input = e.input ?? e // the engine flattens the input fields into the event; keep `input` if it is there
+  const w = await outputPathDenied(e.tool, input, await harnessDir($, cwd), p => $.fs.stat(p, { resolve: true }))
+  const v = navVerdict(e.tool, input)
+  return w ?? (v?.decision === 'deny' ? v.reason : undefined)
+}
+
 // R8: <home> is read here and passed in; guardFile cannot take $ across the import.
 async function guardWrite($: EngineInterface, e: any, next: any): Promise<any> {
   const { home, user, cwd } = await homes($)
@@ -416,7 +426,10 @@ export const register: Register = on => {
   }).catch(failOpen)
 
   // BUG-001: every other tool call is activity too; recorded after the guards beneath have answered.
-  on('tool.call', async ($, e, next) => {
+  // One matcher-less tool.call hook (the engine allows a single one): the tester lock first, then the activity record.
+  on('tool.call', async ($, e: any, next) => {
+    const denied = await testerCallDenied($, e).catch(() => undefined) // fail open
+    if (denied) return { deny: denied }
     const r = await next(e)
     recordTool($)
     return r
@@ -463,21 +476,15 @@ export const register: Register = on => {
     }).catch(failOpen)
   }
 
-  // SEC-042 S1/S2: the tester's playwright calls. S2: with a `url`, loopback http(s) follows the engine, another host asks (host in the
-  // message), any other scheme or an unparsable url is denied. S1: a `filename`/`path` the MCP server would write must land in
-  // `tasks/<id>/evidence/` (absolute only). A deny the engine already gave stays. Other agents are untouched.
-  // Accepted limit (ADR-005): a redirect or a click inside the browser does not pass through here.
+  // SEC-042 S1/S2: the tester's playwright calls. The denies (a `filename`/`path` the MCP server would write outside
+  // `tasks/<id>/evidence/`, absolute literal only; a scheme that is not http(s) or an unparsable `url`) live in `tool.call`, so they hold
+  // even if `tool.check` never fires. `tool.check` only asks: loopback http(s) follows the engine, another host asks (url and host in the
+  // message). Other agents are untouched. Accepted limit (ADR-005): a redirect or a click inside the browser does not pass through here.
   on('tool.check', async ($, e: any, next) => {
     const r = await next(e)
-    const tester = !!e.agentId && isTesterType(agentTypes.get(e.agentId))
-    if (!tester || r.decision === 'deny') return r
-    try {
-      const { cwd, user } = await homes($)
-      const w = await outputPathDenied(e.tool, e.input, await harnessDir($, cwd), user, p => $.fs.stat(p, { resolve: true }))
-      if (w) return { ...r, decision: 'deny', reason: w }
-      const v = navVerdict(e.tool, e.input)
-      return v ? { ...r, decision: v.decision, reason: v.reason } : r
-    } catch { return r } // fail open
+    if (r.decision === 'deny' || !e.agentId || !isTesterType(agentTypes.get(e.agentId))) return r
+    const v = navVerdict(e.tool, e.input)
+    return v?.decision === 'ask' ? { ...r, decision: 'ask' as const, reason: v.reason } : r
   }).catch(failOpen)
 
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {

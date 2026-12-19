@@ -37,6 +37,7 @@ const denied = (root: string, p: unknown, cwd = '/proj', user = '/home/u', s = s
 
 test('isTesterType: the kit name and the bare name only', () => {
   expect([isTesterType('dh:tester'), isTesterType('tester'), isTesterType('dh:qa-verifier'), isTesterType('dh:tester2'), isTesterType(undefined)]).toEqual([true, true, false, false, false])
+  expect([isTesterType('Tester'), isTesterType('DH:Tester'), isTesterType('DH:TESTER2')]).toEqual([true, true, false]) // case does not matter
 })
 
 // aceite 1
@@ -68,6 +69,14 @@ test('S1 write inside tasks/<id>/evidence/ passes: absolute, relative, ~, new fi
   expect(await denied(g, '~/.harness/projects/p/MEMORY.md')).toContain('evidence')
 })
 
+// POSIX: `\` is an ordinary character, so `evidence\x` is one folder name beside `evidence`, not a child of it.
+test('S1 a backslash is not a separator on POSIX', async () => {
+  for (const p of ['/h/tasks/T1/evidence\\a.md', '/h/tasks/T1\\evidence/a.md', '/h/tasks/T1/evidence\\sub\\a.md', 'evidence\\a.md']) {
+    expect([p, await denied(H, p, '/h/tasks/T1')]).toEqual([p, expect.stringContaining('tasks/<id>/evidence/')])
+  }
+  expect(await denied(H, '/h/tasks/T1/evidence/a\\b.md')).toBe(undefined) // a name with a backslash inside evidence/ is just a name
+})
+
 test('S1 a harness dir reached through a link is compared by its real path', async () => {
   expect(await denied('/hlink', '/h/tasks/T1/evidence/a.md')).toBe(undefined)
   expect(await denied(H, '/hlink/tasks/T1/evidence/a.md')).toBe(undefined)
@@ -84,6 +93,15 @@ test('S2 loopback http(s) is not ours', () => {
   for (const u of ['http://localhost:3000', 'http://127.0.0.1:8080/x', 'http://[::1]:5173', 'https://localhost/', 'http://127.1/', 'http://127.255.0.3/a?b=c', 'http://LOCALHOST', 'http://2130706433/']) {
     expect(urlVerdict(u)).toBe(undefined)
   }
+})
+
+test('S2 the question shows the whole url (query included), cut at 200 characters, and names the host', () => {
+  const q = urlVerdict('https://example.com/p?d=secret-value')
+  expect(q?.reason).toContain('https://example.com/p?d=secret-value')
+  expect(q?.reason).toContain('`example.com`')
+  const long = urlVerdict(`https://example.com/?d=${'x'.repeat(500)}`)!.reason
+  expect(long).toContain(`https://example.com/?d=${'x'.repeat(200 - 'https://example.com/?d='.length)}…`)
+  expect(long).not.toContain('x'.repeat(200))
 })
 
 test('S2 an external host asks, naming the host', () => {
@@ -120,9 +138,9 @@ test('S2 navVerdict: every playwright tool with a url, and nothing else', () => 
 
 // SEC-042 S1 for the MCP server: `filename`/`path` of any playwright tool follows the Write rule, absolute only.
 test('S1 mcp filename: outside evidence/, relative, `..` and a link out are denied; inside passes; other tools and keys are not ours', async () => {
-  const od = (tool: unknown, input: unknown, root = H) => outputPathDenied(tool, input, root, '/home/u', stat)
+  const od = (tool: unknown, input: unknown, root = H) => outputPathDenied(tool, input, root, stat)
   const shot = 'mcp__playwright__browser_take_screenshot'
-  for (const f of ['/home/u/.bashrc', '~/.bashrc', '/proj/AGENTS.md', 'a.png', 'tasks/T1/evidence/a.png', '/h/tasks/T1/evidence/../../MEMORY.md', '/h/tasks/T1/evidence/lnk/x.png', '/h/tasks/page-1.png', '', 5, null]) {
+  for (const f of ['/home/u/.bashrc', '~/.bashrc', '~', '~/.harness/projects/p/tasks/T1/evidence/a.png', '/proj/AGENTS.md', '/h/tasks/T1/evidence\\a.png', 'a.png', 'tasks/T1/evidence/a.png', '/h/tasks/T1/evidence/../../MEMORY.md', '/h/tasks/T1/evidence/lnk/x.png', '/h/tasks/page-1.png', '', 5, null]) {
     expect([f, await od(shot, { filename: f })]).toEqual([f, expect.stringContaining('tasks/<id>/evidence/')])
   }
   expect(await od('mcp__playwright__browser_snapshot', { filename: '/etc/passwd' })).toContain('evidence')
@@ -130,7 +148,7 @@ test('S1 mcp filename: outside evidence/, relative, `..` and a link out are deni
   expect(await od(shot, { filename: '/h/tasks/T1/evidence/a.png', path: 'rel' })).toContain('evidence')
   expect(await od(shot, { filename: '/h/tasks/T1/evidence/a.png' })).toBe(undefined)
   expect(await od(shot, { filename: '/h/tasks/NEW/evidence/sub/a.png' })).toBe(undefined)
-  expect(await od(shot, { filename: '~/.harness/projects/p/tasks/T1/evidence/a.png' }, '/home/u/.harness/projects/p')).toBe(undefined)
+  expect(await od(shot, { filename: '/home/u/.harness/projects/p/tasks/T1/evidence/a.png' }, '/home/u/.harness/projects/p')).toBe(undefined) // literal absolute; `~` is never expanded
   // a relative name is denied even when `/` + it would land inside evidence/ (root `/`): the absolute-only check is what denies it
   expect(await od(shot, { filename: 'tasks/T1/evidence/a.png' }, '/')).toContain('evidence')
   expect(await od(shot, { filename: '/tasks/T1/evidence/a.png' }, '/')).toBe(undefined)
