@@ -68,7 +68,9 @@ const isLoopback = (host: string) => host === 'localhost' || host === '[::1]' ||
 export type NavVerdict = { decision: 'ask' | 'deny'; reason: string } | undefined
 
 const SHOWN = 200 // the url in the question is cut here: a query can carry the data that leaves
-export const ASK_NAV = (host: string, url: string) => `dev-harness: o tester vai navegar para o host externo \`${host}\`, URL \`${url.length > SHOWN ? `${url.slice(0, SHOWN)}…` : url}\`. Confirme com o dono antes de abrir.`
+// `url` is the parser's `href` (no raw spaces or newlines); control characters are escaped anyway, and a cut says how much was left out.
+const escapeCtl = (s: string) => s.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)
+export const ASK_NAV = (host: string, url: string) => `dev-harness: o tester vai navegar para o host externo \`${escapeCtl(host)}\`, URL \`${escapeCtl(url.slice(0, SHOWN))}${url.length > SHOWN ? `… (+${url.length - SHOWN} caracteres)` : ''}\`. Confirme com o dono antes de abrir.`
 export const DENY_NAV = (what: string) => `dev-harness: o tester só abre http(s) (trava de runtime do dev-harness); ${what} foi negado.`
 
 // S2: the verdict for the `url` of one playwright MCP call. undefined = not ours (no `url`, or loopback http(s)).
@@ -81,7 +83,7 @@ export function urlVerdict(url: unknown): NavVerdict {
     return { decision: 'deny', reason: DENY_NAV('uma URL que não dá para analisar') }
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return { decision: 'deny', reason: DENY_NAV(`o esquema \`${u.protocol}\``) }
-  return isLoopback(u.hostname) ? undefined : { decision: 'ask', reason: ASK_NAV(u.hostname, url as string) }
+  return isLoopback(u.hostname) ? undefined : { decision: 'ask', reason: ASK_NAV(u.hostname, u.href) }
 }
 
 // The tool call of the tester: any `mcp__playwright__*` whose input carries a `url` (`browser_navigate`, `browser_tabs` with `action: new`).

@@ -56,10 +56,16 @@ async function homes($: EngineInterface): Promise<{ home: string; user: string; 
 async function testerCallDenied($: EngineInterface, e: any): Promise<string | undefined> {
   if (!e.agentId || !isTesterType(agentTypes.get(e.agentId))) return undefined
   const { cwd } = await homes($)
-  const input = e.input ?? e // the engine flattens the input fields into the event; keep `input` if it is there
-  const w = await outputPathDenied(e.tool, input, await harnessDir($, cwd), p => $.fs.stat(p, { resolve: true }))
-  const v = navVerdict(e.tool, input)
-  return w ?? (v?.decision === 'deny' ? v.reason : undefined)
+  // The engine flattens the input fields into the event, but an `input` key may ride along and the MCP server drops unknown keys:
+  // judge the event AND its `input` (when an object), so a decoy `input: {}` cannot hide a real `filename` or `url`.
+  const root = await harnessDir($, cwd)
+  for (const x of [e, e.input].filter(i => typeof i === 'object' && i !== null)) {
+    const w = await outputPathDenied(e.tool, x, root, p => $.fs.stat(p, { resolve: true }))
+    if (w) return w
+    const v = navVerdict(e.tool, x)
+    if (v?.decision === 'deny') return v.reason
+  }
+  return undefined
 }
 
 // R8: <home> is read here and passed in; guardFile cannot take $ across the import.

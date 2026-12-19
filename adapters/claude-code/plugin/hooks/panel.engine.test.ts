@@ -612,6 +612,10 @@ test('SEC-042 S1 the tester MCP filename/path must be absolute and inside tasks/
     expect([f, text(await shot({ filename: f }))]).toEqual([f, expect.stringContaining('tasks/<id>/evidence/')])
   }
   expect(text(await callAs($, 'mcp__playwright__browser_snapshot', { filename: `${TR}/AGENTS.md` }, 'ag1'))).toContain('evidence')
+  // a decoy `input: {}` must not hide the real top-level `filename` / `url` (the MCP server drops unknown keys)
+  expect(text(await shot({ filename: '/home/u/.bashrc', input: {} }))).toContain('tasks/<id>/evidence/')
+  expect(text(await callAs($, 'mcp__playwright__browser_navigate', { url: 'file:///x', input: {} }, 'ag1'))).toContain('só abre http(s)')
+  expect((await shot({ filename: `${TR}/.harness/tasks/T1/evidence/a.png`, input: {} })).deny).toBe(undefined)
   expect((await shot({ filename: `${TR}/.harness/tasks/T1/evidence/a.png` })).deny).toBe(undefined)
   expect((await shot({})).deny).toBe(undefined)
   expect((await checkAs($, 'mcp__playwright__browser_take_screenshot', { filename: '/home/u/.bashrc' }, 'ag1')).decision).toBe('allow')

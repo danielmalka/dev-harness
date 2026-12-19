@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { isTesterType, navVerdict, outputPathDenied, testerWriteDenied, urlVerdict } from './tester-guard.ts'
+import { ASK_NAV, isTesterType, navVerdict, outputPathDenied, testerWriteDenied, urlVerdict } from './tester-guard.ts'
 
 // SEC-042 S1/S2. A small POSIX file system stands in for `$.fs.stat(p, { resolve: true })`: links are followed, `..` is folded after
 // the link before it, and a path with a missing folder before a `..` fails like the real one. Every existing path is listed.
@@ -100,8 +100,19 @@ test('S2 the question shows the whole url (query included), cut at 200 character
   expect(q?.reason).toContain('https://example.com/p?d=secret-value')
   expect(q?.reason).toContain('`example.com`')
   const long = urlVerdict(`https://example.com/?d=${'x'.repeat(500)}`)!.reason
-  expect(long).toContain(`https://example.com/?d=${'x'.repeat(200 - 'https://example.com/?d='.length)}…`)
+  expect(long).toContain(`https://example.com/?d=${'x'.repeat(200 - 'https://example.com/?d='.length)}… (+${`https://example.com/?d=${'x'.repeat(500)}`.length - 200} caracteres)`)
   expect(long).not.toContain('x'.repeat(200))
+  const r300 = urlVerdict(`https://example.com/${'a'.repeat(280)}`)!.reason
+  expect(r300).toContain(`(+${'https://example.com/'.length + 280 - 200} caracteres)`)
+  expect(urlVerdict('https://example.com/p')!.reason).not.toContain('caracteres)')
+})
+
+test('S2 the question shows the normalized href and no raw newline, space or control character', () => {
+  const r = urlVerdict('https://example.com/a b\nc\td')!.reason
+  expect(r).toContain('https://example.com/a%20bcd') // the parser's own spelling (it drops tab and newline)
+  expect(r).not.toMatch(/[\n\t\r]| b /)
+  expect(ASK_NAV('h\u001b[31m', 'https://e.com/\u0007x')).toContain('\\u001b')
+  expect(ASK_NAV('h\u001b[31m', 'https://e.com/\u0007x')).not.toMatch(/[\u0000-\u001f]/)
 })
 
 test('S2 an external host asks, naming the host', () => {
