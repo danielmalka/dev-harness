@@ -28,7 +28,7 @@ Este glossário vale para todo texto do kit traduzido do inglês (ADR-011): skil
 | reviewer | revisor | o agente é `reviewer` |
 | author | autor | |
 | validator | validador | o agente é `document-validator` |
-| tester | tester | o agente é `tester`: exercita fluxos na tela pelo Playwright MCP e devolve `passed`, `failed` ou `not-run` com prints; só sob pedido |
+| tester | tester | o agente é `tester`: exercita fluxos na tela pelo Playwright MCP e devolve `passed`, `failed` ou `not-run` com prints; só a pedido do dono ou com `Tela: sim` no PRD da tarefa |
 | round | rodada | |
 | slice | fatia | |
 | stage | etapa | |
