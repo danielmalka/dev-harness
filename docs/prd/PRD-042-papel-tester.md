@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | aprovado |
+| Status | entregue em 1.24.0 |
 | Responsável | Daniel Malka |
 | Criado / atualizado | 2026-12-19 / 2026-12-19 |
 | Tickets | PRD-042-A (papel `tester` e contagem 14, 1.24.0); PRD-042-TA (teste de prosa do `tester`) |
@@ -102,3 +102,36 @@ Chrome do Windows e CDP (porta 9222), plano B, execução noturna, computer use,
 - Decidido (dono, 2026-12-19, "decisão do dono") Q2: o `--output-dir` do MCP aponta direto para `tasks/<id>/evidence/` do harness dir; o `tester` não recebe `Bash` para copiar (R1, R2).
 - Decidido (dono, 2026-12-19, fonte item 4): o `tester` roda sob pedido ou quando a tarefa marca tela, nunca por padrão; marcada a tela, roda depois do `qa-verifier` no `/dh:verify`. Não bloqueia R6 nem o aceite 5.
 - Risco: `Write` não se restringe por caminho no `tools:`; R2 é regra de instrução, sem trava.
+
+## Resumo executado
+
+Escrito em 2026-12-19 sobre o commit `4220943` da branch `feat/prd-042-a` (base `3b7c002`), antes do push e do merge. Fontes: `git diff 3b7c002 HEAD --stat`, os tickets `PRD-042-A` e `PRD-042-TA` e os relatórios em `tasks/PRD-042-A/reports/` e `tasks/PRD-042-TA/reports/` do harness dir. Este resumo não reexecutou nenhuma checagem; os resultados vêm dos relatórios.
+
+**Entregue.** O kit ganhou o 14º agente, `tester` (`.agents/tester.md`), que gera a lista de fluxos do aceite ou do PRD, os exercita pelo Playwright MCP e devolve `passed`, `failed` ou `not-run` por fluxo com prints e `tester-report.md` em `tasks/<id>/evidence/`; o `/dh:verify` ganhou o ramo "tela", o `/dh:doctor` imprime `playwright-mcp: presente|ausente|não observável` e o kit continua sem instalar nem declarar MCP (1.24.0). Tudo isso está provado só como texto e contagem; nenhum fluxo real com navegador foi exercitado.
+
+**Regras.**
+
+- R1 Honrada. `tools:` de `.agents/tester.md` traz `Skill`, `Read`, `Grep`, `Glob`, `ToolSearch`, `Write` e `mcp__playwright`, sem `Bash`, `Edit`, `Agent` nem `NotebookEdit`; `TestTesterToolsAreRestricted` e a mutação b do QA (`Bash` na lista) falha como esperado (`qa-1.md`). `MinAgents` é 14 (`internal/kit/validate.go`, `validate_test.go`, `antigravity_test.go`; mutação a falha).
+- R2 Honrada como instrução, sem trava. `.agents/tester.md` (Limites) manda escrever só em `tasks/<id>/evidence/` e diz que a ferramenta `Write` não restringe caminho; nada impede a escrita em outro lugar. Só o texto está provado (`TestTesterBoundariesAndNotRun`). O risco do apêndice continua valendo.
+- R3 Honrada, só no texto. `.agents/tester.md` (Limites) proíbe código, teste, fixture e os quatro registros e manda devolver memória e incidente ao Coordenador; `TestTesterBoundariesAndNotRun`.
+- R4 Honrada. Nenhum arquivo do kit manda criar `.mcp.json` nem rodar `npx` (a única menção, `tester.md`, é proibitiva); `TestKitNeverCreatesMCPConfig` e a mutação f do QA falham como esperado. O limite do teste é que uma instrução positiva na mesma linha de um "não" passaria (`qa-1.md`, Achados).
+- R5 Honrada, só no texto. `.agents/tester.md` manda `not-run` com o motivo `sem Playwright MCP` e proíbe instalar navegador, driver e pacote; mutação c1 falha como esperado.
+- R6 Honrada. `.commands/verify.md` (ramo "tela") e `.agents/coordinator.md` dizem "nunca por padrão", só a pedido do dono ou com `Tela: sim` no PRD da tarefa, depois do `qa-verifier`; `TestVerifyAndCoordinatorSayNeverByDefault` e a mutação d. A revisão r1 achou que `TASK.md` não tem campo de tela; o gatilho passou a ser a linha `Tela:` do PRD (`templates/PRD.md`).
+- R7 Honrada, só no texto. Os sete campos por fluxo estão em `.agents/tester.md` (Procedimento, passo 7), fixados por `TestTesterReportHasTheSevenFields`.
+- R8 Honrada, só no texto. `.agents/tester.md` (passo 1): "Fluxo sem origem no aceite não entra"; ideia nova vai como decisão em aberto.
+- R9 Honrada, só no texto. `.agents/tester.md` (Limites) restringe ao Chromium do WSL pela janela do WSLg e exclui Chrome do Windows, CDP, execução noturna e computer use; o comando impresso pelo doctor leva `--browser chromium`.
+- R10 Honrada. `.skills/ui-verification/SKILL.md` deixa o `tester` usar o navegador do MCP e mantém a proibição de instalar nos dois pontos (tabela e passo 2); `TestUIVerificationForbidsInstallAndCitesTester` e a mutação e.
+- R11 Honrada, refinada pelo Coordenador na revisão. A fronteira só vale quando o `tester` é despachado: `.agents/qa-verifier.md` (Limites) deixa a interação `not-run`, citando o `tester`, só quando o despacho diz que ele foi despachado (ramo "tela" do `/dh:verify`); sem `tester` despachado, inclusive no `/dh:review feature`, o `qa-verifier` segue com Playwright headless. O refinamento resolveu o conflito que a revisão de dúvida apontou com `.commands/review.md`, que não foi editado. `TestQAVerifierLeavesInteractionToTester`.
+- R12 Honrada, só no texto. `.commands/doctor.md` e `.skills/project-onboarding/SKILL.md` mandam observar `browser_navigate` por busca de ferramenta, sem `npx` e sem escrever arquivo, e imprimir os três estados e o comando do spike; `TestDoctorDetectsPlaywrightMCPReadOnly`. Limitação conhecida: o `--output-dir` do comando leva `<id>` literal; trocar de tarefa exige novo registro, e o `tester` registra como limitação o print que não cair em `evidence/` (achado Minor da revisão de dúvida, não tratado por decisão do dono Q2).
+- R13 Honrada. Versão 1.24.0 em `internal/build/build.go`, `.claude-plugin/marketplace.json`, `harness-manifest.json` e `dist/`; `docs/contrato.md` cita o `tester` como minor (ADR-017). O `internal/kit/contrato_test.go` não foi alterado: ele só confere comandos e `usage()`, e agente não faz parte da superfície que ele lê. `dh validate .` com 14 agentes e 0 erros (`qa-1.md`).
+- R14 Honrada. Texto do agente e dos docs em pt-BR; commits e comentários de teste em inglês (`git log` de `3b7c002..HEAD`).
+- R15 Honrada. Clone limpo no QA do PRD-042-TA: `git clone . <tmp>`, `go run ./cmd/dh build` e `dh validate .` lá com 0 erros, e sha256 dos 7 arquivos de `dist/claude-code/dev-harness/bin/` iguais aos da árvore (`qa-1.md`).
+
+**Tickets.**
+
+- PRD-042-A, lane backend, `Doubt: yes`. Revisão de dúvida r1 (`doubt-opencode-1.md`): `request changes`, 3 Major e 2 Minor, tratados no código (R11 refinada, URL de entrada passada pelo Coordenador, gatilho no PRD); `code-opencode-1.md`: `approve` com 4 Minor, resolvidos no commit `4220943`; `code-opencode-2.md` (r2): `approve`, 0 achados. Evidência: `go test ./...` passou na r2; `dh validate .` não foi rodado pelo revisor (limite do despacho).
+- PRD-042-TA, lane teste (unitário). `qa-1.md`: matriz `passed` nos critérios 1 a 10, critério 11 `not-run`; 8 mutações (a a h) falharam como esperado e foram revertidas; clone limpo com sha256 igual; caminho crítico tocado: não; sem defeito de produção. Arquivo: `internal/kit/tester_prose_test.go` (9 testes).
+
+**Docs.** Atualizados no PR: `README.md` (parágrafo do `tester`), `docs/tutorial.html` ("14 agentes" e o ramo "tela" do `/dh:verify`, com o doctor), `docs/contrato.md` (agente novo como minor), `docs/glossario.md` (verbete `tester`), `docs/plano-produto.html` (contagem), `docs/roadmap.html` (chip 1.24.0, card Entregue, "releases 0.1.0 a 1.24.0", 14 papéis), `CHANGELOG.md` (1.24.0), `adapters/antigravity/README.md` (tabela de `tools`, o `tester` só com `read_file`) e `.claude-plugin/marketplace.json`. Conferência deste resumo: leitura do diff e dos arquivos, sem lacuna achada; a checagem do roadmap (`dh validate`) é do `qa-verifier`.
+
+**Fora de escopo.** Chrome do Windows e CDP, plano B, execução noturna, computer use, instalação do MCP pelo kit e `dh abrir` (PRD-041), como no apêndice. Também ficam fora: o Aceite 11 (prova manual do `tester` numa tarefa real com UI, com pelo menos 3 fluxos), que está `not-run` e pendente, sem chave de gate; no Antigravity o `tester` perde `Write` e as ferramentas `mcp__*` e só tem `read_file`, então todo fluxo sai `not-run`; e a revisão `code` não rodou `dh validate`.
