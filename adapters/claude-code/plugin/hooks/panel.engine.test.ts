@@ -664,3 +664,36 @@ test('SEC-042 tool.check repeats the native Write/Edit lock: an input key named 
   await spawnAs($, 'dh:qa-verifier')
   for (const agentId of ['ag1', undefined, 'never-spawned']) expect((await checkAs($, 'Write', { file_path: '/home/u/.bashrc', agentId: 'zz' }, agentId)).decision).toBe('allow')
 })
+
+test('SEC-042 the tester loads only the skill ui-verification (skill or name); other agents are not touched', async ($, on) => {
+  tester(on)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:tester')
+  for (const ok of [{ skill: 'ui-verification' }, { skill: 'dh:ui-verification' }, { name: 'ui-verification' }]) {
+    expect((await checkAs($, 'Skill', ok, 'ag1')).decision).toBe('allow')
+    expect((await callAs($, 'Skill', ok, 'ag1')).deny).toBe(undefined)
+  }
+  for (const bad of [{ skill: 'forked' }, { name: 'forked' }, { skill: 'ui-verification', name: 'forked' }, {}]) {
+    expect([(await checkAs($, 'Skill', bad, 'ag1')).decision, text(await callAs($, 'Skill', bad, 'ag1'))]).toEqual(['deny', expect.stringContaining('ui-verification')])
+  }
+  await spawnAs($, 'dh:qa-verifier')
+  for (const agentId of ['ag1', undefined, 'never-spawned']) {
+    expect((await checkAs($, 'Skill', { skill: 'forked' }, agentId)).decision).toBe('allow')
+    expect((await callAs($, 'Skill', { skill: 'forked' }, agentId)).deny).toBe(undefined)
+  }
+})
+
+test('SEC-042 an error while judging a tester call fails closed with UNVERIFIED_MSG; other agents pass', async ($, on) => {
+  const w = world(on, { cwd: TR, env: { HOME: '/home/u' }, harness: { [TR]: hp('repo', `${TR}/.harness`) } })
+  void w
+  // `stat` hands back a real path that is not text: judging it throws past the per-path catch of the lock.
+  on('fs.stat', () => ({ value: { kind: 'dir', size: 0, mtimeMs: 0, isLink: false, realPath: 5 } }) as any)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:tester')
+  const file = `${TR}/.harness/tasks/T1/evidence/a.png`
+  expect(text(await writeAs($, file, 'ag1'))).toContain('não pôde ser verificada')
+  expect(await checkAs($, 'Write', { file_path: file }, 'ag1')).toMatchObject({ decision: 'deny', reason: expect.stringContaining('não pôde ser verificada') })
+  await spawnAs($, 'dh:qa-verifier')
+  expect((await writeAs($, file, 'ag1')).deny).toBe(undefined)
+  expect((await checkAs($, 'Write', { file_path: file }, 'ag1')).decision).toBe('allow')
+})

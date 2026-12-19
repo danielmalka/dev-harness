@@ -7,7 +7,7 @@ import {
   isHarnessPath, MSG, native, parseGateCommands, parseHarness, taskStatus,
 } from './lib/gate.ts'
 import { ASK_MSG, GH_MSG, cloneAsk, ghDenied } from './lib/gh-guard.ts'
-import { isTesterType, navVerdict, outputPathDenied, testerWriteDenied, UNVERIFIED_MSG } from './lib/tester-guard.ts'
+import { isTesterType, navVerdict, outputPathDenied, skillVerdict, testerWriteDenied, UNVERIFIED_MSG } from './lib/tester-guard.ts'
 import { triagemDenied } from './lib/triagem-guard.ts'
 import { lastTriageRow, readTriageSetting } from './lib/triage.ts'
 import {
@@ -57,7 +57,13 @@ async function homes($: EngineInterface): Promise<{ home: string; user: string; 
 // an input key cannot overwrite the engine's own `tool` and `agentId`. An error while judging fails CLOSED for a tester (it may
 // only write under `evidence/`); any other agent and the main session fail open (ADR-005).
 async function testerDenied($: EngineInterface, e: any, inputs: unknown[]): Promise<string | undefined> {
-  if (!e.agentId || !isTesterType(agentTypes.get(e.agentId)) || typeof e.tool !== 'string' || !e.tool.startsWith('mcp__playwright__')) return undefined
+  if (!e.agentId || !isTesterType(agentTypes.get(e.agentId)) || typeof e.tool !== 'string') return undefined
+  // Skill: any object that names another skill (or none) denies; a decoy `input: {}` cannot hide it.
+  if (e.tool === 'Skill') {
+    const objs = inputs.filter(i => typeof i === 'object' && i !== null)
+    return (objs.length ? objs : [{}]).map(x => skillVerdict(e.tool, x)).find(Boolean)
+  }
+  if (!e.tool.startsWith('mcp__playwright__')) return undefined
   try {
     const { cwd } = await homes($)
     // The MCP server drops unknown keys: judge the event AND its `input`, so a decoy `input: {}` cannot hide a real `filename` or `url`.

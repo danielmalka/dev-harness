@@ -95,3 +95,13 @@ export function navVerdict(tool: unknown, input: unknown): NavVerdict {
   if (typeof input !== 'object' || input === null || !('url' in input) || (input as any).url === undefined) return undefined
   return urlVerdict((input as any).url)
 }
+
+// A skill with `context: fork` could open a subagent of another type outside this lock: the tester loads only `ui-verification`.
+export const SKILL_MSG = 'dev-harness: o tester só carrega a skill `ui-verification` (trava de runtime do dev-harness); outra skill foi negada.'
+// The deny message for one `Skill` call, or undefined when not ours or it is `ui-verification`. The field is `skill` (`name` too, no guess); anything else is denied.
+export function skillVerdict(tool: unknown, input: unknown): string | undefined {
+  if (tool !== 'Skill') return undefined
+  const o = typeof input === 'object' && input !== null ? (input as any) : {}
+  const names = [o.skill, o.name].filter(v => v !== undefined)
+  return names.length > 0 && names.every(v => v === 'ui-verification' || v === 'dh:ui-verification') ? undefined : SKILL_MSG
+}
