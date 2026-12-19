@@ -7,6 +7,7 @@ import {
   isHarnessPath, MSG, native, parseGateCommands, parseHarness, taskStatus,
 } from './lib/gate.ts'
 import { ASK_MSG, GH_MSG, cloneAsk, ghDenied } from './lib/gh-guard.ts'
+import { isTesterType, navVerdict, testerWriteDenied } from './lib/tester-guard.ts'
 import { triagemDenied } from './lib/triagem-guard.ts'
 import { lastTriageRow, readTriageSetting } from './lib/triage.ts'
 import {
@@ -54,6 +55,12 @@ async function homes($: EngineInterface): Promise<{ home: string; user: string; 
 // R8: <home> is read here and passed in; guardFile cannot take $ across the import.
 async function guardWrite($: EngineInterface, e: any, next: any): Promise<any> {
   const { home, user, cwd } = await homes($)
+  // SEC-042 S1: the tester writes only under <harness dir>/tasks/<id>/evidence/ (real path); other agents and the main session are untouched.
+  // An error inside the lock lets the call through (ADR-005); an agent id the mod never saw spawn is no tester (P1).
+  const out = e.agentId && isTesterType(agentTypes.get(e.agentId))
+    ? await testerWriteDenied(await harnessDir($, cwd), e.file_path, cwd, user, p => $.fs.stat(p, { resolve: true })).catch(() => undefined)
+    : undefined
+  if (out) return { deny: out }
   return guardFile(home, e, async (x: typeof e) => markDirty($, await warnThenNext($, x, home, cwd, next), x), cwd, user)
 }
 
@@ -455,6 +462,16 @@ export const register: Register = on => {
       return repo !== undefined ? { ...r, decision: 'ask' as const, reason: ASK_MSG(repo) } : r
     }).catch(failOpen)
   }
+
+  // SEC-042 S2: the tester's playwright calls with a `url`: loopback http(s) follows the engine, another host asks (host in the
+  // message), any other scheme or an unparsable url is denied. A deny the engine already gave stays. Other agents are untouched.
+  // Accepted limit (ADR-005): a redirect or a click inside the browser does not pass through here.
+  on('tool.check', async ($, e: any, next) => {
+    const r = await next(e)
+    let v: ReturnType<typeof navVerdict>
+    try { v = e.agentId && isTesterType(agentTypes.get(e.agentId)) ? navVerdict(e.tool, e.input) : undefined } catch { v = undefined } // fail open
+    return v && r.decision !== 'deny' ? { ...r, decision: v.decision, reason: v.reason } : r
+  }).catch(failOpen)
 
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     const shell = denyCuratorShell(e) // verification of F3: the curator has no shell

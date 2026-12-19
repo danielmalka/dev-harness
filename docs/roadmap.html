@@ -594,7 +594,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-19</b></span>
-          <span class="chip">status <b>1.24.0 · vivo</b></span>
+          <span class="chip">status <b>1.25.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -631,6 +631,13 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>1.25.0 · travas de segurança do tester (SEC-042)</h3>
+        <p><strong>Status:</strong> em verificação (a rodada de segurança e o teste real, aceite 11, vêm depois do build).</p>
+        <p><strong>Resumo:</strong> duas travas no mod do Claude Code para o subagente <code>tester</code>: <code>Write</code> e <code>Edit</code> só em <code>tasks/&lt;id&gt;/evidence/</code> do harness dir (caminho real, com <code>..</code>, <code>~</code> e link resolvidos), e navegação que deixa o loopback livre, pergunta ao dono para host externo e nega <code>file:</code> e esquemas que não são http(s). <code>tools:</code> passa a lista explícita, sem <code>Grep</code>, <code>Glob</code>, <code>browser_evaluate</code>, <code>browser_run_code_unsafe</code> nem <code>browser_file_upload</code>; o comando do <code>/dh:doctor</code> fixa <code>@playwright/mcp@0.0.88</code>, perfil dedicado e <code>--output-dir &lt;harness dir&gt;/tasks</code>. Limite aceito: redirecionamento e clique dentro da página não passam pelo hook; fora do Claude Code as travas valem só em prosa.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 1.25.0; ADR-005; <code>docs/prd/PRD-042-papel-tester.md</code> (emenda 1.25.0); <code>adapters/claude-code/plugin/hooks/lib/tester-guard.ts</code>.</p>
+      </div>
 
       <div class="card">
         <h3>1.24.0 · papel tester, teste em tela com prints (PRD-042 fatia A)</h3>
@@ -2388,7 +2395,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.24.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.25.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

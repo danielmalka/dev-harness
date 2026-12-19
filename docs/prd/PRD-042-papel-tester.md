@@ -58,8 +58,8 @@ Agente novo `tester` (14º). Ele gera a lista de fluxos a partir do aceite ou do
 
 ## 3. Regras
 
-- R1 O `tester` deve ser o 14º agente. Sua `tools:` fica restrita a `Skill`, `Read`, `Grep`, `Glob`, `ToolSearch`, `Write` e às ferramentas do Playwright MCP. Ele não deve ter `Bash`, `Edit`, `Agent` nem `NotebookEdit`.
-- R2 O `tester` não deve escrever fora de `tasks/<id>/evidence/` (caminho de `dh harness-path --json`, campo `harness`). Prints e o relatório `tester-report.md` ficam lá. Os prints chegam lá porque o `--output-dir` do MCP aponta para essa pasta; o `tester` não copia nada.
+- R1 O `tester` deve ser o 14º agente. Sua `tools:` é uma lista explícita: `Skill`, `Read`, `ToolSearch`, `Write` e as 14 ferramentas `mcp__playwright__browser_navigate`, `_snapshot`, `_click`, `_type`, `_fill_form`, `_press_key`, `_select_option`, `_hover`, `_wait_for`, `_take_screenshot`, `_resize`, `_navigate_back`, `_handle_dialog` e `_console_messages`. Ele não deve ter `Bash`, `Edit`, `Agent`, `NotebookEdit`, `Grep`, `Glob`, o prefixo `mcp__playwright`, `browser_evaluate`, `browser_run_code_unsafe` nem `browser_file_upload` (emenda 1.25.0).
+- R2 O `tester` não deve escrever fora de `tasks/<id>/evidence/` (caminho de `dh harness-path --json`, campo `harness`). No Claude Code o mod nega `Write` e `Edit` do `tester` fora dessa pasta, pelo caminho real (emenda 1.25.0); fora dele a regra é só instrução. Prints e o relatório `tester-report.md` ficam lá. O `--output-dir` do MCP é `<harness dir>/tasks` e o `tester` grava o print com `filename` absoluto em `tasks/<id>/evidence/`; ele não copia nada.
 - R3 O `tester` não deve escrever código, teste, fixture nem registro (`MEMORY.md`, `EPOCHAL.md`, `RISKS.md`, `FACTS.md`). Ele devolve ao Coordenador memória proposta e incidente.
 - R4 O kit não deve instalar nem declarar MCP: nenhum `.mcp.json`, nenhuma chave de MCP em manifesto, nenhum `npx` rodado pelo kit (portabilidade para OpenCode e Antigravity).
 - R5 Quando falta Playwright MCP, então o `tester` deve devolver `not-run` por fluxo e não deve instalar navegador, driver nem pacote.
@@ -69,17 +69,18 @@ Agente novo `tester` (14º). Ele gera a lista de fluxos a partir do aceite ou do
 - R9 O escopo do navegador é só o Chromium do WSL pela janela do WSLg (`--browser chromium`). Ficam fora: Chrome do Windows, CDP, plano B, execução noturna e computer use.
 - R10 A `ui-verification` deve mudar assim: o `tester` pode usar o navegador que o Playwright MCP já abre. Ela continua proibindo instalar navegador, driver ou pacote. Ela continua mandando `not-run` quando não há navegador. O caminho das capturas (`tasks/<id>/evidence/`) fica como está.
 - R11 O `qa-verifier` e o `tester` não devem se sobrepor. O `qa-verifier` roda build, testes e o aceite sem navegador e deixa as linhas de interação `not-run`, citando o `tester`. O `tester` só exercita fluxos no navegador. O Coordenador junta as duas matrizes.
-- R12 O `doctor` deve detectar o Playwright MCP por observação do Coordenador (busca de ferramenta `browser_navigate`), sem instalar e sem rodar `npx`, e imprimir o comando do spike, com o `--user-data-dir` sugerido numa pasta fora do repositório (o dono escolhe o caminho ao registrar) e o `--output-dir` apontando para `tasks/<id>/evidence/`. Sem lista de ferramentas MCP no host, imprime `não observável`.
+- R12 O `doctor` deve detectar o Playwright MCP por observação do Coordenador (busca de ferramenta `browser_navigate`), sem instalar e sem rodar `npx`, e imprimir o comando de registro com a versão fixada `@playwright/mcp@0.0.88` (nunca uma versão flutuante), o `--user-data-dir` numa pasta nova dedicada ao `tester`, fora do repositório e nunca o perfil do navegador do dia a dia (o dono escolhe o caminho ao registrar; `--isolated` serve quando não precisa guardar login) e o `--output-dir` em `<harness dir>/tasks` (emenda 1.25.0). Sem lista de ferramentas MCP no host, imprime `não observável`.
 - R13 Um agente novo deve ser minor: a entrega sai em 1.24.0 (ADR-017), com `docs/contrato.md` e `internal/kit/contrato_test.go` no mesmo PR, e `dh validate` limpo.
 - R14 O texto do PRD, dos docs e do agente deve ficar em pt-BR (ADR-011); commits, código e comentários, em inglês.
 - R15 A prova de clone limpo deve valer: o PR toca `internal/` (`AGENTS.md`).
 
 ## 4. Docs
 
-- `.agents/tester.md`: agente novo (fonte canônica).
+- `.agents/tester.md`: agente novo (fonte canônica); na 1.25.0, `tools:` explícito, limites das travas e prints com `filename` absoluto.
+- `adapters/claude-code/plugin/hooks/lib/tester-guard.ts` (mais `panel.ts` e os testes dos mods) e `docs/adr/ADR-005-trava-de-runtime-por-mod.md`: as duas travas do `tester` (emenda 1.25.0).
 - `.skills/ui-verification/SKILL.md`: as duas proibições de instalar (linhas 38 e 45) e o papel dono.
 - `.commands/verify.md`: ramo "tela" e despacho do `tester`.
-- `.commands/doctor.md` e `.skills/project-onboarding/SKILL.md`: linha `playwright-mcp` e comando.
+- `.commands/doctor.md` (comando de registro com versão fixada, perfil dedicado e `--output-dir <harness dir>/tasks`) e `.skills/project-onboarding/SKILL.md` (só remete ao `/dh:doctor`): linha `playwright-mcp` e comando.
 - `.agents/coordinator.md`: quando despachar o `tester`.
 - `.agents/qa-verifier.md`: fronteira com o `tester` (R11).
 - `internal/kit/validate.go`, `internal/kit/validate_test.go`, `internal/build/antigravity_test.go`: contagem 14.
@@ -135,3 +136,18 @@ Escrito em 2026-12-19 sobre o commit `4220943` da branch `feat/prd-042-a` (base 
 **Docs.** Atualizados no PR: `README.md` (parágrafo do `tester`), `docs/tutorial.html` ("14 agentes" e o ramo "tela" do `/dh:verify`, com o doctor), `docs/contrato.md` (agente novo como minor), `docs/glossario.md` (verbete `tester`), `docs/plano-produto.html` (contagem), `docs/roadmap.html` (chip 1.24.0, card Entregue, "releases 0.1.0 a 1.24.0", 14 papéis), `CHANGELOG.md` (1.24.0), `adapters/antigravity/README.md` (tabela de `tools`, o `tester` só com `read_file`) e `.claude-plugin/marketplace.json`. Conferência deste resumo: leitura do diff e dos arquivos, sem lacuna achada; a checagem do roadmap (`dh validate`) é do `qa-verifier`.
 
 **Fora de escopo.** Chrome do Windows e CDP, plano B, execução noturna, computer use, instalação do MCP pelo kit e `dh abrir` (PRD-041), como no apêndice. Também ficam fora: o Aceite 11 (prova manual do `tester` numa tarefa real com UI, com pelo menos 3 fluxos), que está `not-run` e pendente, sem chave de gate; no Antigravity o `tester` perde `Write` e as ferramentas `mcp__*` e só tem `read_file`, então todo fluxo sai `not-run`; e a revisão `code` não rodou `dh validate`.
+
+## Emenda 1.25.0 (SEC-042)
+
+Uma revisão de segurança da 1.24.0 (2026-12-19) achou que uma página web com injeção de prompt podia induzir o `tester` a escrever fora de `tasks/<id>/evidence/` (R2 era só instrução) e a levar dado para fora pela navegação. A emenda fecha os achados com duas travas no mod do Claude Code e texto do kit. Ela substitui o risco "R2 é regra de instrução, sem trava" do apêndice, só no Claude Code. Numeração R1 a R15, Status, Resumo executado e Aceites não mudam; o Aceite 11 continua pendente.
+
+- S1 O mod nega `Write` e `Edit` do subagente `dh:tester` fora de `<harness dir>/tasks/<id>/evidence/`, pelo caminho real (`..`, `~`, caminho relativo ao cwd e link resolvidos pelo ancestral existente mais próximo; comparação por segmentos de caminho). Arquivo novo e subpasta nova dentro de `evidence/` passam. Outros agentes, o curador e a sessão principal não mudam.
+- S2 Em qualquer ferramenta `mcp__playwright__*` do `tester` com `url` (`browser_navigate`, `browser_tabs` com `action: new`), `http`/`https` de `localhost`, `127.0.0.0/8` e `[::1]` segue o motor; outro host pergunta ao dono (`ask`, com o host na mensagem; `localhost.evil.com`, `127.0.0.1.evil.com`, `localhost@evil.com` e `0.0.0.0` perguntam); `file:`, `data:`, `javascript:`, `ftp:`, `blob:`, `chrome:`, `about:` e URL que não dá para analisar são negados.
+- S3 `tools:` do `tester` é a lista explícita de R1, sem `Grep`, `Glob`, `browser_evaluate`, `browser_run_code_unsafe` nem `browser_file_upload`.
+- S4 O comando do `/dh:doctor` fixa `@playwright/mcp@0.0.88` (medida em 2026-12-19), usa perfil dedicado ao `tester` (ou `--isolated`) e `--output-dir <harness dir>/tasks`; o print vai com `filename` absoluto `<harness dir>/tasks/<id>/evidence/<nome>.png`, e sem `filename` ele cai fora de `evidence/` e vira limitação.
+- S5 `tester.md`, `/dh:doctor`, `project-onboarding` e `ui-verification` dizem a mesma coisa sobre prints e perfil.
+- S6 Host e Origin do servidor HTTP do MCP (`--port 8931`): o README da `0.0.88` diz que `--allowed-hosts` assume `localhost` e loopback por padrão e não documenta `Origin`; a conferência real é um aceite manual pendente.
+
+**Limite aceito.** Redirecionamento, clique e formulário dentro da página não passam pelo hook, só a chamada da ferramenta; a leitura de segredo por `Read` continua possível, e é a pergunta na navegação que protege a saída. Se o mod recarrega, o mapa de agentId para tipo se perde e a trava fica inativa até o próximo despacho do `tester` (falha aberta para tipo desconhecido, ADR-005).
+
+**Portabilidade.** As duas travas valem só no Claude Code. No OpenCode e no Antigravity (onde o `tester` nem tem `Write` nem `mcp__*`) as regras valem só em prosa.

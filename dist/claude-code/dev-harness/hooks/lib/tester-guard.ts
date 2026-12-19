@@ -1,0 +1,74 @@
+// SEC-042 S1/S2: the two runtime locks of the `tester` subagent (a web page can carry a prompt injection).
+// Pure decisions only; the caller owns `$` and passes what it needs as arguments. Fail open stays with the caller (ADR-005).
+import { resolvePath } from '../runtime-guard.ts'
+
+// The agent type the engine saw at spawn: the kit's qualified name or the bare one.
+export const isTesterType = (type: unknown): boolean => type === 'dh:tester' || type === 'tester'
+
+export type Stat = (path: string) => Promise<{ realPath?: string } | undefined>
+
+// Where `abs` (absolute, `..` not folded: the file system folds it after following links) really lands: the real path of
+// the nearest existing ancestor plus the tail that does not exist yet. A `.`/`..` in that tail, a UNC path or a withheld
+// real path is undefined (unplaceable, the caller denies).
+async function place(stat: Stat, abs: string): Promise<string | undefined> {
+  if (/^[\\/]{2}/.test(abs) || !/^(\/|[A-Za-z]:[\\/])/.test(abs)) return undefined
+  const parts = abs.split(/[\\/]+/).filter(Boolean)
+  const lead = abs.startsWith('/') ? '/' : ''
+  const tail: string[] = []
+  for (let n = parts.length; n >= (lead ? 0 : 1); n--) {
+    const own = lead + parts.slice(0, n).join('/') + (!lead && n === 1 ? '/' : '') // `C:` alone is drive-relative: ask for `C:/`
+    const st = await (async () => stat(own))().catch(() => undefined)
+    if (st?.realPath) {
+      if (tail.some(s => s === '.' || s === '..')) return undefined
+      return resolvePath('/', [st.realPath, ...tail].join('/'))
+    }
+    if (n > 0) tail.unshift(parts[n - 1]!)
+  }
+  return undefined
+}
+
+export const WRITE_MSG = (file: string) => `dev-harness: o tester escreve só em \`tasks/<id>/evidence/\` do harness dir (trava de runtime do dev-harness); \`${file}\` fica fora. Devolva ao Coordinator o que precisar de outro arquivo.`
+
+// S1: the deny message, or undefined when `filePath` really lands in `<root>/tasks/<one segment>/evidence/<something>`.
+// `root` is the harness dir. Both ends are resolved with `stat` (links followed) and compared by path segments, never by text prefix.
+export async function testerWriteDenied(root: string, filePath: unknown, cwd: string, userHome: string, stat: Stat): Promise<string | undefined> {
+  const shown = typeof filePath === 'string' ? filePath : String(filePath)
+  if (typeof filePath !== 'string' || !filePath) return WRITE_MSG(shown)
+  const expanded = userHome ? filePath.replace(/^~(?=$|[\\/])/, userHome) : filePath
+  const abs = /^(\/|[A-Za-z]:[\\/]|[\\/]{2})/.test(expanded) ? expanded : `${cwd.replace(/[\\/]+$/, '')}/${expanded}`
+  const [real, base] = await Promise.all([place(stat, abs), place(stat, root)])
+  if (real === undefined || base === undefined) return WRITE_MSG(shown)
+  const f = real.split('/').filter(Boolean), r = base.split('/').filter(Boolean), n = r.length
+  const inside = f.length > n + 3 && r.every((s, i) => f[i] === s) && f[n] === 'tasks' && f[n + 2] === 'evidence'
+  return inside ? undefined : WRITE_MSG(shown)
+}
+
+// Loopback as the URL parser spells it: `localhost`, 127.0.0.0/8 (the parser folds `127.1`, `0x7f.1` and `2130706433` into dotted form) and `[::1]`.
+// `0.0.0.0`, `localhost.evil.com`, `127.0.0.1.evil.com` and a name that merely resolves to loopback are not (P5: asking is the safe side).
+const LOOPBACK_V4 = /^127\.(?:\d{1,3})\.(?:\d{1,3})\.(?:\d{1,3})$/
+const isLoopback = (host: string) => host === 'localhost' || host === '[::1]' || LOOPBACK_V4.test(host)
+
+export type NavVerdict = { decision: 'ask' | 'deny'; reason: string } | undefined
+
+export const ASK_NAV = (host: string) => `dev-harness: o tester vai navegar para o host externo \`${host}\`. Confirme com o dono antes de abrir.`
+export const DENY_NAV = (what: string) => `dev-harness: o tester só abre http(s) (trava de runtime do dev-harness); ${what} foi negado.`
+
+// S2: the verdict for the `url` of one playwright MCP call. undefined = not ours (no `url`, or loopback http(s)).
+export function urlVerdict(url: unknown): NavVerdict {
+  let u: URL
+  try {
+    if (typeof url !== 'string') throw new Error('not a string')
+    u = new URL(url)
+  } catch {
+    return { decision: 'deny', reason: DENY_NAV('uma URL que não dá para analisar') }
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return { decision: 'deny', reason: DENY_NAV(`o esquema \`${u.protocol}\``) }
+  return isLoopback(u.hostname) ? undefined : { decision: 'ask', reason: ASK_NAV(u.hostname) }
+}
+
+// The tool call of the tester: any `mcp__playwright__*` whose input carries a `url` (`browser_navigate`, `browser_tabs` with `action: new`).
+export function navVerdict(tool: unknown, input: unknown): NavVerdict {
+  if (typeof tool !== 'string' || !tool.startsWith('mcp__playwright__')) return undefined
+  if (typeof input !== 'object' || input === null || !('url' in input) || (input as any).url === undefined) return undefined
+  return urlVerdict((input as any).url)
+}

@@ -520,3 +520,77 @@ test('issue 54: tool.check asks naming the repo for a remote clone; reads and a 
   verdict = { decision: 'deny', reason: 'rule' }
   expect((await check('git clone https://github.com/o/r.git')).decision).toBe('deny')
 })
+
+// SEC-042: the two locks of the tester subagent (write only under <harness dir>/tasks/<id>/evidence/; navigation by url).
+// The engine side of the file system, mocked: the listed dirs exist; `ev-link` inside `evidence/` is a link to `/outside`.
+const DIRS = ['/tr', '/tr/.harness', '/tr/.harness/tasks', '/tr/.harness/tasks/T1', '/tr/.harness/tasks/T1/evidence', '/outside']
+const TR = '/tr'
+const tester = (on: any) => {
+  const w = world(on, { cwd: TR, env: { HOME: '/home/u' }, harness: { [TR]: hp('repo', `${TR}/.harness`) } })
+  on('fs.stat', (_$: any, e: any) => {
+    const p = ('/' + String(e.path).split('/').reduce((a: string[], s) => (s === '..' ? a.pop() : s && s !== '.' && a.push(s), a), []).join('/')).replace(/^\/tr\/\.harness\/tasks\/T1\/evidence\/ev-link(?=\/|$)/, '/outside')
+    if (!DIRS.includes(p)) throw new Error('ENOENT')
+    return { value: { kind: 'dir', size: 0, mtimeMs: 0, isLink: false, realPath: p } } as any
+  })
+  return w
+}
+const writeAs = ($: any, file_path: string, agentId?: string, tool = 'Write') => $.tool.call({ tool, file_path, content: 'x', agentId } as any) as Promise<any>
+const checkAs = ($: any, tool: string, input: any, agentId?: string) => $.tool.check({ tool, input, agentId } as any) as Promise<any>
+
+test('SEC-042 S1 the tester writes only under tasks/<id>/evidence/ of the harness dir; Write and Edit alike', async ($, on) => {
+  tester(on)
+  await spawnAs($, 'dh:tester')
+  for (const tool of ['Write', 'Edit']) {
+    for (const p of [`${TR}/.git/hooks/pre-commit`, `${TR}/AGENTS.md`, '.claude/settings.json', `${TR}/.harness/tasks/T1/evidence/../../MEMORY.md`, `${TR}/.harness/tasks/T1/evidence/ev-link/x`, `${TR}/.harness/tasks/T1/TASK.md`]) {
+      expect(text(await writeAs($, p, 'ag1', tool))).toContain('tasks/<id>/evidence/')
+    }
+    for (const p of [`${TR}/.harness/tasks/T1/evidence/tester-report.md`, '.harness/tasks/T1/evidence/sub/new/a.png']) expect((await writeAs($, p, 'ag1', tool)).deny).toBe(undefined)
+  }
+})
+
+test('SEC-042 S1 other agents, the main session and an id the mod never saw spawn keep the old behavior', async ($, on) => {
+  tester(on)
+  await spawnAs($, 'dh:qa-verifier')
+  expect((await writeAs($, `${TR}/AGENTS.md`, 'ag1')).deny).toBe(undefined)
+  expect(text(await writeAs($, `${TR}/.harness/MEMORY.md`, 'ag1'))).toContain('só é escrito pelo Coordinator') // the record deny is still there
+  expect((await writeAs($, `${TR}/AGENTS.md`)).deny).toBe(undefined)
+  expect((await writeAs($, `${TR}/AGENTS.md`, 'never-spawned')).deny).toBe(undefined) // P1: fail open
+  await spawnAs($, 'dh:tester')
+  expect(text(await writeAs($, `${TR}/.harness/MEMORY.md`, 'ag1'))).toContain('tasks/<id>/evidence/')
+})
+
+test('SEC-042 S1 a call without a usable file_path is denied for the tester', async ($, on) => {
+  tester(on)
+  await spawnAs($, 'dh:tester')
+  expect((await $.tool.call({ tool: 'Write', agentId: 'ag1' } as any) as any).deny).toContain('tasks/<id>/evidence/') // no file_path: unplaceable, denied
+})
+
+test('SEC-042 S2 the tester navigation: loopback follows the engine, an external host asks with the host, other schemes are denied', async ($, on) => {
+  tester(on)
+  let verdict: any = { decision: 'allow' }
+  on('tool.check', () => verdict)
+  await spawnAs($, 'dh:tester')
+  const nav = (url: string, tool = 'mcp__playwright__browser_navigate', agentId = 'ag1') => checkAs($, tool, { url }, agentId)
+  for (const u of ['http://localhost:3000', 'http://127.0.0.1:8080/x', 'http://[::1]:5173']) expect((await nav(u)).decision).toBe('allow')
+  for (const u of ['https://example.com/?d=x', 'http://localhost.evil.com', 'http://127.0.0.1.evil.com', 'http://localhost@evil.com', 'http://0.0.0.0']) {
+    const r = await nav(u)
+    expect([r.decision, r.reason]).toEqual(['ask', expect.stringContaining(new URL(u).hostname)])
+  }
+  for (const u of ['file:///etc/passwd', 'data:text/html,x', 'javascript:alert(1)', 'ftp://h/x', 'blob:http://l/x', 'chrome://x', 'about:blank', 'not a url']) expect((await nav(u)).decision).toBe('deny')
+  expect((await nav('https://example.com', 'mcp__playwright__browser_tabs')).decision).toBe('ask')
+  expect((await checkAs($, 'mcp__playwright__browser_tabs', { action: 'new', url: 'file:///x' }, 'ag1')).decision).toBe('deny')
+  expect((await checkAs($, 'mcp__playwright__browser_tabs', { action: 'new' }, 'ag1')).decision).toBe('allow') // no url
+  expect((await checkAs($, 'mcp__playwright__browser_snapshot', {}, 'ag1')).decision).toBe('allow')
+  verdict = { decision: 'deny', reason: 'rule' }
+  expect((await nav('https://example.com')).reason).toBe('rule') // an engine deny stays
+})
+
+test('SEC-042 S2 another agent, the main session or an unknown id is not touched by the navigation lock', async ($, on) => {
+  tester(on)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:qa-verifier')
+  for (const agentId of ['ag1', undefined, 'never-spawned']) {
+    expect((await checkAs($, 'mcp__playwright__browser_navigate', { url: 'https://example.com' }, agentId)).decision).toBe('allow')
+    expect((await checkAs($, 'mcp__playwright__browser_navigate', { url: 'file:///etc/passwd' }, agentId)).decision).toBe('allow')
+  }
+})

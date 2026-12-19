@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.25.0 — 2026-12-19
+
+- **Travas de segurança do `tester` (SEC-042, mod do Claude Code e texto do kit)**. Uma revisão de segurança da 1.24.0 achou que uma página web com injeção de prompt podia induzir o `tester` a escrever fora de `tasks/<id>/evidence/` (a regra era só instrução) e a levar dado para fora pela navegação.
+  - **Trava de escrita**: o mod nega `Write` e `Edit` do subagente `dh:tester` fora de `<harness dir>/tasks/<id>/evidence/`, pelo caminho real (`..`, `~`, caminho relativo ao cwd e link resolvidos; comparação por segmentos de caminho). Arquivo novo e subpasta nova dentro de `evidence/` passam. Outros agentes, o curador e a sessão principal não mudam.
+  - **Trava de navegação**: em qualquer ferramenta `mcp__playwright__*` do `tester` com `url` (`browser_navigate`, `browser_tabs` com `action: new`), `http`/`https` de `localhost`, `127.0.0.0/8` e `[::1]` segue o motor; outro host pergunta ao dono, com o host na mensagem (`localhost.evil.com`, `localhost@evil.com` e `0.0.0.0` perguntam); `file:`, `data:`, `javascript:`, `ftp:`, `blob:`, `chrome:`, `about:` e URL que não dá para analisar são negados.
+  - **`tools:` explícito**: `Skill`, `Read`, `ToolSearch`, `Write` e 14 ferramentas `mcp__playwright__browser_*`; sem `Grep`, `Glob`, o prefixo `mcp__playwright`, `browser_evaluate`, `browser_run_code_unsafe` nem `browser_file_upload`.
+  - **`/dh:doctor`**: o comando de registro fixa `@playwright/mcp@0.0.88` (nunca uma versão flutuante), exige `--user-data-dir` em pasta nova dedicada ao `tester` (ou `--isolated` sem login) e usa `--output-dir <harness dir>/tasks`; o print vai com `filename` absoluto em `evidence/`. Host e Origin do servidor HTTP ficam registrados como aceite manual pendente.
+  - **Limites aceitos**: redirecionamento e clique dentro da página não passam pelo hook; o mapa agentId para tipo se perde se o mod recarrega (a trava volta no próximo despacho do `tester`); fora do Claude Code (OpenCode, Antigravity) as travas valem só em prosa. ADR-005 e PRD-042 (emenda 1.25.0) registram tudo.
+  - **Compatibilidade**: minor (ADR-017); nenhum comando, saída ou chave congelada muda.
+
 ## 1.24.0 — 2026-12-19
 
 - **Papel `tester`, o 14º agente: teste em tela com prints, sob pedido (PRD-042 fatia A, texto do kit e contagem em Go)**. O `.agents/tester.md` gera a lista de fluxos do aceite ou do PRD, exercita cada um no navegador pelo Playwright MCP e devolve `passed`, `failed` ou `not-run` por fluxo (`id`, `nome`, `origem`, `resultado`, `passos`, `motivo`, `prints`), com os prints e o `tester-report.md` em `tasks/<id>/evidence/`
