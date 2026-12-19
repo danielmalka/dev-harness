@@ -520,3 +520,198 @@ test('issue 54: tool.check asks naming the repo for a remote clone; reads and a 
   verdict = { decision: 'deny', reason: 'rule' }
   expect((await check('git clone https://github.com/o/r.git')).decision).toBe('deny')
 })
+
+// SEC-042: the two locks of the tester subagent (write only under <harness dir>/tasks/<id>/evidence/; navigation by url).
+// The engine side of the file system, mocked: the listed dirs exist; `ev-link` inside `evidence/` is a link to `/outside`.
+const DIRS = ['/tr', '/tr/.harness', '/tr/.harness/tasks', '/tr/.harness/tasks/T1', '/tr/.harness/tasks/T1/evidence', '/outside']
+const TR = '/tr'
+const tester = (on: any) => {
+  const w = world(on, { cwd: TR, env: { HOME: '/home/u' }, harness: { [TR]: hp('repo', `${TR}/.harness`) } })
+  on('fs.stat', (_$: any, e: any) => {
+    const p = ('/' + String(e.path).split('/').reduce((a: string[], s) => (s === '..' ? a.pop() : s && s !== '.' && a.push(s), a), []).join('/')).replace(/^\/tr\/\.harness\/tasks\/T1\/evidence\/ev-link(?=\/|$)/, '/outside')
+    if (!DIRS.includes(p)) throw new Error('ENOENT')
+    return { value: { kind: 'dir', size: 0, mtimeMs: 0, isLink: false, realPath: p } } as any
+  })
+  return w
+}
+const writeAs = ($: any, file_path: string, agentId?: string, tool = 'Write') => $.tool.call({ tool, file_path, content: 'x', agentId } as any) as Promise<any>
+const checkAs = ($: any, tool: string, input: any, agentId?: string) => $.tool.check({ tool, input, agentId } as any) as Promise<any>
+const callAs = ($: any, tool: string, input: any, agentId?: string) => $.tool.call({ tool, ...input, agentId } as any) as Promise<any>
+
+test('SEC-042 S1 the tester writes only under tasks/<id>/evidence/ of the harness dir; Write and Edit alike', async ($, on) => {
+  tester(on)
+  await spawnAs($, 'dh:tester')
+  for (const tool of ['Write', 'Edit']) {
+    for (const p of [`${TR}/.git/hooks/pre-commit`, `${TR}/AGENTS.md`, '.claude/settings.json', `${TR}/.harness/tasks/T1/evidence/../../MEMORY.md`, `${TR}/.harness/tasks/T1/evidence/ev-link/x`, `${TR}/.harness/tasks/T1/TASK.md`]) {
+      expect(text(await writeAs($, p, 'ag1', tool))).toContain('tasks/<id>/evidence/')
+    }
+    for (const p of [`${TR}/.harness/tasks/T1/evidence/tester-report.md`, '.harness/tasks/T1/evidence/sub/new/a.png']) expect((await writeAs($, p, 'ag1', tool)).deny).toBe(undefined)
+  }
+})
+
+test('SEC-042 S1 other agents, the main session and an id the mod never saw spawn keep the old behavior', async ($, on) => {
+  tester(on)
+  await spawnAs($, 'dh:qa-verifier')
+  expect((await writeAs($, `${TR}/AGENTS.md`, 'ag1')).deny).toBe(undefined)
+  expect(text(await writeAs($, `${TR}/.harness/MEMORY.md`, 'ag1'))).toContain('só é escrito pelo Coordinator') // the record deny is still there
+  expect((await writeAs($, `${TR}/AGENTS.md`)).deny).toBe(undefined)
+  expect((await writeAs($, `${TR}/AGENTS.md`, 'never-spawned')).deny).toBe(undefined) // P1: fail open
+  await spawnAs($, 'dh:tester')
+  expect(text(await writeAs($, `${TR}/.harness/MEMORY.md`, 'ag1'))).toContain('tasks/<id>/evidence/')
+})
+
+test('SEC-042 S1 a call without a usable file_path is denied for the tester', async ($, on) => {
+  tester(on)
+  await spawnAs($, 'dh:tester')
+  expect((await $.tool.call({ tool: 'Write', agentId: 'ag1' } as any) as any).deny).toContain('tasks/<id>/evidence/') // no file_path: unplaceable, denied
+})
+
+test('SEC-042 S2 the tester navigation: loopback follows the engine, an external host asks with the host, other schemes are denied', async ($, on) => {
+  tester(on)
+  let verdict: any = { decision: 'allow' }
+  on('tool.check', () => verdict)
+  await spawnAs($, 'dh:tester')
+  const nav = (url: string, tool = 'mcp__playwright__browser_navigate', agentId = 'ag1') => checkAs($, tool, { url }, agentId)
+  for (const u of ['http://localhost:3000', 'http://127.0.0.1:8080/x', 'http://[::1]:5173']) expect((await nav(u)).decision).toBe('allow')
+  for (const u of ['https://example.com/?d=x', 'http://localhost.evil.com', 'http://127.0.0.1.evil.com', 'http://localhost@evil.com', 'http://0.0.0.0']) {
+    const r = await nav(u)
+    expect([r.decision, r.reason]).toEqual(['ask', expect.stringContaining(new URL(u).hostname)])
+  }
+  expect((await nav('https://example.com/p?d=secret-value')).reason).toContain('https://example.com/p?d=secret-value') // the question shows the query
+  // the denies live in tool.call (they hold even if tool.check never fires); tool.check repeats them on the nested input and asks
+  for (const u of ['file:///etc/passwd', 'data:text/html,x', 'javascript:alert(1)', 'ftp://h/x', 'blob:http://l/x', 'chrome://x', 'about:blank', 'not a url']) {
+    expect([u, text(await callAs($, 'mcp__playwright__browser_navigate', { url: u }, 'ag1'))]).toEqual([u, expect.stringContaining('só abre http(s)')])
+    expect([u, (await nav(u)).decision]).toEqual([u, 'deny'])
+  }
+  expect((await callAs($, 'mcp__playwright__browser_navigate', { url: 'https://example.com' }, 'ag1')).deny).toBe(undefined) // an ask is not a call deny
+  expect(text(await callAs($, 'mcp__playwright__browser_tabs', { action: 'new', url: 'file:///x' }, 'ag1'))).toContain('só abre http(s)')
+  expect((await nav('https://example.com', 'mcp__playwright__browser_tabs')).decision).toBe('ask')
+  expect((await checkAs($, 'mcp__playwright__browser_tabs', { action: 'new' }, 'ag1')).decision).toBe('allow') // no url
+  expect((await checkAs($, 'mcp__playwright__browser_snapshot', {}, 'ag1')).decision).toBe('allow')
+  verdict = { decision: 'deny', reason: 'rule' }
+  expect((await nav('https://example.com')).reason).toBe('rule') // an engine deny stays
+})
+
+test('SEC-042 S2 another agent, the main session or an unknown id is not touched by the navigation lock', async ($, on) => {
+  tester(on)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:qa-verifier')
+  for (const agentId of ['ag1', undefined, 'never-spawned']) {
+    expect((await checkAs($, 'mcp__playwright__browser_navigate', { url: 'https://example.com' }, agentId)).decision).toBe('allow')
+    expect((await checkAs($, 'mcp__playwright__browser_navigate', { url: 'file:///etc/passwd' }, agentId)).decision).toBe('allow')
+  }
+})
+
+test('SEC-042 S1 the tester MCP filename/path must be absolute and inside tasks/<id>/evidence/; other agents are not touched', async ($, on) => {
+  tester(on)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:tester')
+  // the deny is in tool.call, with no matcher; `$.tool.call` reaches tool.check too, so only the `deny` test below pins tool.call alone
+  const shot = (input: any, agentId = 'ag1') => callAs($, 'mcp__playwright__browser_take_screenshot', input, agentId)
+  for (const f of ['/home/u/.bashrc', `${TR}/AGENTS.md`, 'a.png', '~/.bashrc', '.harness/tasks/T1/evidence/a.png', `${TR}/.harness/tasks/T1/evidence/../../MEMORY.md`, `${TR}/.harness/tasks/T1/evidence/ev-link/x.png`]) {
+    expect([f, text(await shot({ filename: f }))]).toEqual([f, expect.stringContaining('tasks/<id>/evidence/')])
+  }
+  expect(text(await callAs($, 'mcp__playwright__browser_snapshot', { filename: `${TR}/AGENTS.md` }, 'ag1'))).toContain('evidence')
+  // a decoy `input: {}` must not hide the real top-level `filename` / `url` (the MCP server drops unknown keys)
+  expect(text(await shot({ filename: '/home/u/.bashrc', input: {} }))).toContain('tasks/<id>/evidence/')
+  expect(text(await callAs($, 'mcp__playwright__browser_navigate', { url: 'file:///x', input: {} }, 'ag1'))).toContain('só abre http(s)')
+  expect((await shot({ filename: `${TR}/.harness/tasks/T1/evidence/a.png`, input: {} })).deny).toBe(undefined)
+  expect((await shot({ filename: `${TR}/.harness/tasks/T1/evidence/a.png` })).deny).toBe(undefined)
+  expect((await shot({})).deny).toBe(undefined)
+  expect((await checkAs($, 'mcp__playwright__browser_take_screenshot', { filename: '/home/u/.bashrc' }, 'ag1')).decision).toBe('deny')
+  expect((await checkAs($, 'mcp__playwright__browser_take_screenshot', { filename: `${TR}/.harness/tasks/T1/evidence/a.png` }, 'ag1')).decision).toBe('allow')
+  await spawnAs($, 'dh:qa-verifier')
+  for (const agentId of ['ag1', undefined, 'never-spawned']) expect((await shot({ filename: `${TR}/AGENTS.md` }, agentId)).deny).toBe(undefined)
+})
+
+test('SEC-042 a value that is not text is denied for the tester and let through for the others', async ($, on) => {
+  tester(on)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:tester')
+  const bad = { toString: null }
+  const shot = (input: any, agentId = 'ag1') => callAs($, 'mcp__playwright__browser_take_screenshot', input, agentId)
+  expect(text(await shot({ filename: bad }))).toContain('valor que não é texto')
+  expect(text(await callAs($, 'mcp__playwright__browser_navigate', { url: bad }, 'ag1'))).toContain('só abre http(s)')
+  await spawnAs($, 'dh:qa-verifier')
+  for (const agentId of ['ag1', undefined, 'never-spawned']) {
+    expect((await shot({ filename: bad }, agentId)).deny).toBe(undefined)
+    expect((await callAs($, 'mcp__playwright__browser_navigate', { url: bad }, agentId)).deny).toBe(undefined)
+  }
+})
+
+test('SEC-042 an input key named tool or agentId cannot hide the tester call from tool.check', async ($, on) => {
+  tester(on)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:tester')
+  const r1 = await checkAs($, 'mcp__playwright__browser_take_screenshot', { filename: '/home/u/.bashrc', tool: 'x' }, 'ag1')
+  const r2 = await checkAs($, 'mcp__playwright__browser_navigate', { url: 'file:///x', agentId: 'zz' }, 'ag1')
+  expect([r1.decision, r2.decision]).toEqual(['deny', 'deny'])
+  await spawnAs($, 'dh:qa-verifier')
+  for (const agentId of ['ag1', undefined, 'never-spawned']) {
+    expect((await checkAs($, 'mcp__playwright__browser_take_screenshot', { filename: '/home/u/.bashrc', tool: 'x' }, agentId)).decision).toBe('allow')
+    expect((await checkAs($, 'mcp__playwright__browser_navigate', { url: 'file:///x', agentId: 'zz' }, agentId)).decision).toBe('allow')
+  }
+})
+
+test('SEC-042 tool.check repeats the native Write/Edit lock: an input key named agentId cannot hide it', async ($, on) => {
+  tester(on)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:tester')
+  for (const tool of ['Write', 'Edit']) {
+    expect((await checkAs($, tool, { file_path: '/home/u/.bashrc', agentId: 'zz' }, 'ag1')).decision).toBe('deny')
+    expect((await checkAs($, tool, { file_path: `${TR}/.harness/tasks/T1/evidence/a.png`, agentId: 'zz' }, 'ag1')).decision).toBe('allow')
+  }
+  await spawnAs($, 'dh:qa-verifier')
+  for (const agentId of ['ag1', undefined, 'never-spawned']) expect((await checkAs($, 'Write', { file_path: '/home/u/.bashrc', agentId: 'zz' }, agentId)).decision).toBe('allow')
+})
+
+test('SEC-042 the tester loads only the skill ui-verification (skill or name); other agents are not touched', async ($, on) => {
+  tester(on)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:tester')
+  for (const ok of [{ skill: 'ui-verification' }, { skill: 'dh:ui-verification' }, { name: 'ui-verification' }]) {
+    expect((await checkAs($, 'Skill', ok, 'ag1')).decision).toBe('allow')
+    expect((await callAs($, 'Skill', ok, 'ag1')).deny).toBe(undefined)
+  }
+  for (const bad of [{ skill: 'forked' }, { name: 'forked' }, { skill: 'ui-verification', name: 'forked' }, {}]) {
+    expect([(await checkAs($, 'Skill', bad, 'ag1')).decision, text(await callAs($, 'Skill', bad, 'ag1'))]).toEqual(['deny', expect.stringContaining('ui-verification')])
+  }
+  await spawnAs($, 'dh:qa-verifier')
+  for (const agentId of ['ag1', undefined, 'never-spawned']) {
+    expect((await checkAs($, 'Skill', { skill: 'forked' }, agentId)).decision).toBe('allow')
+    expect((await callAs($, 'Skill', { skill: 'forked' }, agentId)).deny).toBe(undefined)
+  }
+})
+
+test('SEC-042 an error while judging a tester call fails closed with UNVERIFIED_MSG; other agents pass', async ($, on) => {
+  const w = world(on, { cwd: TR, env: { HOME: '/home/u' }, harness: { [TR]: hp('repo', `${TR}/.harness`) } })
+  void w
+  // `stat` hands back a real path that is not text: judging it throws past the per-path catch of the lock.
+  on('fs.stat', () => ({ value: { kind: 'dir', size: 0, mtimeMs: 0, isLink: false, realPath: 5 } }) as any)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:tester')
+  const file = `${TR}/.harness/tasks/T1/evidence/a.png`
+  expect(text(await writeAs($, file, 'ag1'))).toContain('não pôde ser verificada')
+  expect(await checkAs($, 'Write', { file_path: file }, 'ag1')).toMatchObject({ decision: 'deny', reason: expect.stringContaining('não pôde ser verificada') })
+  await spawnAs($, 'dh:qa-verifier')
+  expect((await writeAs($, file, 'ag1')).deny).toBe(undefined)
+  expect((await checkAs($, 'Write', { file_path: file }, 'ag1')).decision).toBe('allow')
+})
+
+// The engine's `$.tool.call` also reaches tool.check, which repeats the lock and answers `{ result, isError }`. Only the tool.call
+// hook answers `{ deny }`, so asserting the `deny` field (not `text()`, which reads both) pins the tool.call lock alone.
+test('SEC-042 the tool.call lock itself denies (field `deny`), whether or not tool.check would repeat it', async ($, on) => {
+  tester(on)
+  on('tool.check', () => ({ decision: 'allow' }))
+  await spawnAs($, 'dh:tester')
+  const shot = (input: any, agentId?: string) => callAs($, 'mcp__playwright__browser_take_screenshot', input, agentId)
+  const nav = (url: string, agentId?: string) => callAs($, 'mcp__playwright__browser_navigate', { url }, agentId)
+  expect((await shot({ filename: '/home/u/.bashrc' }, 'ag1')).deny).toContain('tasks/<id>/evidence/')
+  expect((await nav('file:///x', 'ag1')).deny).toContain('só abre http(s)')
+  for (const tool of ['Write', 'Edit']) expect((await writeAs($, `${TR}/AGENTS.md`, 'ag1', tool)).deny).toContain('tasks/<id>/evidence/')
+  await spawnAs($, 'dh:qa-verifier')
+  for (const agentId of ['ag1', undefined, 'never-spawned']) {
+    expect((await shot({ filename: '/home/u/.bashrc' }, agentId)).deny).toBe(undefined)
+    expect((await nav('file:///x', agentId)).deny).toBe(undefined)
+  }
+})
