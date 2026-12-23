@@ -51,7 +51,7 @@ dh abrir claude dev "implemente o cartão 12" --worktree feat-12
 dh abrir agy verificador "confira a fatia" --worktree feat-12
 ```
 
-Com `--worktree <nome>`, a sessão abre em `.worktrees/<nome>` do checkout principal, e duas CLIs podem trabalhar na mesma. Se ela não existe, o `dh` lista as existentes e pergunta `Criar .worktrees/<nome>? [s/N]`; com `s`, cria a branch `<nome>` a partir do HEAD da pasta atual. Sem terminal interativo, sai com erro. O `dh` não remove worktree.
+Com `--worktree <nome>` (ou `--worktree=<nome>`), a sessão abre em `.worktrees/<nome>` do checkout principal, e duas CLIs podem trabalhar na mesma. Se ela não existe, o `dh` lista as existentes e pergunta `Criar .worktrees/<nome>? [s/N]`; com `s`, cria a branch `<nome>` a partir do HEAD da pasta atual. Sem terminal interativo, sai com erro. O `dh` não remove worktree.
 
 ## Atualizar
 

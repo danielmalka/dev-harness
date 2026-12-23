@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | em execução |
+| Status | entregue em 2026-12-23 |
 | Responsável | Daniel Malka |
 | Criado / atualizado | 2026-12-23 / 2026-12-23 |
 | Tickets | PRD-041-A, PRD-041-TA |
@@ -95,3 +95,32 @@ Tmux privado, pasta descartável, perfil `verificador`, instrução `responda ap
 - `docs/roadmap.html`: a visão multi-CLI e a 2.0.0.
 - `README.md`, `docs/tutorial.html`, `docs/glossario.md`, `CHANGELOG.md`: uso e termos.
 - `dist/`: gerado por `go run ./cmd/dh build`.
+
+## Resumo executado
+
+**Entregue** (2026-12-23, branch `feat/prd-041-a`, HEAD `2bd4abf`): `dh abrir <cli> <perfil> [instrução] [--worktree <nome>]` (também `--worktree=<nome>`) para `claude`, `agy`, `codex`, `mcode` e `opencode`, os cinco perfis do kit, os perfis do dono em `<home>/perfis/` e a versão 2.0.0.
+
+**Regras**
+
+| Regra | Situação | Evidência |
+|---|---|---|
+| R1 | honrada | `cmd/dh/abrir.go` (`clisAbrir` só acrescenta `-i` ou `--prompt`); revisão `code`, rodada 2, `approve` em `2bd4abf` |
+| R2 | honrada | sem trava nem conferência; worktree só com `s` e nunca removida (`cmd/dh/abrir_worktree.go`, `TestAbrirWorktree`) |
+| R3 | honrada | `cmd/dh/perfis/*.md`; `TestAbrirPerfis` |
+| R4 | honrada | `cmd/dh/abrir.go` (`agy` usa `-i`); `TestAbrirArgvPorCLI` |
+
+**Tickets**
+
+- PRD-041-A: `dh abrir`, `--worktree` e 2.0.0; revisão `code` `approve` em `2bd4abf` (`tasks/PRD-041-A/reports/code-opencode-2.md`).
+- PRD-041-TA: aceite 1 a 16 `passed` em `2816f0b` (`tasks/PRD-041-TA/reports/qa-1.md`). A forma `--worktree=<nome>` foi corrigida depois, em `2bd4abf`, coberta pela revisão e não por esse QA.
+
+**Docs:** `README.md`, `docs/tutorial.html`, `docs/contrato.md`, `docs/glossario.md`, `docs/roadmap.html`, `docs/adr/ADR-017-contrato-1.0.md`, `AGENTS.md`, `CHANGELOG.md`.
+
+**Limites**
+
+- As aberturas reais de `claude`, `agy`, `codex`, `mcode` e `opencode` foram feitas pelo builder antes do `--worktree`; o QA conferiu o registro e não as repetiu.
+- `grok` foi retirado: sem cota.
+- Não testados: a pergunta de criação da worktree num TTY real, Windows e macOS.
+- Dentro do tmux, uma instrução muito longa falha com `command too long` (visto com 20 000 bytes); nada abre.
+
+**Fora de escopo:** repassar flags à CLI (registrado em `docs/roadmap.html`), trava, pacote cego, selo e remoção de worktree.
