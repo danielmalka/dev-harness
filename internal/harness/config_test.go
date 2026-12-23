@@ -3,6 +3,7 @@ package harness
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -52,7 +53,7 @@ func TestConfigRoundTripPreservesBytes(t *testing.T) {
 		t.Fatalf("reload %+v %v", back, err)
 	}
 	fi, _ := os.Stat(filepath.Join(home, "config.yaml"))
-	if fi.Mode().Perm() != 0o600 {
+	if runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 { // Windows has no POSIX modes
 		t.Errorf("perm %v", fi.Mode().Perm())
 	}
 }
@@ -139,7 +140,7 @@ func TestProjectsListSkipsAndCaps(t *testing.T) {
 	}
 	Link(home, repo, "", false)
 	c, _ := LoadConfig(home)
-	c.Projects["/nope/gone"] = "gone"
+	c.Projects[filepath.Join(t.TempDir(), "gone")] = "gone" // absolute on every system
 	SaveConfig(home, c)
 	list, w := Projects(home)
 	if len(list) != 1 || list[0].Mode != "global" || list[0].Name != "repo" || len(w) != 1 ||

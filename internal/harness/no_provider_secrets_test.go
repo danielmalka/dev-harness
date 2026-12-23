@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -176,6 +177,9 @@ func TestScanProviderShapes(t *testing.T) {
 }
 
 func TestScanProviderShapesFailsOnUnreadablePaths(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows ignores chmod 0: the file stays readable")
+	}
 	if os.Geteuid() == 0 {
 		t.Skip("root reads everything")
 	}

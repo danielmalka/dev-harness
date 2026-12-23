@@ -3,9 +3,14 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 jobs:
   kit:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -18,18 +23,24 @@ jobs:
           node-version: '24'
       - name: Testes
         run: go test ./...
+      # What follows checks the committed sources and package, which do not change with the system.
       - name: Validar fontes
+        if: runner.os == 'Linux'
         run: go run ./cmd/dh validate --source-only .
       - name: Regenerar pacote
+        if: runner.os == 'Linux'
         run: go run ./cmd/dh build
       - name: Pacote igual às fontes e aos binários versionados
+        if: runner.os == 'Linux'
         run: |
           git diff --exit-code --stat -- dist ':(exclude)dist/claude-code/dev-harness/harness-manifest.json' ':(exclude)dist/claude-code/dev-harness/GENERATED.txt'
       - name: Validar pacote
+        if: runner.os == 'Linux'
         run: go run ./cmd/dh validate .
       # The fixture starts red on purpose (the exercise is to fix it): it must fail
       # with exactly the 2 expected failures, not pass and not break another way.
       - name: Fixture falha como esperado
+        if: runner.os == 'Linux'
         working-directory: evals/fixtures/slice-01
         run: |
           if python3 -m unittest test_greet.py > "$RUNNER_TEMP/fixture.log" 2>&1; then

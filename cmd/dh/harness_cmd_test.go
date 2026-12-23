@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -430,7 +431,7 @@ func TestHarnessPathGlobalEmptyAndKeys(t *testing.T) {
 		t.Errorf("unexpected key set: %d keys", len(g.raw))
 	}
 	cfg := filepath.Join(home, "config.yaml")
-	os.WriteFile(cfg, []byte("mode: repo\nprojects:\n  \""+repo+"\": ../x\n"), 0o600)
+	os.WriteFile(cfg, []byte("mode: repo\nprojects:\n  "+strconv.Quote(repo)+": ../x\n"), 0o600)
 	before := snap()
 	if g := hp(t, repo); g.Global != "" || g.Pdocs != "" {
 		t.Errorf("invalid name: global %q pdocs %q", g.Global, g.Pdocs)

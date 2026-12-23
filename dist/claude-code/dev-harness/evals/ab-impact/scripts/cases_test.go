@@ -130,7 +130,7 @@ func abChangedLines(t *testing.T, name string) map[string]int {
 		}
 		after, _ := os.ReadFile(path)
 		before, _ := os.ReadFile(filepath.Join(fixtures, rel)) // missing: a new file
-		changed[rel] = lineDifference(string(before), string(after))
+		changed[filepath.ToSlash(rel)] = lineDifference(string(before), string(after))
 		return nil
 	})
 	if err != nil {

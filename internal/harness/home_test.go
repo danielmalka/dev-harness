@@ -99,6 +99,9 @@ func TestHomeOrder(t *testing.T) {
 }
 
 func TestEnsureHomeTightensModes(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no POSIX modes")
+	}
 	home := filepath.Join(t.TempDir(), "h")
 	t.Setenv("DH_HOME", home)
 	os.MkdirAll(filepath.Join(home, "sessions"), 0o755)

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -122,7 +123,7 @@ func TestRoundTripWithNewFileKeepsIndex(t *testing.T) {
 	repo, root := newRepo(t)
 	index := filepath.Join(repo, ".git", "index")
 	dir := start(t, repo, root)
-	if fi, err := os.Stat(dir); err != nil || fi.Mode().Perm() != 0o700 {
+	if fi, err := os.Stat(dir); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o700) { // Windows has no POSIX modes
 		t.Fatalf("pack dir mode: %v %v", fi, err)
 	}
 	write(t, filepath.Join(repo, "a.go"), "package a\n\nfunc A() int { return 2 }\n")
@@ -352,6 +353,9 @@ func TestSweepKeepsForeignPrefixedFolder(t *testing.T) {
 }
 
 func TestStartKeepsModeOfExistingRoot(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no POSIX modes")
+	}
 	repo, root := newRepo(t)
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		t.Fatal(err)

@@ -47,7 +47,7 @@ func TestBuildNoBinariesCreatesValidatedPackage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm()&0o111 == 0 {
+	if runtime.GOOS != "windows" && info.Mode().Perm()&0o111 == 0 { // no executable bit on Windows
 		t.Fatal("bin/dh is not executable")
 	}
 	var data map[string]any

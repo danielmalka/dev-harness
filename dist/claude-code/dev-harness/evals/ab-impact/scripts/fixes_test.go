@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -136,6 +137,9 @@ func TestMissingTriageLogIsSaidInRiseAndLeak(t *testing.T) {
 }
 
 func TestCopyTriageLogReportsAWalkThatFailed(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows ignores chmod 0: the walk does not fail")
+	}
 	dst := filepath.Join(t.TempDir(), "out.TRIAGE.md")
 	if err := copyTriageLog(dst, filepath.Join(t.TempDir(), "absent")); err != nil {
 		t.Fatalf("a root that does not exist is just no file: %v", err)

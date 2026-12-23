@@ -13,7 +13,7 @@ import (
 // Real git in a temporary repository; the CLI and tmux are never started.
 func TestAbrirWorktree(t *testing.T) {
 	bin := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "claude"), []byte("x"), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(bin, "claude"+exeSuffix), []byte("x"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -138,6 +139,9 @@ func TestLinkSymlinkSharesEntry(t *testing.T) {
 }
 
 func TestLinkNonNotExistStatErrorRefuses(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows reports a path under a regular file as not existing, so there is no other stat error to provoke")
+	}
 	home, repo := setup(t)
 	EnsureHome()
 	// a path under a regular file gives ENOTDIR, not ErrNotExist

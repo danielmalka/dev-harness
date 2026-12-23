@@ -7,9 +7,13 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
+
+// exeSuffix is what LookPath needs to find a file on this system.
+var exeSuffix = map[string]string{"windows": ".exe"}[runtime.GOOS]
 
 type aberta struct {
 	dir, nome string
@@ -21,7 +25,7 @@ func prepararAbrir(t *testing.T, bins ...string) (bin, home, cwd string, calls *
 	t.Helper()
 	bin, home = t.TempDir(), t.TempDir()
 	for _, b := range bins {
-		if err := os.WriteFile(filepath.Join(bin, b), []byte("x"), 0o755); err != nil {
+		if err := os.WriteFile(filepath.Join(bin, b+exeSuffix), []byte("x"), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -89,7 +93,7 @@ func TestAbrirArgvPorCLI(t *testing.T) {
 				args = append(args, c.instr)
 			}
 			code, errs := rodarAbrir(args...)
-			want := aberta{cwd, filepath.Join(bin, cli), append(append([]string{}, flag...), c.prompt)}
+			want := aberta{cwd, filepath.Join(bin, cli+exeSuffix), append(append([]string{}, flag...), c.prompt)}
 			if c.tmux != "" {
 				want = aberta{cwd, "tmux", append([]string{"new-window", "-c", cwd, "--", want.nome}, want.args...)}
 			}
@@ -207,7 +211,7 @@ func TestAbrirModelo(t *testing.T) {
 				got := (*calls)[0]
 				argv, want := got.args, flags
 				if tmux != "" {
-					want = append([]string{"new-window", "-c", cwd, "--", filepath.Join(bin, cli)}, flags...)
+					want = append([]string{"new-window", "-c", cwd, "--", filepath.Join(bin, cli+exeSuffix)}, flags...)
 					want[6] = `m\;`
 				}
 				if len(argv) != len(want)+1 || !reflect.DeepEqual(argv[:len(want)], want) {
