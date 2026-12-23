@@ -111,7 +111,7 @@ func TestAbrirPerfis(t *testing.T) {
 	}
 	for nome, papel := range map[string]string{
 		"coordenador": "coordenador", "pm": "analista de produto", "dev": "desenvolvedor",
-		"verificador": "verificador", "tester": "testador de tela",
+		"verificador": "verificador", "tester": "testador de tela e API",
 	} {
 		if got := prompt(nome); !strings.HasPrefix(got, "# Papel: "+papel+"\n") {
 			t.Errorf("%s: %q", nome, got)

@@ -45,11 +45,26 @@ O kit é só pt-BR: o Coordenador responde em português, o `/dh:setup` não per
 
 `dh abrir <cli> <perfil> ["instrução"]` (desde a 2.0.0) abre uma sessão interativa na pasta atual, com o texto do perfil e a instrução: no próprio terminal ou, dentro do tmux, numa janela nova. CLIs: `claude`, `agy`, `codex`, `mcode` e `opencode`. Perfis do kit: `coordenador`, `pm`, `dev`, `verificador` e `tester`; para alterar ou criar um, grave `~/.harness/perfis/<nome>.md`. Funciona em projeto sem harness e não precisa do plugin na CLI; o `dh` precisa estar no PATH. Ele não passa flag de permissão: numa pasta nova, a CLI pode pedir a sua confirmação antes de executar a instrução. As permissões da sessão são as que você já configurou na CLI.
 
+| Papel | Perfil | O que faz |
+|---|---|---|
+| Coordenador | `coordenador` | generalista: segue o fluxo atual do dh e abre os outros agentes, sem vários terminais |
+| Dev | `dev` | implementa a partir de PRD ou Tasks e atualiza a documentação do projeto |
+| QA | `verificador` | confere de forma cega a aderência ao PRD ou às Tasks, documentação inclusive |
+| Tester | `tester` | abre a tela e/ou chama APIs, com prints e avaliação do retorno |
+| Product Discovery | `pm` | entrevista você e escreve o PRD ou as Tasks |
+
+Um fluxo na mesma worktree, uma sessão nova por papel:
+
 ```bash
-dh abrir codex verificador "confira o último commit"
-dh abrir claude dev "implemente o cartão 12" --worktree feat-12
-dh abrir agy verificador "confira a fatia" --worktree feat-12
+dh abrir claude pm "quero exportar o relatório em CSV; grave o PRD em docs/prd/PRD-012.md" --worktree feat-12
+dh abrir claude dev "implemente docs/prd/PRD-012.md" --worktree feat-12
+dh abrir codex verificador "confira contra docs/prd/PRD-012.md" --worktree feat-12
+dh abrir agy tester "app em http://localhost:3000; aceite em docs/prd/PRD-012.md" --worktree feat-12
 ```
+
+Para não alternar terminais, abra só `dh abrir claude coordenador "..."`. Para sobrescrever um perfil, grave `~/.harness/perfis/<nome>.md` (ou `$DH_HOME/perfis/`) com o texto inteiro; ele substitui o do kit, não soma.
+
+Ainda não existe pela CLI: o processo de grill-me e o disparo da revisão cega. `dh abrir <cli> verificador` abre só o perfil: não monta pacote cego, e a cegueira é a sessão nova sem o relato do dev.
 
 Com `--worktree <nome>` (ou `--worktree=<nome>`), a sessão abre em `.worktrees/<nome>` do checkout principal, e duas CLIs podem trabalhar na mesma. Se ela não existe, o `dh` lista as existentes e pergunta `Criar .worktrees/<nome>? [s/N]`; com `s`, cria a branch `<nome>` a partir do HEAD da pasta atual. Sem terminal interativo, sai com erro. O `dh` não remove worktree.
 
