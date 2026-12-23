@@ -671,13 +671,18 @@ func runConfig(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	warnLegacyDashboard(home, stderr)
+	guard := "off" // effective value: only an explicit "on" turns the AI-mention guard on
+	if c.AIMentionGuard == "on" {
+		guard = "on"
+	}
 	if f["--json"] {
 		writeJSON(stdout, struct {
-			Mode     string `json:"mode"`
-			Worktree string `json:"worktree"`
-		}{c.Mode, worktreeOr(c.Worktree)}) // effective value, as in `dh harness-path --json` (card 374, F2)
+			Mode           string `json:"mode"`
+			Worktree       string `json:"worktree"`
+			AIMentionGuard string `json:"ai_mention_guard"`
+		}{c.Mode, worktreeOr(c.Worktree), guard}) // effective value, as in `dh harness-path --json` (card 374, F2)
 		return 0
 	}
-	fmt.Fprintf(stdout, "mode: %s\nworktree: %s\n", c.Mode, c.Worktree)
+	fmt.Fprintf(stdout, "mode: %s\nworktree: %s\nai_mention_guard: %s\n", c.Mode, c.Worktree, guard)
 	return 0
 }

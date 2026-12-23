@@ -228,6 +228,16 @@ async function guardGh($: EngineInterface, command: string, agentId?: string, un
   return gh ? GH_MSG(gh.verb, gh.unknown) : triagemDenied(command, agentId) // PRD-037 R19
 }
 
+// The AI-mention deny is opt-in (`ai_mention_guard` in <home>/config.yaml); a dh that does not answer means no deny.
+async function aiGuardOn($: EngineInterface, cwd: string): Promise<boolean> {
+  try {
+    const r = await dhRun($, cwd)(['config', '--json'])
+    return r.code === 0 && JSON.parse(r.out).ai_mention_guard === 'on'
+  } catch {
+    return false
+  }
+}
+
 async function guardBash($: EngineInterface, command: string, agentId?: string): Promise<string | undefined> {
   const ghMsg = await guardGh($, command, agentId)
   if (ghMsg) return ghMsg
@@ -236,8 +246,9 @@ async function guardBash($: EngineInterface, command: string, agentId?: string):
   if (!aiHit && !commit) return undefined
   // The commit's repository, not the session's, decides the gate and the drift check.
   const root = commit ? await rootOf($, command, commit.index) : await $.session.cwd()
+  if (aiHit && await aiGuardOn($, native(root))) return MSG.ai
+  if (!commit) return undefined
   const { gates } = await readProject($, native(root))
-  if (aiHit) return MSG.ai
   if ([...dirty].some(f => inside(f, root))) return MSG.gate(gates.length ? gates.join(' && ') : MSG.gateDefault)
   const drift = await driftNow($, native(root))
   return drift.length ? driftMessage(drift, native(root)) : undefined

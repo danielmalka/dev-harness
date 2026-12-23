@@ -58,5 +58,5 @@ Rode estes comandos à mão no lugar do que o mod, o Coordenador e os comandos `
 | O projeto entra no registro global | `dh link [nome] [pasta]` |
 | Escrita segura do `MEMORY.md` e do `FACTS.md` | antes de ler, `dh memory hash [--file MEMORY.md\|FACTS.md] [pasta]`; para gravar, `dh memory write --expect <hash> [--file …] --from <arquivo> [pasta]`. Saída 3: o arquivo mudou desde a leitura e nada foi gravado; releia e refaça |
 | Conferência do `FACTS.md` | `dh facts check [pasta]`: `ok <n> fatos <m> candidatos` ou `absent`, e a linha `sha` |
-| Trava do commit | antes de cada commit, rode o gate do projeto (os `commands` de `test`, `lint` e afins do `project.yaml`), confira que a mensagem não menciona IA e que os tickets batem com o PRD |
+| Trava do commit | antes de cada commit, rode o gate do projeto (os `commands` de `test`, `lint` e afins do `project.yaml`), confira, só se o dono ligou `dh config set ai_mention_guard on` (padrão `off`), que a mensagem não menciona IA, e que os tickets batem com o PRD |
 | Trava do `gh`, do `git push` e de despacho | só a sessão principal despacha; escrita no GitHub e push ficam com a sessão principal (no `claude-code`, também com o `release-manager`); confira os arquivos escritos pelos especialistas |

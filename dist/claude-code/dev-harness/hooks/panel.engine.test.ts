@@ -9,7 +9,7 @@ const AI = 'Co-Authored' + '-By: Cla' + 'ude'
 const CWD = '/proj'
 
 // harness: what `dh harness-path --json <dir>` prints per dir; 'fail' exits 2, 'throw' fails the spawn; absent dirs exit 2.
-type World = { editFails?: boolean; yaml?: string; tasks?: Record<string, string>; fsFails?: boolean; roots?: Record<string, string>; cwd?: string; env?: Record<string, string>; harness?: Record<string, string>; files?: Record<string, string>; dirs?: string[] }
+type World = { editFails?: boolean; yaml?: string; tasks?: Record<string, string>; fsFails?: boolean; roots?: Record<string, string>; cwd?: string; env?: Record<string, string>; harness?: Record<string, string>; guard?: string; files?: Record<string, string>; dirs?: string[] }
 
 function world(on: any, w: World = {}) {
   const dhRuns: string[] = []
@@ -43,6 +43,11 @@ function world(on: any, w: World = {}) {
       if (out === 'throw') throw new Error('spawn ENOENT')
       return { value: { exitCode: out && out !== 'fail' ? 0 : 2, stdout: out ?? '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as any
     }
+    if (e.argv[1] === 'config') { // `dh config --json`; the option defaults to on in this world, '' stands for absent
+      const guard = w.guard ?? 'on'
+      if (guard === 'throw') throw new Error('spawn ENOENT')
+      return { value: { exitCode: guard === 'fail' ? 1 : 0, stdout: JSON.stringify(guard ? { ai_mention_guard: guard } : {}), stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as any
+    }
     const root = w.roots?.[e.argv[2]]
     return { value: { exitCode: root ? 0 : 128, stdout: root ? `${root}\n` : '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as any
   })
@@ -66,6 +71,31 @@ test('1 AI mention in commit is denied by the panel; clean commit is not', async
   const ok = await bash($, 'git commit -m "feat: x"')
   expect(ok.deny).toBe(undefined)
   expect(text(ok)).not.toContain('dev-harness')
+})
+
+for (const guard of ['off', '', 'fail', 'throw']) {
+  test(`1b guard ${guard || 'absent'}: AI mention in commit and PR is not denied`, async ($, on) => {
+    world(on, { guard })
+    await clean($)
+    expect((await bash($, `git commit -m "x\n\n${AI}"`)).deny).toBe(undefined)
+    expect((await bash($, `gh pr create --body "${AI}"`)).deny).toBe(undefined)
+  })
+
+  test(`1c guard ${guard || 'absent'}: an AI mention does not swallow the gate deny; a PR with a pending edit passes`, async ($, on) => {
+    world(on, { guard })
+    await clean($)
+    await $.tool.call({ tool: 'Edit', file_path: 'src/a.go' } as any)
+    expect(text(await bash($, `git commit -m "x\n\n${AI}"`))).toContain('último gate verde')
+    expect((await bash($, `gh pr create --body "${AI}"`)).deny).toBe(undefined)
+    await clean($)
+  })
+}
+
+test('1d guard off: an AI mention does not swallow the drift deny', async ($, on) => {
+  world(on, { guard: 'off', cwd: '/g1d', harness: { '/g1d': JSON.stringify({ mode: 'global', dir: '/h/projects/g1d' }) }, tasks: { A: '| Status | concluída |\n| PRD | PRD-001 |' } })
+  await clean($)
+  const plain = text(await bash($, 'git commit -m "feat: x"'))
+  expect(text(await bash($, `git commit -m "x\n\n${AI}"`))).toBe(plain)
 })
 
 test('2 edit then commit is denied naming gate commands; green gate re-allows', async ($, on) => {
