@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -79,6 +80,9 @@ func TestRunnerReadsRowsWrittenByDhTriagem(t *testing.T) {
 		t.Skip("cmd/dh is not next to this copy of the runner (the packaged one)")
 	}
 	dh := filepath.Join(t.TempDir(), "dh")
+	if runtime.GOOS == "windows" {
+		dh += ".exe"
+	}
 	build := exec.Command("go", "build", "-o", dh, "../../../cmd/dh")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("go build cmd/dh: %v\n%s", err, out)

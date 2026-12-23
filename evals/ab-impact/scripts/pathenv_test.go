@@ -28,11 +28,12 @@ func TestChildEnvDropsTheHostInstalledDh(t *testing.T) {
 	host := hostDh(t)
 	parent := []string{"PATH=/usr/bin" + string(os.PathListSeparator) + host + string(os.PathListSeparator) + "/opt/bin"}
 	path := envPath(childEnv(parent, "/t", "/go", "claude-sonnet-5-5"))
+	slashed := filepath.ToSlash(path) // filepath.Join writes backslashes on Windows
 	if strings.Contains(path, host) {
 		t.Fatalf("host dh bin %q still on child PATH %q", host, path)
 	}
 	for _, keep := range []string{"/usr/bin", "/opt/bin", "/go/bin"} {
-		if !strings.Contains(path, keep) {
+		if !strings.Contains(slashed, keep) {
 			t.Errorf("PATH %q lost %q", path, keep)
 		}
 	}
@@ -50,7 +51,7 @@ func TestChildEnvPathHasNoEmptyEntry(t *testing.T) {
 func TestWithPluginBinPutsTheStagedBinFirstAndKeepsTheParent(t *testing.T) {
 	parent := []string{"PATH=/usr/bin", "HOME=/h"}
 	got := withPluginBin(parent, "/staged")
-	if want := "/staged/bin" + string(os.PathListSeparator) + "/usr/bin"; envPath(got) != want {
+	if want := filepath.Join("/staged", "bin") + string(os.PathListSeparator) + "/usr/bin"; envPath(got) != want {
 		t.Fatalf("PATH = %q, want %q", envPath(got), want)
 	}
 	if envPath(parent) != "/usr/bin" {

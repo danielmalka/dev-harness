@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -110,6 +111,9 @@ func TestAmbiguousCaseFailsOnAnyChange(t *testing.T) {
 }
 
 func TestStagedPluginHidesOraclesAndActivatesCoordinator(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the eval runner is POSIX only: the case scaffold is a bash script")
+	}
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not installed")
 	}
