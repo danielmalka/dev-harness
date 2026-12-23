@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0 — 2026-12-23
+
+- **`dh abrir <cli> <perfil> ["instrução"]` (PRD-041)**. Abre uma sessão interativa na pasta atual, no terminal ou numa janela nova do tmux, com o texto do perfil e a instrução como instrução inicial. CLIs: `claude`, `agy`, `codex`, `mcode` e `opencode`. Perfis do kit: `coordenador`, `pm`, `dev`, `verificador` e `tester`; os do dono, em `~/.harness/perfis/<nome>.md`, vencem os do kit. Sem flag de permissão, sem worktree, trava ou conferência.
+  - **Aberturas reais**: `codex`, `mcode` e `opencode` responderam à instrução. `claude` e `agy` abriram no diálogo de confiança da pasta, que não foi aprovado: a execução da instrução neles ficou `not-run`. O `grok` ficou fora (sem cota e sem login).
+  - **Compatibilidade**: a versão maior marca a visão multi-CLI, sem quebra de contrato (decisão do dono; emenda do ADR-017). A próxima quebra só numa 3.0.
+
 ## 1.25.0 — 2026-12-19
 
 - **Travas de segurança do `tester` (SEC-042, mod do Claude Code e texto do kit)**. Uma revisão de segurança da 1.24.0 achou que uma página web com injeção de prompt podia induzir o `tester` a escrever fora de `tasks/<id>/evidence/` (a regra era só instrução) e a levar dado para fora pela navegação.

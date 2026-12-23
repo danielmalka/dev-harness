@@ -68,3 +68,7 @@
 ## Emenda de 2026-12-15
 
 A dívida do `subagentStatusLine` (§5) se cumpriu e o gatilho de revisão (§7) disparou: o Claude Code removeu a chave na CLI 2.1.323 (a 2.1.346 avisa dela), a 1.10.1 a tirou do `settings.json` do plugin e o `dh snapshot subagents`, interno, fica por contrato e sem chamador. A "2.1.337" citada em §5 era a versão em que a chave foi vista como obsoleta; a remoção é a 2.1.323, como em `docs/contrato.md` §6. O restante do ADR segue como escrito.
+
+## Emenda de 2026-12-23 (PRD-041)
+
+Decisão do dono: a 2.0.0 marca a visão multi-CLI (`dh abrir`) e sai sem quebra de contrato. É uma exceção à regra de §4, que reservava a versão maior para quebras. Nada se descongela: tudo o que estava congelado continua congelado, o congelamento vale por toda a 2.x e uma quebra agora só entra numa 3.0. Onde este ADR diz "até a 2.0" ou "numa 2.0", leia 3.0.

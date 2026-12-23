@@ -41,6 +41,14 @@ Na sessão, dentro do projeto, rode `/dh:doctor` e depois `/dh:setup`. O primeir
 
 O kit é só pt-BR: o Coordenador responde em português, o `/dh:setup` não pergunta idioma e o PRD é escrito em pt-BR. Um `language:` antigo no `project.yaml` é ignorado (o `/dh:doctor` avisa).
 
+### Abrir uma CLI num papel: `dh abrir`
+
+`dh abrir <cli> <perfil> ["instrução"]` (desde a 2.0.0) abre uma sessão interativa na pasta atual, com o texto do perfil e a instrução: no próprio terminal ou, dentro do tmux, numa janela nova. CLIs: `claude`, `agy`, `codex`, `mcode` e `opencode`. Perfis do kit: `coordenador`, `pm`, `dev`, `verificador` e `tester`; para alterar ou criar um, grave `~/.harness/perfis/<nome>.md`. Funciona em projeto sem harness e não precisa do plugin na CLI; o `dh` precisa estar no PATH. Ele não passa flag de permissão: numa pasta nova, a CLI pode pedir a sua confirmação antes de executar a instrução (em `claude` e `agy` a execução não foi provada por isso).
+
+```bash
+dh abrir codex verificador "confira o último commit"
+```
+
 ## Atualizar
 
 O plugin vem da tag fixada em `.claude-plugin/marketplace.json`. Para uma versão nova, atualize o marketplace (`claude plugin marketplace update dev-harness`) e o plugin (`claude plugin update dh@dev-harness`); confira com `/dh:doctor`. As mudanças de cada versão estão em [`CHANGELOG.md`](CHANGELOG.md).
@@ -67,6 +75,7 @@ No modo global, a pasta `~/.harness/` (`DH_HOME` muda o lugar) é única por má
 | `<repositório>/REVIEW.md` | guia de revisão, criado quando falta e nunca sobrescrito; em modo global, o setup grava na árvore só ele, a linha `.worktrees/` do `.gitignore` e, com o seu sim, as linhas que acrescenta ao `AGENTS.md` do projeto | `/dh:setup` (o Coordenador copia o template, ADR-018) |
 | `<pasta do harness>/FACTS.md` | fatos curtos do sistema com evidência `caminho:linha` (até 150 linhas, 12 KB); é dica, o código vence | Coordenador (candidatos); o curador `docs-guide` confirma |
 | `<pasta do harness>/REPO-MAP.md` | mapa derivado do repositório, até 240 linhas, com a parte `## 7. Como provar` | `docs-guide` no bootstrap opcional |
+| `~/.harness/perfis/<nome>.md` | os seus perfis do `dh abrir` (vencem os do kit) | você; o `dh` só lê |
 | `~/.harness/sessions/` | snapshot por sessão do Claude Code (`dh snapshot prune` apaga os com mais de 7 dias) | mod do plugin |
 | `~/.harness/projects/<nome>/pdocs/` | documentação HTML do projeto (`/dh:document pdocs`); dado sempre global, nos dois modos | docs-guide |
 | `~/.harness/projects/<nome>/mocks/` e `local.yaml` | dados sempre globais, nos dois modos (nomes reservados na pasta global; conteúdo de `mocks/` livre). A pasta global que tem só `pdocs/`, `mocks/` e `local.yaml` não conta como harness dir | `/dh:` e o dono (desde a 1.19.0 o Coordenador lê e grava o `local.yaml` ali; se só existir o `<repo>/.harness/local.yaml` antigo, ele o lê, avisa e, com o seu sim, copia sem apagar a origem) |
@@ -110,7 +119,7 @@ go run ./cmd/dh build
 go run ./cmd/dh validate .
 ```
 
-`dh build` e `dh validate` são subcomandos internos, de manutenção do kit, assim como `dh snapshot subagents` (o Claude Code não o chama mais desde a 2.1.323; o mod grava os subagentes no instantâneo): ficam fora do contrato do `dh` e podem mudar sem aviso. O `dh triagem` (`antes`, `depois`, `fim`) é experimental desde a 1.9.0: as três chamadas do caminho curto do nível simples; só a sessão principal o roda. Desde a 1.10.0 o `depois` também decide se o `qa-verifier` é dispensado (selo `provado`, ADR-022) e lê o diff sem escrever nada com `--pr` ou `--sinais`. O `dh decidir` é experimental: `--validar` (desde a 1.11.0) confere o `perguntas.json` e o `respostas.json` do formulário de decisões (PRD-038); desde a 1.13.0, sem `--validar`, sobe um servidor local em `127.0.0.1` e devolve o `respostas.json` no stdout (saídas 0 enviou, 1 erro, 2 cancelou, 3 `--espera` esgotada); desde a 1.14.0, `--sem-navegador` só imprime a URL (para túnel `ssh -L`), `--respostas <arquivo|->` valida um arquivo sem servidor e `--gravar` guarda a cópia em `docs/decisoes/` do repositório. Os públicos são `doctor`, `harness-path`, `link`, `projects`, `config`, `memory`, `facts` e `snapshot prune`.
+`dh build` e `dh validate` são subcomandos internos, de manutenção do kit, assim como `dh snapshot subagents` (o Claude Code não o chama mais desde a 2.1.323; o mod grava os subagentes no instantâneo): ficam fora do contrato do `dh` e podem mudar sem aviso. O `dh triagem` (`antes`, `depois`, `fim`) é experimental desde a 1.9.0: as três chamadas do caminho curto do nível simples; só a sessão principal o roda. Desde a 1.10.0 o `depois` também decide se o `qa-verifier` é dispensado (selo `provado`, ADR-022) e lê o diff sem escrever nada com `--pr` ou `--sinais`. O `dh decidir` é experimental: `--validar` (desde a 1.11.0) confere o `perguntas.json` e o `respostas.json` do formulário de decisões (PRD-038); desde a 1.13.0, sem `--validar`, sobe um servidor local em `127.0.0.1` e devolve o `respostas.json` no stdout (saídas 0 enviou, 1 erro, 2 cancelou, 3 `--espera` esgotada); desde a 1.14.0, `--sem-navegador` só imprime a URL (para túnel `ssh -L`), `--respostas <arquivo|->` valida um arquivo sem servidor e `--gravar` guarda a cópia em `docs/decisoes/` do repositório. Os públicos são `abrir`, `doctor`, `harness-path`, `link`, `projects`, `config`, `memory`, `facts` e `snapshot prune`.
 
 | Caminho | Papel |
 | --- | --- |

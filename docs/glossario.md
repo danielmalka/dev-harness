@@ -176,6 +176,9 @@ Este glossário vale para todo texto do kit traduzido do inglês (ADR-011): skil
 | heading | título | de seção |
 | line prefix | prefixo de linha | |
 | mock | mock | artefato descartável do discover (HTML estático clicável) na pasta do mock; já usado em pt-BR; sem par em §7 |
+| CLI | CLI | o agente de terminal que o `dh abrir` abre |
+| profile (do `dh abrir`) | perfil | arquivo de texto com as instruções de um papel; não confundir com o perfil de stack (`profiles/`) |
+| instruction | instrução | o pedido do dono para aquela sessão do `dh abrir` |
 | screen | tela | UI nova ou mudança visual de fluxo; o campo `Tela: sim \| não` do PRD |
 
 ## 3. Rótulos fixos de relatório e de skill
