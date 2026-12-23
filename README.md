@@ -45,6 +45,8 @@ O kit é só pt-BR: o Coordenador responde em português, o `/dh:setup` não per
 
 `dh abrir <cli> <perfil> ["instrução"]` (desde a 2.0.0) abre uma sessão interativa na pasta atual, com o texto do perfil e a instrução: no próprio terminal ou, dentro do tmux, numa janela nova. CLIs: `claude`, `agy`, `codex`, `mcode` e `opencode`. Perfis do kit: `coordenador`, `pm`, `dev`, `verificador` e `tester`; para alterar ou criar um, grave `~/.harness/perfis/<nome>.md`. Funciona em projeto sem harness e não precisa do plugin na CLI; o `dh` precisa estar no PATH. Ele não passa flag de permissão: numa pasta nova, a CLI pode pedir a sua confirmação antes de executar a instrução. As permissões da sessão são as que você já configurou na CLI.
 
+`--model <nome>` (desde a 2.1.0; também `--model=<nome>`) escolhe o modelo só da sessão aberta, pela flag `--model` de `claude`, `codex`, `agy` e `mcode` (no `mcode`, `<provedor/modelo>`); os modelos de subagentes não mudam. O `opencode` interativo não tem essa flag e é recusado. `--help` ou `-h` mostram o uso. Qualquer outro argumento iniciado por `-` é recusado, então a instrução não pode começar com `-`.
+
 | Papel | Perfil | O que faz |
 |---|---|---|
 | Coordenador | `coordenador` | generalista: segue o fluxo atual do dh e abre os outros agentes, sem vários terminais |
@@ -66,7 +68,7 @@ Para não alternar terminais, abra só `dh abrir claude coordenador "..."`. Para
 
 Ainda não existe pela CLI: o processo de grill-me e o disparo da revisão cega. `dh abrir <cli> verificador` abre só o perfil: não monta pacote cego, e a cegueira é a sessão nova sem o relato do dev.
 
-Com `--worktree <nome>` (ou `--worktree=<nome>`), a sessão abre em `.worktrees/<nome>` do checkout principal, e duas CLIs podem trabalhar na mesma. Se ela não existe, o `dh` lista as existentes e pergunta `Criar .worktrees/<nome>? [s/N]`; com `s`, cria a branch `<nome>` a partir do HEAD da pasta atual. Sem terminal interativo, sai com erro. O `dh` não remove worktree.
+Com `--worktree <nome>` (ou `--worktree=<nome>`), a sessão abre em `.worktrees/<nome>` do checkout principal, e duas CLIs podem trabalhar na mesma. Se ela não existe, o `dh` lista as existentes e pergunta se cria `.worktrees/<nome>`, dizendo de qual branch (ou commit, com HEAD destacado) a nova nasce; com `s`, cria a branch `<nome>` a partir do HEAD da pasta atual. Uma pasta em `.worktrees/<nome>` que o git não lista como worktree é recusada. Sem terminal interativo, sai com erro. O `dh` não remove worktree.
 
 ## Atualizar
 

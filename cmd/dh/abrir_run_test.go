@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -166,12 +167,75 @@ func TestAbrirRecusa(t *testing.T) {
 		{[]string{"claude"}, "uso:"},
 		{[]string{"claude", "dev", "a", "b"}, "uso:"},
 		{[]string{"claude", "dev", "--worktree"}, "uso:"},
-		{[]string{"claude", "dev", "--worktree", "a", "--worktree", "b"}, "uso:"},
+		{[]string{"claude", "dev", "--worktree", "a", "--worktree", "b"}, "opção repetida: --worktree"},
+		{[]string{"claude", "dev", "--worktree=a", "--worktree", "b"}, "opção repetida: --worktree"},
+		{[]string{"claude", "dev", "--worktre", "a"}, "opção desconhecida: --worktre\nuso: dh abrir"},
+		{[]string{"claude", "dev", "-x"}, "opção desconhecida: -x\n"},
+		{[]string{"claude", "dev", "--model"}, "--model exige um valor"},
+		{[]string{"claude", "dev", "--model="}, "--model exige um valor"},
+		{[]string{"claude", "dev", "--model", "--worktree"}, "--model exige um valor"},
+		{[]string{"claude", "dev", "--model", "a", "--model=b"}, "opção repetida: --model"},
 	} {
 		code, errs := rodarAbrir(c.args...)
 		if code != 1 || !strings.Contains(errs, c.want) || len(*calls) != 0 {
 			t.Errorf("%q: code %d, calls %q, stderr %q, want %q", c.args, code, *calls, errs, c.want)
 		}
+	}
+}
+
+func TestAbrirAjuda(t *testing.T) {
+	_, _, _, calls := prepararAbrir(t, "claude")
+	for _, args := range [][]string{{"--help"}, {"-h"}, {"claude", "dev", "--help"}, {"claude", "dev", "--worktre", "-h"}} {
+		var out, errs bytes.Buffer
+		code := run(append([]string{"abrir"}, args...), strings.NewReader(""), &out, &errs)
+		if code != 0 || len(*calls) != 0 || !strings.HasPrefix(out.String(), "uso: dh abrir <cli> <perfil>") || errs.Len() != 0 {
+			t.Errorf("%q: code %d, calls %q, stdout %q, stderr %q", args, code, *calls, out.String(), errs.String())
+		}
+	}
+}
+
+func TestAbrirModelo(t *testing.T) {
+	bin, _, cwd, calls := prepararAbrir(t, "agy", "claude", "codex", "mcode", "opencode")
+	for cli, flags := range map[string][]string{"agy": {"--model", "m;", "-i"}, "claude": {"--model", "m;"}, "codex": {"--model", "m;"}, "mcode": {"--model", "m;"}} {
+		for _, args := range [][]string{{cli, "dev", "--model", "m;"}, {"--model=m;", cli, "dev"}} {
+			for _, tmux := range []string{"", "s"} {
+				t.Setenv("TMUX", tmux)
+				*calls = nil
+				if code, errs := rodarAbrir(args...); code != 0 || len(*calls) != 1 {
+					t.Fatalf("%q: code %d %q", args, code, errs)
+				}
+				got := (*calls)[0]
+				argv, want := got.args, flags
+				if tmux != "" {
+					want = append([]string{"new-window", "-c", cwd, "--", filepath.Join(bin, cli)}, flags...)
+					want[6] = `m\;`
+				}
+				if len(argv) != len(want)+1 || !reflect.DeepEqual(argv[:len(want)], want) {
+					t.Errorf("%q tmux=%q: got %q, want %q + prompt", args, tmux, argv, want)
+				}
+			}
+		}
+	}
+	*calls = nil
+	if code, errs := rodarAbrir("opencode", "dev", "--model", "a/b"); code != 1 || len(*calls) != 0 || !strings.Contains(errs, "a CLI opencode não tem flag de modelo") {
+		t.Errorf("opencode: code %d, calls %q, stderr %q", code, *calls, errs)
+	}
+}
+
+// The .cmd/.bat refusal has no test: LookPath on Linux returns the bare CLI name, so the extension never appears.
+func TestAbrirFalhas(t *testing.T) {
+	_, home, _, calls := prepararAbrir(t, "claude")
+	executarAbrir = func(string, string, []string, io.Reader, io.Writer, io.Writer) (int, error) {
+		return 0, errors.New("boom")
+	}
+	if code, errs := rodarAbrir("claude", "dev"); code != 1 || !strings.Contains(errs, "não foi possível abrir claude: boom") {
+		t.Errorf("launch: code %d, stderr %q", code, errs)
+	}
+	if err := os.MkdirAll(filepath.Join(home, "perfis", "dev.md"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if code, errs := rodarAbrir("claude", "dev"); code != 1 || len(*calls) != 0 || !strings.Contains(errs, "não foi possível ler o perfil dev") {
+		t.Errorf("profile: code %d, stderr %q", code, errs)
 	}
 }
 

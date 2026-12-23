@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0 — 2026-12-23
+
+- **`dh abrir --model <nome>`** (ou `--model=<nome>`): modelo só da sessão aberta, no terminal ou no tmux, pela flag `--model` de `claude`, `codex`, `agy` e `mcode`. O `opencode` interativo não tem a flag e é recusado. Modelos de subagentes não mudam.
+- **Correções do `dh abrir`**: opção desconhecida é recusada pelo nome, com o uso (antes um `--worktre` podia virar instrução); `--help`/`-h` mostram o uso e saem com 0; opção repetida é dita como repetida; pasta em `.worktrees/<nome>` que o git não lista como worktree é recusada; a pergunta de criação diz de qual branch ou commit a nova branch nasce.
+- **Mudança de comportamento**: a instrução não pode mais começar com `-`.
+- **Compatibilidade**: minor (ADR-017).
+
 ## 2.0.0 — 2026-12-23
 
 - **`dh abrir <cli> <perfil> ["instrução"]` (PRD-041)**. Abre uma sessão interativa na pasta atual, no terminal ou numa janela nova do tmux, com o texto do perfil e a instrução como instrução inicial. CLIs: `claude`, `agy`, `codex`, `mcode` e `opencode`. Perfis do kit: `coordenador`, `pm`, `dev`, `verificador` e `tester`; os do dono, em `~/.harness/perfis/<nome>.md`, vencem os do kit. Sem flag de permissão, trava ou conferência.

@@ -69,7 +69,7 @@ func TestAbrirWorktree(t *testing.T) {
 		}
 	}
 
-	refused("feat", "n\n", true, "Criar .worktrees/feat? [s/N]")
+	refused("feat", "n\n", true, "Criar .worktrees/feat (branch nova feat, a partir da branch "+run("branch", "--show-current")+")? [s/N]")
 	refused("feat", "\n", true, "Criar")
 	refused("feat", "", true, "Criar")
 	refused("feat", "s\n", false, "nenhuma")
@@ -97,7 +97,36 @@ func TestAbrirWorktree(t *testing.T) {
 	if code, errs := abrir(repo, "feat", "", false); code != 0 || opened != wt("feat") || errs != "" {
 		t.Errorf("existing: code %d, opened %q, stderr %q", code, opened, errs)
 	}
-	refused("other", "", false, "feat, next")
+	// A plain folder, or a stale entry git would prune, is not a worktree.
+	if err := os.MkdirAll(wt("plain"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	run("worktree", "add", "-q", "-b", "stale", wt("stale"))
+	if err := os.Remove(filepath.Join(wt("stale"), ".git")); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"plain", "stale"} {
+		if code, errs := abrir(repo, name, "s\n", true); code == 0 || opened != "" || !strings.Contains(errs, "o git não a lista como worktree") {
+			t.Errorf("%s: code %d, opened %q, stderr %q", name, code, opened, errs)
+		}
+	}
+	refused("other", "", false, "(existentes: feat, next)")
+
+	// A worktree reached through a symlink opens, so it is also listed.
+	if err := os.Symlink(wt("feat"), wt("link")); err != nil {
+		t.Log("no symlinks here:", err)
+	} else {
+		refused("other", "", false, "(existentes: feat, link, next)")
+		if code, errs := abrir(repo, "link", "", false); code != 0 || opened != wt("link") {
+			t.Errorf("link: code %d, opened %q, stderr %q", code, opened, errs)
+		}
+		if err := os.Remove(wt("link")); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	run("checkout", "-q", "--detach")
+	refused("other", "n\n", true, "a partir do commit "+run("rev-parse", "--short", "HEAD")+")? [s/N]")
 
 	opened = ""
 	if code := runAbrir([]string{"claude", "dev", "--worktree=feat"}, strings.NewReader(""), io.Discard, io.Discard); code != 0 || opened != wt("feat") {
