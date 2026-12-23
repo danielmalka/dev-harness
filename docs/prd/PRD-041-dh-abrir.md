@@ -72,8 +72,8 @@ Tmux privado, pasta descartável, perfil `verificador`, instrução `responda ap
 | `mcode` | fora do tmux | `passed`: respondeu |
 | `opencode` | janela tmux | `passed`: respondeu `OK` |
 | `codex` | fora do tmux | `passed`: respondeu `OK`; o aviso de hooks foi dispensado com Esc (hooks não rodaram) |
-| `claude` | fora do tmux | `not-run`: parou no diálogo de confiança da pasta, não aprovado |
-| `agy` | janela tmux | `not-run`: parou no diálogo de confiança da pasta, não aprovado |
+| `claude` | fora do tmux | `passed`: respondeu `OK`; confiança da pasta descartável aprovada com autorização do dono |
+| `agy` | janela tmux | `passed`: respondeu; confiança da pasta aprovada com autorização do dono (a CLI também avisou que o login pede atualização) |
 | `grok` | janela tmux | fora da tabela: sem cota/login (pediu login no navegador) |
 
 ## 5. Docs

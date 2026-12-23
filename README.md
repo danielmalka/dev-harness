@@ -43,7 +43,7 @@ O kit é só pt-BR: o Coordenador responde em português, o `/dh:setup` não per
 
 ### Abrir uma CLI num papel: `dh abrir`
 
-`dh abrir <cli> <perfil> ["instrução"]` (desde a 2.0.0) abre uma sessão interativa na pasta atual, com o texto do perfil e a instrução: no próprio terminal ou, dentro do tmux, numa janela nova. CLIs: `claude`, `agy`, `codex`, `mcode` e `opencode`. Perfis do kit: `coordenador`, `pm`, `dev`, `verificador` e `tester`; para alterar ou criar um, grave `~/.harness/perfis/<nome>.md`. Funciona em projeto sem harness e não precisa do plugin na CLI; o `dh` precisa estar no PATH. Ele não passa flag de permissão: numa pasta nova, a CLI pode pedir a sua confirmação antes de executar a instrução (em `claude` e `agy` a execução não foi provada por isso).
+`dh abrir <cli> <perfil> ["instrução"]` (desde a 2.0.0) abre uma sessão interativa na pasta atual, com o texto do perfil e a instrução: no próprio terminal ou, dentro do tmux, numa janela nova. CLIs: `claude`, `agy`, `codex`, `mcode` e `opencode`. Perfis do kit: `coordenador`, `pm`, `dev`, `verificador` e `tester`; para alterar ou criar um, grave `~/.harness/perfis/<nome>.md`. Funciona em projeto sem harness e não precisa do plugin na CLI; o `dh` precisa estar no PATH. Ele não passa flag de permissão: numa pasta nova, a CLI pode pedir a sua confirmação antes de executar a instrução. As permissões da sessão são as que você já configurou na CLI.
 
 ```bash
 dh abrir codex verificador "confira o último commit"
