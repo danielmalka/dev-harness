@@ -593,8 +593,8 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <h1>Roadmap · Dev Harness</h1>
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
-           <span class="chip">data <b>2026-12-19</b></span>
-          <span class="chip">status <b>1.25.0 · vivo</b></span>
+           <span class="chip">data <b>2026-12-23</b></span>
+          <span class="chip">status <b>2.0.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -631,6 +631,14 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>2.0.0 · visão multi-CLI: dh abrir (PRD-041)</h3>
+        <p><strong>Status:</strong> entregue em 2026-12-23.</p>
+        <p><strong>Resumo:</strong> o kit passa a mirar várias CLIs, não só Claude Code e Antigravity. <code>dh abrir &lt;cli&gt; &lt;perfil&gt; ["instrução"]</code> abre uma sessão interativa no terminal ou numa janela tmux, em <code>claude</code>, <code>agy</code>, <code>codex</code>, <code>mcode</code> ou <code>opencode</code>. Com <code>--worktree &lt;nome&gt;</code> (ou <code>--worktree=&lt;nome&gt;</code>), abre em <code>.worktrees/&lt;nome&gt;</code> e cria a worktree só com o <code>s</code> do dono. Versão maior sem quebra de contrato; a próxima quebra só numa 3.0.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.0.0; <code>docs/prd/PRD-041-dh-abrir.md</code>; emenda do ADR-017.</p>
+        <p><strong>Testado?</strong> teste do montador em <code>cmd/dh/abrir_test.go</code>; abertura real com resposta em <code>claude</code>, <code>agy</code>, <code>codex</code>, <code>mcode</code> e <code>opencode</code>.</p>
+      </div>
 
       <div class="card">
         <h3>1.25.0 · travas de segurança do tester (SEC-042)</h3>
@@ -2211,6 +2219,27 @@ profiles/"] --> B["dh build"]
       <p>Itens com PRD ou decisão fixada, sem release ainda.</p>
 
       <div class="card">
+        <h3><code>dh abrir</code>: repassar flags à CLI</h3>
+        <p><strong>Descrição:</strong> poder passar flags da própria CLI ao abrir um perfil. A forma de uso e a relação com a regra de o <code>dh</code> não passar flag de permissão ainda não foram definidas.</p>
+        <p><strong>Status:</strong> planejado, sem PRD (pedido do dono, 2026-12-23).</p>
+        <p><strong>Relações:</strong> <code>docs/prd/PRD-041-dh-abrir.md</code> (R1).</p>
+      </div>
+
+      <div class="card">
+        <h3><code>dh</code>: grill-me pela CLI</h3>
+        <p><strong>Descrição:</strong> rodar o processo de grill-me a partir da CLI do <code>dh</code>. A forma de uso ainda não foi definida.</p>
+        <p><strong>Status:</strong> planejado, sem PRD (notas do dono, 2026-12-23).</p>
+        <p><strong>Relações:</strong> <code>docs/prd/PRD-041-dh-abrir.md</code>.</p>
+      </div>
+
+      <div class="card">
+        <h3><code>dh</code>: disparar a revisão cega pela CLI</h3>
+        <p><strong>Descrição:</strong> disparar a conferência cega a partir da CLI do <code>dh</code>. Hoje <code>dh abrir &lt;cli&gt; verificador</code> abre só o perfil e não monta pacote.</p>
+        <p><strong>Status:</strong> planejado, sem PRD (notas do dono, 2026-12-23).</p>
+        <p><strong>Relações:</strong> <code>docs/prd/PRD-041-dh-abrir.md</code> (R2).</p>
+      </div>
+
+      <div class="card">
         <h3>Sonda H3 do <code>agy</code> (cwd do processo)</h3>
         <p><strong>Descrição:</strong> o <code>agy</code> segue na árvore viva, só como revisor e nunca planejando,
           até uma sonda datada mostrar que ele opera no cwd do processo. Depois dessa sonda, ele pode rodar no clone
@@ -2395,7 +2424,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 1.25.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 2.0.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

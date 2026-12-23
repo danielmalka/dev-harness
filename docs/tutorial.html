@@ -625,7 +625,7 @@ agy --agent coordinator --model gemini-pro-orchestrator-neon</code></pre></div>
         <li><strong>Desativar.</strong> Encerre a sessão sem o <code>--plugin-dir</code> ou desinstale o plugin. Os arquivos em <code>.harness/</code> do projeto ficam: o kit não apaga trabalho seu. Para remover tudo (o plugin, o marketplace, o cache em <code>~/.claude/plugins/cache/dev-harness/</code>, a pasta global e, no repositório, o <code>REVIEW.md</code> e a linha <code>.worktrees/</code> do <code>.gitignore</code>), siga a seção "Desinstalar e remover dados" do <code>README.md</code> na raiz do repositório.</li>
       </ol>
       <p>O pacote inclui o mod <code>hooks/panel.ts</code> (listado em <code>hooks/hooks.json</code>) e o <code>settings.json</code>. O mod grava snapshots por sessão em <code>~/.harness/sessions/&lt;session_id&gt;.json</code> (a pasta global, ver <a href="#modo-global">Modo global</a>) a partir de eventos do motor, não de hooks de comando; são só arquivos locais, e nada os apaga sozinho. O mesmo mod roda as travas (a da memória, a do commit, a do <code>gh</code> e do <code>git push</code> e a de despacho) e chama o <code>git</code> e o <code>dh</code>; não usa rede. Para limpar os snapshots: <code>dh snapshot prune</code> remove os com mais de 7 dias (padrão).</p>
-      <p>Subcomandos do <code>dh</code> para você: <code>doctor</code>, <code>harness-path</code>, <code>link</code>, <code>projects</code>, <code>config</code>, <code>memory</code>, <code>facts</code> e <code>snapshot prune</code>. Os internos (<code>build</code> e <code>validate</code>, para quem mantém o kit, e <code>snapshot subagents</code>, que o Claude Code não chama mais desde a 2.1.323) podem mudar sem aviso; <code>dh snapshot event</code> e <code>dh snapshot statusline</code> saíram na 0.64.0. Sem o binário da sua plataforma, <code>bin/dh</code> avisa e sai com código 1.</p>
+      <p>Subcomandos do <code>dh</code> para você: <code>doctor</code>, <code>harness-path</code>, <code>link</code>, <code>projects</code>, <code>config</code>, <code>memory</code>, <code>facts</code>, <code>snapshot prune</code> e <code>abrir</code>. Os internos (<code>build</code> e <code>validate</code>, para quem mantém o kit, e <code>snapshot subagents</code>, que o Claude Code não chama mais desde a 2.1.323) podem mudar sem aviso; <code>dh snapshot event</code> e <code>dh snapshot statusline</code> saíram na 0.64.0. Sem o binário da sua plataforma, <code>bin/dh</code> avisa e sai com código 1.</p>
 
       <h2 id="pdocs"><span class="n">02</span>Documentação do projeto</h2>
       <p>O estado dos projetos fica nos arquivos do harness dir, e <code>dh projects</code> lista os projetos registrados.</p>
@@ -748,6 +748,36 @@ agy --agent coordinator --model gemini-pro-orchestrator-neon</code></pre></div>
 }</code></pre></div>
       <p>Schema v1 de <code>respostas.json</code>: <code>versao</code>, <code>tema</code> (igual ao das perguntas), <code>respondido_em</code> (RFC 3339 com fuso) e <code>itens</code> com <code>id</code>, <code>decisao</code> e, conforme ela, <code>opcao_id</code>, <code>opcao_ids</code> e <code>texto</code>. A <code>decisao</code> vale <code>ok</code>, <code>ajustar</code> (exige <code>texto</code>) ou <code>rejeitar</code> (<code>texto</code> opcional) no tipo <code>ok_ajustar_rejeitar</code>; <code>escolhida</code> em <code>escolha</code> (com <code>opcao_id</code>) e <code>multipla</code> (com <code>opcao_ids</code>, sem repetição); <code>texto</code> (com <code>texto</code> preenchido, até 10 000 caracteres) em <code>texto</code>; e <code>pulada</code> só em item não obrigatório, que também pode faltar. Com os dois arquivos, <code>dh decidir --validar perguntas.json respostas.json</code> recusa item inexistente, opção inexistente, item obrigatório sem resposta e <code>ajustar</code> sem texto.</p>
 
+      <h3>Abrir uma CLI num papel: dh abrir</h3>
+      <p><code>dh abrir &lt;cli&gt; &lt;perfil&gt; ["instrução"]</code> (desde a 2.0.0) abre uma sessão interativa na pasta atual, com o texto do perfil mais a instrução: no próprio terminal ou, dentro do tmux, numa janela nova. Sem instrução, a CLI abre só com o perfil. Depois você itera na sessão.</p>
+      <div class="table-wrap"><table>
+        <tr><th>CLI</th><th>Como recebe</th><th>Abertura real (2026-12-23)</th></tr>
+        <tr><td><code>codex</code></td><td>prompt posicional</td><td>respondeu</td></tr>
+        <tr><td><code>mcode</code></td><td>prompt posicional</td><td>respondeu</td></tr>
+        <tr><td><code>opencode</code></td><td><code>--prompt</code></td><td>respondeu</td></tr>
+        <tr><td><code>claude</code></td><td>prompt posicional</td><td>respondeu, após confirmar a confiança da pasta</td></tr>
+        <tr><td><code>agy</code></td><td><code>-i</code></td><td>respondeu, após confirmar a confiança da pasta</td></tr>
+      </table></div>
+      <p>Perfis do kit: <code>coordenador</code>, <code>pm</code>, <code>dev</code>, <code>verificador</code> e <code>tester</code>. O seu fica em <code>~/.harness/perfis/&lt;nome&gt;.md</code> (ou em <code>$DH_HOME/perfis/</code>) e vence o do kit de mesmo nome (o texto substitui o do kit, não soma). O <code>dh</code> não passa flag de permissão nem modo não interativo, e não cria trava ou conferência: o perfil restringe só por texto. CLI ou perfil desconhecido lista os válidos e não abre nada. No Windows, uma CLI instalada como script <code>.cmd</code> é recusada, para a instrução não passar pelo shell.</p>
+
+      <p><strong>Papéis.</strong></p>
+      <div class="table-wrap"><table>
+        <tr><th>Papel</th><th>Perfil</th><th>O que faz</th></tr>
+        <tr><td>Coordenador</td><td><code>coordenador</code></td><td>generalista: segue o fluxo atual do dh e abre os outros agentes, sem vários terminais</td></tr>
+        <tr><td>Dev</td><td><code>dev</code></td><td>implementa a partir de PRD ou Tasks e atualiza a documentação do projeto</td></tr>
+        <tr><td>QA</td><td><code>verificador</code></td><td>confere de forma cega a aderência ao PRD ou às Tasks, documentação inclusive</td></tr>
+        <tr><td>Tester</td><td><code>tester</code></td><td>abre a tela e/ou chama APIs, com prints e avaliação do retorno</td></tr>
+        <tr><td>Product Discovery</td><td><code>pm</code></td><td>entrevista você e escreve o PRD ou as Tasks</td></tr>
+      </table></div>
+      <p><strong>How to.</strong> Um fluxo na mesma worktree, uma sessão nova por papel:</p>
+<div class="code"><pre><code>dh abrir claude pm "quero exportar o relatório em CSV; grave o PRD em docs/prd/PRD-012.md" --worktree feat-12
+dh abrir claude dev "implemente docs/prd/PRD-012.md" --worktree feat-12
+dh abrir codex verificador "confira contra docs/prd/PRD-012.md" --worktree feat-12
+dh abrir agy tester "app em http://localhost:3000; aceite em docs/prd/PRD-012.md" --worktree feat-12</code></pre></div>
+      <p>Para não alternar terminais, abra só <code>dh abrir claude coordenador "..."</code>. Ainda não existe pela CLI: o processo de grill-me e o disparo da revisão cega. <code>dh abrir &lt;cli&gt; verificador</code> abre só o perfil: não monta pacote cego, e a cegueira é a sessão nova sem o relato do dev.</p>
+
+      <p><strong>Worktree.</strong> <code>dh abrir &lt;cli&gt; &lt;perfil&gt; ["instrução"] --worktree &lt;nome&gt;</code> (ou <code>--worktree=&lt;nome&gt;</code>) abre a sessão em <code>.worktrees/&lt;nome&gt;</code> do checkout principal; assim, duas CLIs (<code>claude</code> no <code>dev</code>, <code>agy</code> no <code>verificador</code>) trabalham na mesma. Se ela não existe, o <code>dh</code> lista as existentes e pergunta <code>Criar .worktrees/&lt;nome&gt;? [s/N]</code>; só com <code>s</code> cria, numa branch <code>&lt;nome&gt;</code> a partir do HEAD da pasta atual. Sem terminal interativo, fora de um repositório git, com nome fora de <code>^[A-Za-z0-9][A-Za-z0-9_-]*$</code> ou com erro do git, sai com erro sem abrir nada. O <code>dh</code> não remove worktree.</p>
+
       <h2 id="configuracao"><span class="n">06</span>Configuração</h2>
       <h3><code>.harness/project.yaml</code></h3>
       <p>Escrito pelo <code>/dh:setup</code> e ajustável à mão. Sem segredos nem caminhos absolutos. Campos:</p>
@@ -794,7 +824,7 @@ reviewers:
 
       <h2 id="referencia"><span class="n">08</span>Referência dos comandos</h2>
       <p>Um comando por arquivo de <code>.commands/</code>. Todos rodam como <code>/dh:&lt;comando&gt;</code>. Os de trabalho vêm primeiro; os de manutenção e avaliação, de uso raro, vêm numa tabela própria no fim.</p>
-      <div class="callout">Experimentais: <code>plan-loop</code> (depende de CLIs de terceiros), <code>dream</code> (sem uso medido) e <code>improve</code> (só serve num checkout do kit). Podem mudar ou sair numa versão minor; os outros são estáveis até a 2.0. Lista exata em <code>docs/contrato.md</code> (ADR-017).</div>
+      <div class="callout">Experimentais: <code>plan-loop</code> (depende de CLIs de terceiros), <code>dream</code> (sem uso medido) e <code>improve</code> (só serve num checkout do kit). Podem mudar ou sair numa versão minor; os outros são estáveis até a 3.0. Lista exata em <code>docs/contrato.md</code> (ADR-017).</div>
       <div class="table-wrap">
       <table id="comandos">
         <thead><tr><th>Comando</th><th>Quando usar</th><th>O que produz</th><th>Quem aprova</th></tr></thead>
