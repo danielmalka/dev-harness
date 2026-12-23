@@ -28,6 +28,8 @@ var clisAbrir = map[string][]string{
 	"opencode": {"--prompt"},
 }
 
+const usoAbrir = "abrir <cli> <perfil> [instrução] [--worktree <nome>] [--model <nome>]"
+
 // executarAbrir runs the built command in dir on this terminal and returns its exit code. A variable so tests create no process.
 var executarAbrir = func(dir, nome string, args []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	cmd := exec.Command(nome, args...)
@@ -49,8 +51,12 @@ var executarAbrir = func(dir, nome string, args []string, stdin io.Reader, stdou
 }
 
 // comandoAbrirCLI builds the argv; nothing here ever goes through a shell.
-func comandoAbrirCLI(cli, binario, prompt, cwd string, dentroDoTmux bool) (string, []string) {
-	args := append(slices.Clone(clisAbrir[cli]), prompt)
+func comandoAbrirCLI(cli, binario, modelo, prompt, cwd string, dentroDoTmux bool) (string, []string) {
+	var args []string
+	if modelo != "" {
+		args = []string{"--model", modelo}
+	}
+	args = append(append(args, clisAbrir[cli]...), prompt)
 	if !dentroDoTmux {
 		return binario, args
 	}
@@ -110,16 +116,42 @@ func runAbrir(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		printError(stderr, fmt.Sprintf(format, a...))
 		return 1
 	}
-	worktree, comWorktree := "", false
-	if i := slices.IndexFunc(args, func(a string) bool { return strings.HasPrefix(a, "--worktree=") }); i >= 0 {
-		args = slices.Concat(args[:i], []string{"--worktree", strings.TrimPrefix(args[i], "--worktree=")}, args[i+1:])
+	if slices.Contains(args, "--help") || slices.Contains(args, "-h") {
+		fmt.Fprintln(stdout, "uso: dh "+usoAbrir)
+		return 0
 	}
-	if i := slices.Index(args, "--worktree"); i >= 0 && i+1 < len(args) {
-		worktree, comWorktree = args[i+1], true
-		args = slices.Delete(slices.Clone(args), i, i+2)
+	recusar := func(format string, a ...any) int {
+		code := falhar(format, a...)
+		fmt.Fprintln(stderr, "uso: dh "+usoAbrir)
+		return code
 	}
-	if len(args) < 2 || len(args) > 3 || slices.ContainsFunc(args, func(a string) bool { return a == "--worktree" || strings.HasPrefix(a, "--worktree=") }) {
-		return falhar("uso: dh abrir <cli> <perfil> [instrução] [--worktree <nome>]")
+	var posicionais []string
+	opcoes := map[string]string{}
+	for i := 0; i < len(args); i++ {
+		if !strings.HasPrefix(args[i], "-") {
+			posicionais = append(posicionais, args[i])
+			continue
+		}
+		nome, valor, junto := strings.Cut(args[i], "=")
+		if nome != "--worktree" && nome != "--model" {
+			return recusar("opção desconhecida: %s", args[i])
+		}
+		if !junto && i+1 < len(args) {
+			i++
+			valor = args[i]
+		}
+		if valor == "" || strings.HasPrefix(valor, "-") {
+			return recusar("%s exige um valor", nome)
+		}
+		if _, ja := opcoes[nome]; ja {
+			return recusar("opção repetida: %s", nome)
+		}
+		opcoes[nome] = valor
+	}
+	args = posicionais
+	worktree, modelo := opcoes["--worktree"], opcoes["--model"]
+	if len(args) < 2 || len(args) > 3 {
+		return falhar("uso: dh %s", usoAbrir)
 	}
 	cli, perfil := args[0], args[1]
 	if _, ok := clisAbrir[cli]; !ok {
@@ -129,6 +161,10 @@ func runAbrir(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		slices.Sort(nomes)
 		return falhar("CLI desconhecida: %s (válidas: %s)", cli, strings.Join(nomes, ", "))
+	}
+	// The interactive `opencode` takes no --model (only `opencode mini` does).
+	if modelo != "" && cli == "opencode" {
+		return falhar("a CLI %s não tem flag de modelo: abra sem --model e escolha o modelo dentro dela", cli)
 	}
 	prompt, err := lerPerfil(perfil)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -156,12 +192,12 @@ func runAbrir(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if err != nil {
 		return falhar("não foi possível ler a pasta atual: %v", err)
 	}
-	if comWorktree {
+	if worktree != "" {
 		if cwd, err = pastaWorktree(worktree, stdin, stderr); err != nil {
 			return falhar("%v", err)
 		}
 	}
-	nome, argv := comandoAbrirCLI(cli, binario, prompt, cwd, os.Getenv("TMUX") != "")
+	nome, argv := comandoAbrirCLI(cli, binario, modelo, prompt, cwd, os.Getenv("TMUX") != "")
 	code, err := executarAbrir(cwd, nome, argv, stdin, stdout, stderr)
 	if err != nil {
 		return falhar("não foi possível abrir %s: %v", cli, err)

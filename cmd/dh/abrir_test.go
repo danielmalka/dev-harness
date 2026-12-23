@@ -19,7 +19,7 @@ func TestComandoAbrirCLI(t *testing.T) {
 		{"codex", "fim;", "/a#b", true, "tmux", []string{"new-window", "-c", "/a##b", "--", "/bin/x", `fim\;`}},
 	}
 	for _, c := range cases {
-		name, args := comandoAbrirCLI(c.cli, "/bin/x", c.prompt, c.cwd, c.tmux)
+		name, args := comandoAbrirCLI(c.cli, "/bin/x", "", c.prompt, c.cwd, c.tmux)
 		if name != c.name || !reflect.DeepEqual(args, c.args) {
 			t.Errorf("%s: got %q %q, want %q %q", c.cli, name, args, c.name, c.args)
 		}
