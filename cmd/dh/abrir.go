@@ -111,11 +111,14 @@ func runAbrir(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 1
 	}
 	worktree, comWorktree := "", false
+	if i := slices.IndexFunc(args, func(a string) bool { return strings.HasPrefix(a, "--worktree=") }); i >= 0 {
+		args = slices.Concat(args[:i], []string{"--worktree", strings.TrimPrefix(args[i], "--worktree=")}, args[i+1:])
+	}
 	if i := slices.Index(args, "--worktree"); i >= 0 && i+1 < len(args) {
 		worktree, comWorktree = args[i+1], true
 		args = slices.Delete(slices.Clone(args), i, i+2)
 	}
-	if len(args) < 2 || len(args) > 3 || slices.Contains(args, "--worktree") {
+	if len(args) < 2 || len(args) > 3 || slices.ContainsFunc(args, func(a string) bool { return a == "--worktree" || strings.HasPrefix(a, "--worktree=") }) {
 		return falhar("uso: dh abrir <cli> <perfil> [instrução] [--worktree <nome>]")
 	}
 	cli, perfil := args[0], args[1]

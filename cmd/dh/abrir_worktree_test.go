@@ -99,6 +99,15 @@ func TestAbrirWorktree(t *testing.T) {
 	}
 	refused("other", "", false, "feat, next")
 
+	opened = ""
+	if code := runAbrir([]string{"claude", "dev", "--worktree=feat"}, strings.NewReader(""), io.Discard, io.Discard); code != 0 || opened != wt("feat") {
+		t.Errorf("--worktree=feat: code %d, opened %q", code, opened)
+	}
+	opened = ""
+	if code := runAbrir([]string{"claude", "dev", "--worktree="}, strings.NewReader(""), io.Discard, io.Discard); code == 0 || opened != "" {
+		t.Errorf("--worktree= accepted: opened %q", opened)
+	}
+
 	if code, errs := abrir(t.TempDir(), "feat", "s\n", true); code == 0 || opened != "" || !strings.Contains(errs, "git") {
 		t.Errorf("outside a repository: code %d, stderr %q", code, errs)
 	}
