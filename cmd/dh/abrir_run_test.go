@@ -117,6 +117,21 @@ func TestAbrirPerfis(t *testing.T) {
 			t.Errorf("%s: %q", nome, got)
 		}
 	}
+	// The rule each kit profile carries, not its whole text.
+	for nome, regras := range map[string][]string{
+		"coordenador": {"assuma o papel do agente `coordinator`", "não precisar de vários terminais"},
+		"dev":         {"Sem PRD nem Tasks (arquivo, cartão ou texto com aceite), não implemente", "toda documentação do projeto afetada"},
+		"verificador": {"não leia o relato", "Confira a documentação"},
+		"tester":      {"abre a tela e/ou chama as APIs", "boas práticas de HTTP/HTTPS"},
+		"pm":          {"entrevista o dono e escreve o PRD ou as Tasks"},
+	} {
+		got := prompt(nome)
+		for _, regra := range regras {
+			if !strings.Contains(got, regra) {
+				t.Errorf("%s: missing %q", nome, regra)
+			}
+		}
+	}
 	escreverPerfil(t, home, "dev", "meu dev\r\n")
 	if got := prompt("dev"); got != "meu dev" {
 		t.Errorf("override: %q", got)
