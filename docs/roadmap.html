@@ -635,7 +635,7 @@ profiles/"] --> B["dh build"]
       <div class="card">
         <h3>2.0.0 · visão multi-CLI: dh abrir (PRD-041)</h3>
         <p><strong>Status:</strong> em verificação.</p>
-        <p><strong>Resumo:</strong> o kit passa a mirar várias CLIs, não só Claude Code e Antigravity. <code>dh abrir &lt;cli&gt; &lt;perfil&gt; ["instrução"]</code> abre uma sessão interativa no terminal ou numa janela tmux, em <code>claude</code>, <code>agy</code>, <code>codex</code>, <code>mcode</code> ou <code>opencode</code>. Versão maior sem quebra de contrato; a próxima quebra só numa 3.0.</p>
+        <p><strong>Resumo:</strong> o kit passa a mirar várias CLIs, não só Claude Code e Antigravity. <code>dh abrir &lt;cli&gt; &lt;perfil&gt; ["instrução"]</code> abre uma sessão interativa no terminal ou numa janela tmux, em <code>claude</code>, <code>agy</code>, <code>codex</code>, <code>mcode</code> ou <code>opencode</code>. Com <code>--worktree &lt;nome&gt;</code>, abre em <code>.worktrees/&lt;nome&gt;</code> e cria a worktree só com o <code>s</code> do dono. Versão maior sem quebra de contrato; a próxima quebra só numa 3.0.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.0.0; <code>docs/prd/PRD-041-dh-abrir.md</code>; emenda do ADR-017.</p>
         <p><strong>Testado?</strong> teste do montador em <code>cmd/dh/abrir_test.go</code>; abertura real com resposta em <code>claude</code>, <code>agy</code>, <code>codex</code>, <code>mcode</code> e <code>opencode</code>.</p>
       </div>

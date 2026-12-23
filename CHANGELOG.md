@@ -2,7 +2,8 @@
 
 ## 2.0.0 — 2026-12-23
 
-- **`dh abrir <cli> <perfil> ["instrução"]` (PRD-041)**. Abre uma sessão interativa na pasta atual, no terminal ou numa janela nova do tmux, com o texto do perfil e a instrução como instrução inicial. CLIs: `claude`, `agy`, `codex`, `mcode` e `opencode`. Perfis do kit: `coordenador`, `pm`, `dev`, `verificador` e `tester`; os do dono, em `~/.harness/perfis/<nome>.md`, vencem os do kit. Sem flag de permissão, sem worktree, trava ou conferência.
+- **`dh abrir <cli> <perfil> ["instrução"]` (PRD-041)**. Abre uma sessão interativa na pasta atual, no terminal ou numa janela nova do tmux, com o texto do perfil e a instrução como instrução inicial. CLIs: `claude`, `agy`, `codex`, `mcode` e `opencode`. Perfis do kit: `coordenador`, `pm`, `dev`, `verificador` e `tester`; os do dono, em `~/.harness/perfis/<nome>.md`, vencem os do kit. Sem flag de permissão, trava ou conferência.
+  - **`--worktree <nome>`**: abre em `.worktrees/<nome>` do checkout principal; se não existe, pergunta `Criar .worktrees/<nome>? [s/N]` e só com `s` cria a branch `<nome>` a partir do HEAD da pasta atual. Sem terminal interativo, sai com erro que lista as existentes. O `dh` não remove worktree.
   - **Aberturas reais**: `claude`, `agy`, `codex`, `mcode` e `opencode` responderam à instrução (em `claude` e `agy`, depois de confirmar a confiança da pasta). O `grok` ficou fora (sem cota e sem login).
   - **Compatibilidade**: a versão maior marca a visão multi-CLI, sem quebra de contrato (decisão do dono; emenda do ADR-017). A próxima quebra só numa 3.0.
 

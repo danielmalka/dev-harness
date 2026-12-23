@@ -28,9 +28,10 @@ var clisAbrir = map[string][]string{
 	"opencode": {"--prompt"},
 }
 
-// executarAbrir runs the built command on this terminal and returns its exit code. A variable so tests create no process.
-var executarAbrir = func(nome string, args []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+// executarAbrir runs the built command in dir on this terminal and returns its exit code. A variable so tests create no process.
+var executarAbrir = func(dir, nome string, args []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	cmd := exec.Command(nome, args...)
+	cmd.Dir = dir // also sets PWD, which some CLIs read instead of the process cwd
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
 	// Ctrl-C reaches the whole foreground group: the CLI handles it and dh must outlive it.
 	interrupt := make(chan os.Signal, 1)
@@ -109,8 +110,13 @@ func runAbrir(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		printError(stderr, fmt.Sprintf(format, a...))
 		return 1
 	}
-	if len(args) < 2 || len(args) > 3 {
-		return falhar("uso: dh abrir <cli> <perfil> [instrução]")
+	worktree, comWorktree := "", false
+	if i := slices.Index(args, "--worktree"); i >= 0 && i+1 < len(args) {
+		worktree, comWorktree = args[i+1], true
+		args = slices.Delete(slices.Clone(args), i, i+2)
+	}
+	if len(args) < 2 || len(args) > 3 || slices.Contains(args, "--worktree") {
+		return falhar("uso: dh abrir <cli> <perfil> [instrução] [--worktree <nome>]")
 	}
 	cli, perfil := args[0], args[1]
 	if _, ok := clisAbrir[cli]; !ok {
@@ -147,8 +153,13 @@ func runAbrir(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if err != nil {
 		return falhar("não foi possível ler a pasta atual: %v", err)
 	}
+	if comWorktree {
+		if cwd, err = pastaWorktree(worktree, stdin, stderr); err != nil {
+			return falhar("%v", err)
+		}
+	}
 	nome, argv := comandoAbrirCLI(cli, binario, prompt, cwd, os.Getenv("TMUX") != "")
-	code, err := executarAbrir(nome, argv, stdin, stdout, stderr)
+	code, err := executarAbrir(cwd, nome, argv, stdin, stdout, stderr)
 	if err != nil {
 		return falhar("não foi possível abrir %s: %v", cli, err)
 	}

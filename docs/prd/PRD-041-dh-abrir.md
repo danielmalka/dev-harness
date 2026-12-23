@@ -18,11 +18,13 @@ O dono decide pelo resultado: itera mais ou fecha a sessão. Para avaliar o trab
 
 ## 2. Solução
 
-`dh abrir <cli> <perfil> ["instrução"]` abre uma sessão interativa na pasta atual. O `dh` entrega o texto do perfil, mais a instrução, como instrução inicial. O perfil não depende de `--agent` nem do kit instalado na CLI.
+`dh abrir <cli> <perfil> ["instrução"] [--worktree <nome>]` abre uma sessão interativa na pasta atual ou na worktree pedida. O `dh` entrega o texto do perfil, mais a instrução, como instrução inicial. O perfil não depende de `--agent` nem do kit instalado na CLI.
 
 - Dentro do tmux, o `dh` abre uma janela nova. Fora do tmux, a CLI abre no próprio terminal.
 - O kit traz os perfis `coordenador`, `pm` (papel `product-discovery`), `dev`, `verificador` e `tester`.
 - O dono altera esses perfis ou cria os seus. Os perfis valem em projeto sem harness.
+- Com `--worktree <nome>`, a sessão abre em `.worktrees/<nome>` do checkout principal. Assim, duas CLIs (`claude` no `dev`, `agy` no `verificador`) trabalham na mesma worktree.
+- Se a worktree não existe, o `dh` mostra as existentes e pergunta `Criar .worktrees/<nome>? [s/N]`, porque o nome pode estar errado.
 
 | CLI | Como recebe a instrução inicial (`--help`, 2026-12-23) |
 |---|---|
@@ -39,6 +41,8 @@ Premissas (o dono pode mudar):
 - P1: as CLIs da v1 são as cinco da tabela (`grok` saiu: sem cota/login). O dono citou `claude`, `agy` e `opencode`, seguidas de "etc".
 - P2: os perfis do dono ficam no DH home (`$DH_HOME` ou `~/.harness`). Um perfil do dono vence o perfil do kit de mesmo nome.
 - P3: a pasta de perfis não se chama `profiles/`, que já tem outro sentido no kit.
+- P4: a branch nova parte do HEAD da pasta atual.
+- P5: a resposta padrão da pergunta de criação é `N`.
 
 Hipótese: cada CLI abre em modo interativo e executa a instrução inicial. A abertura real não foi provada em nenhuma. A CLI que falhar na prova fica fora, e o `dh` diz isso no erro.
 
@@ -47,7 +51,7 @@ Versão (decisão do dono, 2026-12-23): a visão multi-CLI marca a 2.0.0, sem qu
 ## 3. Regras
 
 - R1 O `dh` não deve passar flag que dispense ou aprove permissões.
-- R2 A entrega não deve criar trava, worktree nem conferência automática.
+- R2 A entrega não deve criar trava nem conferência automática. O `dh` só cria worktree com o `s` do dono e não deve remover nem limpar worktree (ADR-014).
 - R3 Os perfis devem ser arquivos de texto, não código Go.
 - R4 O `dh` não deve usar o modo não interativo de uma CLI (no `agy`, `--prompt`).
 
@@ -62,6 +66,13 @@ Versão (decisão do dono, 2026-12-23): a visão multi-CLI marca a 2.0.0, sem qu
 7. Quando a CLI não está instalada, então o `dh` sai com erro que a nomeia. [suggestion]
 8. Quando os testes do montador de comandos rodam, então eles não criam processo de CLI nem de tmux. [requirement]
 9. Quando a entrega fecha, então cada CLI entregue tem uma abertura real registrada. [requirement]
+10. Quando o dono usa `--worktree <nome>` e `.worktrees/<nome>` existe, então a CLI abre nela. [requirement]
+11. Quando a worktree não existe e há terminal interativo, então o `dh` lista as existentes e pergunta `Criar .worktrees/<nome>? [s/N]`. [requirement]
+12. Quando o dono responde `s`, então o `dh` cria a worktree numa branch `<nome>`, a partir do HEAD atual, e abre a CLI nela. [requirement]
+13. Quando o dono responde outra coisa, então o `dh` sai sem criar nem abrir nada. [requirement]
+14. Quando a worktree não existe e não há terminal interativo, então o `dh` sai com erro que lista as existentes. [requirement]
+15. Quando `<nome>` não casa com `^[A-Za-z0-9][A-Za-z0-9_-]*$` ou a pasta está fora de um repositório git, então o `dh` sai com erro. [requirement]
+16. Quando o git falha ao criar a worktree (a branch já existe, por exemplo), então o `dh` repassa o erro e não abre a CLI. [requirement]
 
 ### Aberturas reais (aceite 9, 2026-12-23)
 
@@ -80,7 +91,7 @@ Tmux privado, pasta descartável, perfil `verificador`, instrução `responda ap
 
 - `cmd/dh/main.go`, `docs/contrato.md`, `internal/kit/contrato_test.go`: subcomando novo, na versão 2.0.0.
 - `docs/adr/ADR-017-contrato-1.0.md`: emenda que permite a 2.0 sem quebra de contrato; a próxima quebra passa a ser numa 3.0.
-- `AGENTS.md`: a frase "só numa 2.0" passa a dizer 3.0.
+- `AGENTS.md`: a frase "só numa 2.0" passa a dizer 3.0; a regra "Visão multi-CLI" troca "sem worktree" por: o `dh abrir` usa ou cria, com confirmação, uma worktree, sem pacote cego, selo ou trava.
 - `docs/roadmap.html`: a visão multi-CLI e a 2.0.0.
 - `README.md`, `docs/tutorial.html`, `docs/glossario.md`, `CHANGELOG.md`: uso e termos.
 - `dist/`: gerado por `go run ./cmd/dh build`.
