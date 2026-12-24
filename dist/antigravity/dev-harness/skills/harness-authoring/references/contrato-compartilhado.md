@@ -1,8 +1,8 @@
 # Contrato compartilhado dos especialistas
 
-Os 11 papéis especialistas (todos menos o `coordinator`) trazem em `## Contrato compartilhado` o mesmo núcleo curto. O núcleo basta sozinho: um bot ou uma CLI que abre só o arquivo do papel segue as regras sem ler este documento. Aqui fica o porquê de cada item e o texto longo que o núcleo resume, para quem mantém o kit. (origem: cartão 313, corte 3, 2026-12-03, decisão do dono)
+Os 12 papéis especialistas (todos menos o `coordinator`) trazem em `## Contrato compartilhado` o mesmo núcleo curto. O núcleo basta sozinho: um bot ou uma CLI que abre só o arquivo do papel segue as regras sem ler este documento. Aqui fica o porquê de cada item e o texto longo que o núcleo resume, para quem mantém o kit. (origem: cartão 313, corte 3, 2026-12-03, decisão do dono)
 
-Ao mudar um item, mude o núcleo nos 11 papéis e esta tabela juntos. As duas diferenças entre os papéis são de propósito e não se igualam:
+Ao mudar um item, mude o núcleo nos 12 papéis e esta tabela juntos. As duas diferenças entre os papéis são de propósito e não se igualam:
 
 - o item de idioma de commit e de comentário de código só existe no `builder`, no `debugger` e no `qa-verifier`, os papéis que escrevem código (inclusive testes) ou commit;
 - a permissão de correção não faz parte do contrato: cada papel a declara na própria missão e nos `## Limites`, e ela varia (o `debugger` aplica a menor correção sustentada quando autorizado; o `reviewer` é somente leitura e nunca corrige).

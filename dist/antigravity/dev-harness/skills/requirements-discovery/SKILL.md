@@ -138,7 +138,7 @@ Uma linha de comando `Verifiable:` fica isenta do limite de tamanho da regra 1.
 
 | Erro | Por que prejudica | Faça em vez disso |
 |---|---|---|
-| Perguntar tudo de uma vez, inclusive o que depende de resposta pendente | O dono decide sobre uma base que ainda pode mudar e a pergunta volta | Só a fronteira do passo 3 entra na rodada, ordenada por impacto; com 3 ou mais perguntas independentes, o Coordenador pode oferecer o formulário |
+| Perguntar tudo de uma vez, inclusive o que depende de resposta pendente | O dono decide sobre uma base que ainda pode mudar e a pergunta volta | Só a fronteira do passo 3 entra na rodada, ordenada por impacto |
 | Tratar a pergunta sobre a stack como descoberta | Ela só muda a construção quando o usuário tem uma restrição real | Deixe uma stack sem restrição para o planejamento |
 | Acrescentar um fluxo mais bonito em que você pensou | Sua ideia vira escopo que ninguém pediu | Rotule-a como sugestão e deixe o usuário promovê-la |
 | Rodar a descoberta quando o escopo já está claro | Um resumo resolvido é reaberto e perguntas fechadas voltam | Vá para o planejamento |

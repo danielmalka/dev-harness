@@ -26,4 +26,4 @@ Lido sob demanda pelo `builder` na `lane` `infra`, nos modos `build` e `design`,
 ## Handoff
 
 - Modo `build`: os arquivos do pipeline, os segredos necessários e o que não foi executado.
-- Modo `design`: o gerente de release precisa do resultado da reprodução e do que não foi executado.
+- Modo `design`: o Coordenador precisa do resultado da reprodução e do que não foi executado.
