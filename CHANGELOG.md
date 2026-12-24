@@ -3,6 +3,9 @@
 ## 2.3.0 — 2026-12-23
 
 - **`dh version`**: imprime a versão do kit e sai com 0.
+- **Entrevista em rodadas**: a descoberta e o perfil `pm` enviam de uma vez todas as perguntas já respondíveis, numeradas e com recomendação, e não concluem com decisão aberta.
+- **`/dh:auto` segue após a segunda validação**: corrige, registra e segue; o documento corrigido vale como aprovado na etapa seguinte; para em contradição de produto.
+- **`/dh:auto` abre uma PR por grupo**: um branch (e, com worktree, um worktree) por grupo; sem autorização de commit e sem worktree, para depois do primeiro grupo.
 - **Compatibilidade**: minor (ADR-017).
 
 ## 2.2.0 — 2026-12-23
