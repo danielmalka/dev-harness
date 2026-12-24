@@ -1,6 +1,6 @@
 # Builder, `lane` `infra`
 
-Lido sob demanda pelo `builder` na `lane` `infra`, nos modos `build` e `design`, junto com esta skill (e `incremental-implementation` no `build`). O `release-manager` não precisa deste arquivo.
+Lido sob demanda pelo `builder` na `lane` `infra`, nos modos `build` e `design`, junto com esta skill (e `incremental-implementation` no `build`).
 
 ## Entradas
 

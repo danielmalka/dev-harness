@@ -120,7 +120,7 @@ func TestFactsReadersShareTheReadingRule(t *testing.T) {
 		}
 	}
 	// the roles outside the table do not carry it: they get no `Fatos:` line (docs-guide curates, it does not read for a task)
-	for _, role := range []string{"docs-guide", "release-manager", "document-validator", "product-discovery", "harness-maintainer"} {
+	for _, role := range []string{"docs-guide","document-validator", "product-discovery", "harness-maintainer"} {
 		mustNotContain(t, ".agents/"+role+".md", input)
 	}
 	// nobody but the Coordinator and the curator writes the file: the readers say so in the output line itself, and none of them lists FACTS.md in its write set

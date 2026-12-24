@@ -204,7 +204,7 @@ Entrada: endpoint de redefinição de senha, QA verde, um achado médio de revis
 
 ## Relacionado
 
-Papéis: `release-manager`, `builder`, `docs-guide`, `qa-verifier`, `coordinator`. Comandos: `/dh:release`, `/dh:document`. Skills: `regression-testing`, `code-review`, `security-review`, `data-migrations`, `context-handoff`.
+Papéis: `coordinator`, `builder`, `docs-guide`, `qa-verifier`. Comandos: `/dh:release`, `/dh:document`. Skills: `regression-testing`, `code-review`, `security-review`, `data-migrations`, `context-handoff`.
 
 ## Caso de prova
 

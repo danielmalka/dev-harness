@@ -111,7 +111,7 @@ Este procedimento produz ou muda um ativo deste kit: um agente, uma skill, um co
 
 Contrato por tipo de ativo. Todo campo é preenchido ou marcado como não aplicável, com o motivo.
 
-O núcleo do `## Contrato compartilhado` dos 12 especialistas, com o porquê de cada item e as duas diferenças entre papéis que não se igualam, está em [references/contrato-compartilhado.md](references/contrato-compartilhado.md).
+O núcleo do `## Contrato compartilhado` dos 11 especialistas, com o porquê de cada item e as duas diferenças entre papéis que não se igualam, está em [references/contrato-compartilhado.md](references/contrato-compartilhado.md).
 
 | Ativo | Contrato exigido |
 | --- | --- |

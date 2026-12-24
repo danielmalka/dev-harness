@@ -783,7 +783,7 @@ flowchart TB
     review --> ok
     ok -->|não, até 10 rodadas| build
     ok -->|sim, todos os tickets| final["/dh:review feature PRD-007<br/>FEATURE APROVADA / REPROVADA / BLOQUEADA"]
-    final -->|aprovada| release["/dh:release<br/>release-manager"]
+    final -->|aprovada| release["/dh:release<br/>Coordenador"]
     final -->|reprovada| build
     release --> handoff["/dh:handoff<br/>Coordenador"]
 

@@ -3,8 +3,8 @@
   "version": "2.3.0",
   "license": "MIT",
   "generated": true,
-  "generated_at": "2026-12-24T01:35:25Z",
-  "content_sha256": "7105a2e068d05fe7d30aa75da3da1bb59261b1b62f6439f997ad8ef3d89d9a30",
+  "generated_at": "2026-12-24T09:18:11Z",
+  "content_sha256": "5eb8aae92f8e45bb07e8b07994c47c41d6c29d029ff85f32a05ec9dada4e9992",
   "source": "dh build",
   "runtime": {
     "primary": "antigravity",
@@ -24,7 +24,6 @@
       "implementation-planner",
       "product-discovery",
       "qa-verifier",
-      "release-manager",
       "repo-scout",
       "reviewer",
       "tester"

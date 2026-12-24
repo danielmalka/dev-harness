@@ -88,8 +88,8 @@ func TestAntigravityPackage(t *testing.T) {
 
 	t.Run("models (R5)", func(t *testing.T) {
 		paths, _ := filepath.Glob(filepath.Join(agy, "agents", "*.md"))
-		if len(paths) != 14 {
-			t.Fatalf("agents: got %d, want 14", len(paths))
+		if len(paths) != 13 {
+			t.Fatalf("agents: got %d, want 13", len(paths))
 		}
 		for _, path := range paths {
 			name := strings.TrimSuffix(filepath.Base(path), ".md")

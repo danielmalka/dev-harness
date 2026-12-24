@@ -13,7 +13,7 @@ mkdir -p <projeto>/.agents/plugins
 cp -r dist/antigravity/dev-harness <projeto>/.agents/plugins/dev-harness
 ```
 
-O `validate` sai sem erro e sem aviso, com 14 agentes. Copie o pacote para o escopo de workspace do projeto (`<projeto>/.agents/plugins/dev-harness`) em vez de usar `agy plugin install`: no teste real o `agy` carregou os agentes só por esse caminho, porque o escopo de workspace vale antes do global, e o global os despejou. Para tirar o plugin, apague a pasta.
+O `validate` sai sem erro e sem aviso, com 13 agentes. Copie o pacote para o escopo de workspace do projeto (`<projeto>/.agents/plugins/dev-harness`) em vez de usar `agy plugin install`: no teste real o `agy` carregou os agentes só por esse caminho, porque o escopo de workspace vale antes do global, e o global os despejou. Para tirar o plugin, apague a pasta.
 
 ## Sessão principal
 
