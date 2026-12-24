@@ -1,6 +1,6 @@
 # opencode
 
-Binário: `opencode`, resolvido por `binaries.opencode` em `local.yaml` da pasta global quando `command -v opencode` falha. Um `PATH` só de shell de login é comum para este binário: `command -v` não o encontra mesmo quando ele está instalado, então não trate essa falha sozinha como `not_installed`. Revisor ou `builder`, e planejador (num clone descartável); mãos: sim (`opencode run`).
+Binário: `opencode`, resolvido por `binaries.opencode` em `local.yaml` da pasta global quando `command -v opencode` falha. Um `PATH` só de shell de login é comum para este binário: `command -v` não o encontra mesmo quando ele está instalado, então não trate essa falha sozinha como `not_installed`. Revisor ou `builder` (num clone descartável); mãos: sim (`opencode run`).
 
 ## Invocação
 

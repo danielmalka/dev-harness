@@ -152,7 +152,8 @@ func TestContractListsEveryCommandOfDotCommands(t *testing.T) {
 	}
 }
 
-// The owner's decision of 2026-12-05: exactly these three commands are experimental.
+// The owner's decision of 2026-12-05: exactly these three commands were experimental;
+// KIT-E5 removed them, so no command is experimental.
 func TestContractExperimentalCommands(t *testing.T) {
 	var experimental []string
 	for name, mark := range contractCommands(readRepoFile(t, "docs/contrato.md")) {
@@ -161,7 +162,7 @@ func TestContractExperimentalCommands(t *testing.T) {
 		}
 	}
 	sort.Strings(experimental)
-	if got, want := strings.Join(experimental, ","), "dream,improve,plan-loop"; got != want {
+	if got, want := strings.Join(experimental, ","), ""; got != want {
 		t.Errorf("experimental commands = %q, want %q (ADR-017)", got, want)
 	}
 }

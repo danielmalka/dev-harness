@@ -2,7 +2,7 @@
 
 Este arquivo é o ciclo de vida exato de uma chamada de CLI que roda num clone
 descartável: criar, popular, verificar, usar, remover, varrer órfãos. Ele vale
-para uma chamada de revisão ou de planejamento a um binário sem modo somente
+para uma chamada de revisão a um binário sem modo somente
 leitura documentado e medido. `codex` mantém o próprio sandbox e nunca o usa.
 
 Toda menção a este mecanismo traz uma qualificação, dita por inteiro:
@@ -14,9 +14,6 @@ diretório de trabalho, não um sandbox. A CLI roda como o mesmo usuário do sis
 alcança a árvore viva e o resto da máquina por caminho absoluto. Nada
 aqui impede uma escrita; ele só põe o diretório de trabalho da chamada em outro
 lugar e deixa o delegado jogar esse diretório fora.
-
-Este arquivo define só o ciclo de vida do clone. Quais binários podem planejar é decidido
-em "A chamada de planejamento" de `SKILL.md`, não aqui.
 
 ## Termos
 

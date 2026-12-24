@@ -1,6 +1,6 @@
 # agy (Antigravity)
 
-Binário: `agy`. Revisor entre outros papéis. Sem planejamento até que uma sondagem datada registre que `agy` trata o cwd do processo como o espaço de trabalho dele e qual flag, se houver, o define.
+Binário: `agy`. Revisor entre outros papéis.
 
 ## Invocação
 

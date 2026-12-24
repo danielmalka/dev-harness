@@ -74,8 +74,6 @@
     {"type":"text","id":"t23","x":1250,"y":960,"width":170,"height":60,"text":"/resume","fontSize":16,"strokeColor":"#1F1F1F","containerId":"r23","textAlign":"center","verticalAlign":"middle","originalText":"/resume","lineHeight":1.25},
     {"type":"rectangle","id":"r24","x":1250,"y":1045,"width":170,"height":60,"strokeColor":"#3DFF9A","backgroundColor":"rgba(61, 255, 154, 0.14)","fillStyle":"solid","strokeWidth":2,"boundElements":[{"id":"t24","type":"text"}]},
     {"type":"text","id":"t24","x":1250,"y":1045,"width":170,"height":60,"text":"/consolidate-memory","fontSize":13,"strokeColor":"#1F1F1F","containerId":"r24","textAlign":"center","verticalAlign":"middle","originalText":"/consolidate-memory","lineHeight":1.25},
-    {"type":"rectangle","id":"r25","x":1250,"y":1130,"width":170,"height":60,"strokeColor":"#E2C48A","backgroundColor":"rgba(226, 196, 138, 0.12)","fillStyle":"solid","strokeWidth":2,"boundElements":[{"id":"t25","type":"text"}]},
-    {"type":"text","id":"t25","x":1250,"y":1130,"width":170,"height":60,"text":"/improve (entrada no kit)","fontSize":13,"strokeColor":"#1F1F1F","containerId":"r25","textAlign":"center","verticalAlign":"middle","originalText":"/improve (entrada no kit)","lineHeight":1.25},
     {"type":"arrow","id":"a7","x":135,"y":935,"width":0,"height":25,"points":[[0,0],[0,25]],"strokeColor":"#9A978E","strokeWidth":1},
     {"type":"arrow","id":"a8","x":220,"y":990,"width":70,"height":-115,"points":[[0,0],[70,-115]],"strokeColor":"#9A978E","strokeWidth":1},
     {"type":"arrow","id":"a9","x":375,"y":935,"width":0,"height":25,"points":[[0,0],[0,25]],"strokeColor":"#9A978E","strokeWidth":1},

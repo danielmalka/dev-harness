@@ -1,6 +1,6 @@
 # mcode (MiniMax Code)
 
-Binário: `mcode`, resolvido por `binaries.mcode` em `local.yaml` da pasta global quando `command -v mcode` falha. Um `PATH` só de shell de login é comum para este binário: `command -v` não o encontra mesmo quando ele está instalado, então não trate essa falha sozinha como `not_installed`. Agente de código com mãos; revisor e planejador (num clone descartável).
+Binário: `mcode`, resolvido por `binaries.mcode` em `local.yaml` da pasta global quando `command -v mcode` falha. Um `PATH` só de shell de login é comum para este binário: `command -v` não o encontra mesmo quando ele está instalado, então não trate essa falha sozinha como `not_installed`. Agente de código com mãos; revisor (num clone descartável).
 
 ## Invocação
 
@@ -35,7 +35,7 @@ Stdin (`--input -`) ou `--file`. `$CLONE` e `$PROMPT` são definidos em [clone-i
 
 ## Isolamento
 
-Flag somente leitura documentada, ainda não medida neste kit: `--permission off` desliga a aprovação de ferramentas por completo em vez de aprová-las automaticamente, que é o modo somente leitura do próprio binário. Nenhuma sondagem registrada confirma que ele recusa uma tentativa de criar arquivo e de rodar comando de shell, então, até haver uma sondagem datada registrada, `mcode` roda num clone descartável ([clone-isolation.md](clone-isolation.md)) tanto para revisão quanto para planejamento. A flag é usada além da comparação que toda chamada em clone recebe ([live-tree-freeze.md](live-tree-freeze.md)), nunca no lugar dela.
+Flag somente leitura documentada, ainda não medida neste kit: `--permission off` desliga a aprovação de ferramentas por completo em vez de aprová-las automaticamente, que é o modo somente leitura do próprio binário. Nenhuma sondagem registrada confirma que ele recusa uma tentativa de criar arquivo e de rodar comando de shell, então, até haver uma sondagem datada registrada, `mcode` roda num clone descartável ([clone-isolation.md](clone-isolation.md)) para revisão. A flag é usada além da comparação que toda chamada em clone recebe ([live-tree-freeze.md](live-tree-freeze.md)), nunca no lugar dela.
 
 ## Flag de modelo
 

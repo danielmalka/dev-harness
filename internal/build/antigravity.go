@@ -30,7 +30,7 @@ var coordinatorTools = []string{
 }
 
 // commandRef matches /dh:<word> as the Claude Code plugin writes it; the word may be a prefix of
-// something longer (plan-loop), so the whole [a-z-] run is captured and then looked up.
+// something longer (consolidate-memory), so the whole [a-z-] run is captured and then looked up.
 var commandRef = regexp.MustCompile(`/dh:([a-z][a-z-]*)`)
 
 // rewriteCommandRefs turns /dh:<command> into /dh-<command> for the known commands: agy has no

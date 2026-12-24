@@ -109,6 +109,8 @@
 | 2026-12-05 | Contrato da 1.0 | — | M | a superfície da 1.0 congela (cartão 374, F3; ADR-017) | proposta do Cinza, aceita pelo Malka em 2026-12-05 |
 | 2026-12-13 | Conferência cega e portabilidade | — | I | pacote cego do `dh` e selo graduado (cartão 440; ADR-021) | Daniel Malka |
 | 2026-12-24 | R7 | M | M | KIT-E5: o agente `release-manager` saiu; release de verdade passa ao Coordenador, com autorização do dono, e a trava de `gh` e de push vale para todo subagente `dh:*`, sem exceção (emenda no ADR-005). A linha R7 da §6 fica como registro | Daniel Malka |
+| 2026-12-24 | R25 (CLI planejadora) | C | removida | KIT-E5: o `/dh:plan-loop` saiu do kit | Daniel Malka |
+| 2026-12-24 | R33 (`/dh:dream`) | C | removida | KIT-E5: o `/dh:dream` saiu do kit; "proposta só vira regra com o dono" continua na regra de classe | Daniel Malka |
 
 ## 8. Referências
 

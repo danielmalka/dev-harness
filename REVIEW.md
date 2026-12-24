@@ -16,7 +16,7 @@ Uma entrada por problema recorrente. Copie o bloco para cada regra nova.
 
 ### Contagem nos docs deriva da contagem real
 
-- Sintoma: um doc, README ou tutorial afirma uma contagem (13 agentes; 20 comandos) que não bate mais com as fontes.
+- Sintoma: um doc, README ou tutorial afirma uma contagem (13 agentes; 17 comandos) que não bate mais com as fontes.
 - Por que importa: o dono confia nas contagens declaradas; os pisos ficam em `internal/kit/validate.go:19-21`, e o `dh validate` confere as contagens dos docs (`internal/kit/doc_counts.go`). Um número desatualizado diz que o kit perdeu ou ganhou capacidade quando isso não aconteceu.
 - Exemplo: `docs/tutorial.html` (o tutorial muda com frequência; evite âncoras por linha)
 

@@ -75,7 +75,7 @@ Na pasta do projeto, abra a sessão com `agy --agent coordinator --model gemini-
 
 ## Início rápido
 
-Na sessão, dentro do projeto, rode `/dh:doctor` e depois `/dh:setup`. O primeiro diagnostica o ambiente; o segundo escolhe o modo (`.harness/` no repositório ou pasta global `~/.harness/`) e registra o projeto. Depois use os comandos de trabalho (`/dh:discover`, `/dh:plan`, `/dh:build`, `/dh:review`, `/dh:verify`, ou `/dh:auto` para encadear). Passo a passo: [tutorial](docs/tutorial.html). Os comandos de manutenção e avaliação, de uso raro (`/dh:consolidate-memory`, `/dh:dream`, `/dh:improve`), estão na seção [Avançado do tutorial](docs/tutorial.html#manutencao). `/dh:plan-loop`, `/dh:dream` e `/dh:improve` são experimentais: podem mudar ou sair numa versão minor ([`docs/contrato.md`](docs/contrato.md), ADR-017).
+Na sessão, dentro do projeto, rode `/dh:doctor` e depois `/dh:setup`. O primeiro diagnostica o ambiente; o segundo escolhe o modo (`.harness/` no repositório ou pasta global `~/.harness/`) e registra o projeto. Depois use os comandos de trabalho (`/dh:discover`, `/dh:plan`, `/dh:build`, `/dh:review`, `/dh:verify`, ou `/dh:auto` para encadear). Passo a passo: [tutorial](docs/tutorial.html). O comando de manutenção, de uso raro (`/dh:consolidate-memory`), está na seção [Manutenção do tutorial](docs/tutorial.html#manutencao).
 
 A descoberta entrevista em rodadas: cada mensagem traz todas as perguntas que já podem ser respondidas, numeradas e com recomendação, e o resumo só conclui sem decisão aberta. O `/dh:auto` abre uma branch e uma PR por grupo (conjunto de Tasks que funciona sozinho sobre a `main`; Tasks dependentes formam um grupo só). Depois da segunda validação de documento, ele manda corrigir, registra cada achado e segue, e o documento corrigido vale como aprovado na etapa seguinte; só para numa contradição de produto ou nas outras paradas obrigatórias. No modo (a) a descoberta adota e registra a recomendação. Sem autorização de commit e sem worktree, a execução para depois do primeiro grupo. `dh version` imprime a versão do binário.
 
@@ -130,7 +130,7 @@ No modo global, a pasta `~/.harness/` (`DH_HOME` muda o lugar) é única por má
 
 | Onde | O que | Quem grava |
 | --- | --- | --- |
-| `<repositório>/.harness/` | modo repositório: MEMORY, EPOCHAL, RISKS, `project.yaml`, tarefas, PRDs, ADRs, propostas do `/dh:dream` | Coordenador e comandos `/dh:` |
+| `<repositório>/.harness/` | modo repositório: MEMORY, EPOCHAL, RISKS, `project.yaml`, tarefas, PRDs, ADRs | Coordenador e comandos `/dh:` |
 | `~/.harness/config.yaml` | registro de projetos e padrões (`mode`, `worktree`) | só o `dh` (`dh config`, `dh link`) |
 | `~/.harness/projects/<nome>/` | pasta global do projeto (campo `global` de `dh harness-path --json`; `""` no modo `none`); no modo global, também os mesmos registros do `.harness/` | Coordenador e comandos `/dh:` |
 | `<repositório>/REVIEW.md` | guia de revisão, criado quando falta e nunca sobrescrito; em modo global, o setup grava na árvore só ele, a linha `.worktrees/` do `.gitignore` e, com o seu sim, as linhas que acrescenta ao `AGENTS.md` do projeto | `/dh:setup` (o Coordenador copia o template, ADR-018) |

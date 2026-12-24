@@ -4,7 +4,7 @@ Esta é a lista exata do que congelou na 1.0.0 ([ADR-017](adr/ADR-017-contrato-1
 
 Cada item traz o fato (arquivo:linha) de onde vem. Base histórica do levantamento da superfície: 0.65.0, versão em que o contrato foi redigido.
 
-O teste `internal/kit/contrato_test.go` confere as seções 1 e 2 contra `.commands/` e contra o `usage()` do `dh` (`cmd/dh/main.go`). Quebra o teste: um arquivo novo, removido ou renomeado em `.commands/`; uma marca experimental além dos três comandos e dos subcomandos `dh triagem` e `dh decidir`; um subcomando novo, removido ou renomeado no `usage()`; e qualquer mudança no texto de uso de um subcomando no `usage()` ou no uso completo do `dh memory` (`memUsage`, com `--file`, `--expect` e `--from`) ou do `dh pacote-cego` (`pcUsage`) ou do `dh triagem` (`triagemUsage`) ou do `dh decidir` (`decidirUsage`). O teste não confere saídas, tokens, códigos de saída, campos do JSON nem chaves dos YAML. As linhas que começam com `- \`/dh:`, `- \`dh ` e `- Uso completo do` têm forma fixa, porque o teste as lê.
+O teste `internal/kit/contrato_test.go` confere as seções 1 e 2 contra `.commands/` e contra o `usage()` do `dh` (`cmd/dh/main.go`). Quebra o teste: um arquivo novo, removido ou renomeado em `.commands/`; uma marca experimental além dos subcomandos `dh triagem` e `dh decidir`; um subcomando novo, removido ou renomeado no `usage()`; e qualquer mudança no texto de uso de um subcomando no `usage()` ou no uso completo do `dh memory` (`memUsage`, com `--file`, `--expect` e `--from`) ou do `dh pacote-cego` (`pcUsage`) ou do `dh triagem` (`triagemUsage`) ou do `dh decidir` (`decidirUsage`). O teste não confere saídas, tokens, códigos de saída, campos do JSON nem chaves dos YAML. As linhas que começam com `- \`/dh:`, `- \`dh ` e `- Uso completo do` têm forma fixa, porque o teste as lê.
 
 ## 1. Comandos `/dh:*`
 
@@ -16,12 +16,9 @@ Estável congela o nome e as formas de argumento citadas. Experimental pode muda
 - `/dh:discover` — estável. Pedido vago vira resumo com aceite. Fato: `.commands/discover.md:3`.
 - `/dh:doctor` — estável. Diagnóstico do kit, do runtime e do projeto. Fato: `.commands/doctor.md:3`.
 - `/dh:document` — estável. Docs de uso e operação, e os pdocs. Precisa de Bash e Python 3. Fato: `.commands/document.md:3`.
-- `/dh:dream` — experimental. Manual. Propõe checagens para achados repetidos; grava propostas, sem uso medido. Fato: `.commands/dream.md:3,10`.
 - `/dh:fix` — estável. Reproduz, diagnostica e corrige com evidência. Fato: `.commands/fix.md:3`.
 - `/dh:handoff` — estável. Estado para a próxima sessão. Fato: `.commands/handoff.md:3`.
-- `/dh:improve` — experimental. Manual. Melhora o próprio kit; só serve num checkout do kit. Fato: `.commands/improve.md:3,9,10`.
 - `/dh:plan` — estável. Divide o trabalho em fatias, com a página de aprovação nos pdocs (Bash e Python 3). Fato: `.commands/plan.md:3`.
-- `/dh:plan-loop` — experimental. Planos concorrentes em ondas com CLIs externas; depende de CLIs de terceiros. Fato: `.commands/plan-loop.md:3`.
 - `/dh:refactor` — estável. Muda a estrutura provando o comportamento. Fato: `.commands/refactor.md:3`.
 - `/dh:release` — estável. Manual. Pacote de prontidão de release, sem ação remota. Fato: `.commands/release.md:3,10`.
 - `/dh:resume` — estável. Reconcilia o handoff com a árvore. Fato: `.commands/resume.md:3`.
@@ -110,8 +107,7 @@ Congelam o nome, o tipo e o padrão. Um valor novo numa chave existente, ou uma 
 | `commands.<nome>.value`, `commands.<nome>.source` | texto ou `null`; nomes usuais `test`, `lint`, `build`, `run`, e outros livres | escrito pelo `/dh:setup` | Coordenador, `qa-verifier`, `external-clis` | `profiles/examples/project.yaml:7-19`, `.agents/coordinator.md:101-104` |
 | `conventions_applied`, `conflicts`, `notes` | listas de texto | escrito pelo `/dh:setup` | `project-onboarding` | `profiles/examples/project.yaml:20-25` |
 | `review_guide` | caminho relativo ao repositório, sem `..` | `REVIEW.md`, escrito pelo `/dh:setup` | Coordenador (caminho crítico), `qa-verifier`, `reviewer` | `.skills/project-onboarding/SKILL.md:67`, `.agents/reviewer.md:81`, `profiles/examples/project.yaml:36` |
-| `reviewers.code`, `reviewers.document`, `reviewers.security` | lista de `claude`, `"cli:<binário>/<slug>"` ou `{reviewer: "cli:<binário>/<slug>", timeout_minutes: <n>}` | ausente: só Claude | Coordenador, `external-clis`, `/dh:plan-loop` | `.skills/external-clis/references/coordenador.md:5` |
-| `plan_loop.wave_cap`, `plan_loop.dispatch_cap` | inteiros | 6 e 48 | `/dh:plan-loop` | `.commands/plan-loop.md:27-28`, `profiles/examples/project.yaml:37-40` |
+| `reviewers.code`, `reviewers.document`, `reviewers.security` | lista de `claude`, `"cli:<binário>/<slug>"` ou `{reviewer: "cli:<binário>/<slug>", timeout_minutes: <n>}` | ausente: só Claude | Coordenador, `external-clis` | `.skills/external-clis/references/coordenador.md:5` |
 | `triage` | `on` ou `off` | `on` | Coordenador e o mod do Claude Code; `off` manda todo pedido de implementação ao fluxo completo | `profiles/examples/project.yaml:41-43` |
 
 Legado: `language` e a antiga chave de idioma do código dentro de `conventions` (removida na 0.69.0) são lidas, ignoradas e avisadas pelo `dh doctor`, sem mudar o exit (`internal/harness/project.go:15-17,52-55`, `internal/doctor/harness.go:92-121`).
@@ -166,7 +162,7 @@ Na árvore do projeto: `REVIEW.md` na raiz (o guia de revisão, quando o `review
 ## 5. Fora do contrato
 
 - Agentes, skills, templates e o texto dos comandos. O `tester` (14º agente, 1.24.0) entrou como minor (ADR-017): agente novo não quebra a superfície congelada.
-- Os comandos experimentais (`/dh:plan-loop`, `/dh:dream`, `/dh:improve`), os subcomandos internos (`dh validate`, `dh build`, `dh snapshot subagents`) e os subcomandos experimentais `dh triagem` e `dh decidir`.
+- Os subcomandos internos (`dh validate`, `dh build`, `dh snapshot subagents`) e os subcomandos experimentais `dh triagem` e `dh decidir`.
 - Os ids e o conteúdo de `tasks/` e de `sessions/`.
 - Os adapters `generic` e `antigravity` (e o layout `dist/antigravity/`), que são experimentais (ADR-019). Só o adapter `claude-code` é estável.
 - As mensagens de erro e o corpo do relatório do `dh doctor`, menos a linha `status:`.
