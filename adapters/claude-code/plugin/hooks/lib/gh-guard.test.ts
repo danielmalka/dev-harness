@@ -163,7 +163,7 @@ test('ghWriteVerb: the verb names the command', () => {
 
 test('ghDenied: scope by agent type', () => {
   expect(ghDenied('git push', undefined, undefined)).toBe(undefined)
-  expect(ghDenied('git push', 'a', 'dh:release-manager')).toBe(undefined)
+  expect(ghDenied('git push', 'a', 'dh:builder')).toEqual({ verb: 'git push', unknown: false })
   expect(ghDenied('git push', 'a', 'vault-agent')).toBe(undefined)
   expect(ghDenied('git push', 'a', 'dh:qa-verifier')).toEqual({ verb: 'git push', unknown: false })
   expect(ghDenied('git push', 'a', undefined)).toEqual({ verb: 'git push', unknown: true })

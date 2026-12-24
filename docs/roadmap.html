@@ -593,8 +593,8 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <h1>Roadmap · Dev Harness</h1>
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
-           <span class="chip">data <b>2026-12-23</b></span>
-          <span class="chip">status <b>2.3.0 · vivo</b></span>
+           <span class="chip">data <b>2026-12-24</b></span>
+          <span class="chip">status <b>2.4.0 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -604,9 +604,9 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <pre><code>dev-harness/
   cmd/                    ponto de entrada do binário Go dh (cmd/dh)
   internal/               pacotes do binário: snapshot, validate, build, doctor
-  .agents/                14 papéis — fonte canônica
+  .agents/                13 papéis — fonte canônica
   .skills/                25 skills — fonte canônica
-  .commands/              20 comandos — fonte canônica
+  .commands/              17 comandos — fonte canônica
   templates/              8 templates em pt-BR, numa pasta só — fonte canônica
   profiles/               7 perfis de stack — fonte canônica
   dist/                   pacote gerado por `dh build` — não se edita à mão
@@ -614,7 +614,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
   evals/                  cases, baselines, rubrics, fixtures de avaliação
   adapters/               guias de uso manual por outras IAs (generic), o pacote Claude Code (claude-code) e o do Antigravity (antigravity, experimental)</code></pre>
       </div>
-      <p>Contagem atual (<code>harness-manifest.json</code>): 14 agentes, 20 comandos, 25 skills, 7 perfis, 8 templates
+      <p>Contagem atual (<code>harness-manifest.json</code>): 13 agentes, 17 comandos, 25 skills, 7 perfis, 8 templates
         (numa pasta só), 5 binários pré-compilados (linux amd64/arm64, darwin amd64/arm64, windows amd64).</p>
       <pre class="mermaid">
 flowchart LR
@@ -631,6 +631,14 @@ profiles/"] --> B["dh build"]
       <p>Tarefas realizadas por release, da fonte <code>CHANGELOG.md</code>. "Testado?" só afirma execução quando um
         arquivo prova (step de CI, conteúdo em <code>evals/baselines/</code>); caso contrário fica registrado como não
         testado.</p>
+
+      <div class="card">
+        <h3>2.4.0 · enxugar e congelar (KIT-E5)</h3>
+        <p><strong>Status:</strong> em verificação (sem merge, tag nem release).</p>
+        <p><strong>Resumo:</strong> saem <code>/dh:plan-loop</code>, <code>/dh:dream</code>, <code>/dh:improve</code>, <code>dh decidir</code>, o agente <code>release-manager</code> e a trava de formato; congelamento de novidades até 2027-01-31.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.4.0; emendas dos ADR-005, ADR-011 e ADR-017.</p>
+        <p><strong>Testado?</strong> <code>go test ./...</code> e os testes do mod; sem eval.</p>
+      </div>
 
       <div class="card">
         <h3>2.3.0 · automático mais solto, rodadas e dh version (PRD-044)</h3>
@@ -2265,9 +2273,9 @@ profiles/"] --> B["dh build"]
 
       <div class="card">
         <h3>Sonda H3 do <code>agy</code> (cwd do processo)</h3>
-        <p><strong>Descrição:</strong> o <code>agy</code> segue na árvore viva, só como revisor e nunca planejando,
+        <p><strong>Descrição:</strong> o <code>agy</code> segue na árvore viva, só como revisor,
           até uma sonda datada mostrar que ele opera no cwd do processo. Depois dessa sonda, ele pode rodar no clone
-          descartável e planejar.</p>
+          descartável.</p>
         <p><strong>Status:</strong> planejado, sem PRD.</p>
         <p><strong>Relações:</strong> PRD-008; <code>.skills/external-clis/SKILL.md</code>.</p>
       </div>
@@ -2286,13 +2294,13 @@ profiles/"] --> B["dh build"]
       <div class="card">
         <h3>Medir o modo somente-leitura do <code>mcode</code></h3>
         <p><strong>Descrição:</strong> a tabela "Modo somente leitura por binário" de <code>.skills/external-clis/SKILL.md</code>
-          lista <code>mcode</code> como pendente de medição. Antes de poder planejar em <code>/dh:plan-loop</code>,
-          precisa de uma sonda registrada com data — a CLI pedida para criar um arquivo e rodar um comando de
-          shell, os dois recusados. Até essa medição, <code>mcode</code> segue fora da rotação de planejadoras.</p>
+          registra a flag somente leitura do <code>mcode</code> como documentada e não medida. A medição é uma sonda
+          registrada com data: a CLI é instruída a criar um arquivo e a rodar um comando de shell, e os dois devem ser
+          recusados. Até lá, <code>mcode</code> segue no clone descartável.</p>
         <p><strong>Critérios de aceite:</strong> critérios a definir.</p>
         <p><strong>Status:</strong> planejado — critério de medição já fixado (T-801/ADR-002), falta rodar a
           sonda.</p>
-        <p><strong>Relações:</strong> ADR-002; <code>.skills/external-clis/SKILL.md</code> "Modo somente leitura por binário"; <code>.commands/plan-loop.md</code> item 1 (checagem de disponibilidade e rotação).</p>
+        <p><strong>Relações:</strong> ADR-002; <code>.skills/external-clis/SKILL.md</code> "Modo somente leitura por binário".</p>
       </div>
 
       <div class="card">
@@ -2448,7 +2456,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 2.3.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 2.4.0, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

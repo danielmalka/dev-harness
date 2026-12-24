@@ -1,10 +1,10 @@
 {
   "name": "dev-harness",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "license": "MIT",
   "generated": true,
-  "generated_at": "2026-12-24T01:35:25Z",
-  "content_sha256": "196ebe2c4b577b6e67b874bae4aa0f0095ebebc1b74da14bcb4a2814c55ff28c",
+  "generated_at": "2026-12-24T10:22:54Z",
+  "content_sha256": "231f01ad4c67616d39d5b3be0550855f71cc4f14be757da7fd3f664edafbf2ad",
   "source": "dh build",
   "runtime": {
     "primary": "claude-code",
@@ -24,7 +24,6 @@
       "implementation-planner",
       "product-discovery",
       "qa-verifier",
-      "release-manager",
       "repo-scout",
       "reviewer",
       "tester"
@@ -36,12 +35,9 @@
       "discover",
       "doctor",
       "document",
-      "dream",
       "fix",
       "handoff",
-      "improve",
       "plan",
-      "plan-loop",
       "refactor",
       "release",
       "resume",
@@ -103,31 +99,31 @@
       "os": "linux",
       "arch": "amd64",
       "path": "bin/linux_amd64/dh",
-      "sha256": "4169c78cf82807eb7ac373e58c72b6c69c0d021b71b67c2057b12aec960fc4e2"
+      "sha256": "9157c640ae9f15216124cf226d30c94a1ed34f1854b986f402476876d3fa79ef"
     },
     {
       "os": "linux",
       "arch": "arm64",
       "path": "bin/linux_arm64/dh",
-      "sha256": "74c462602f6e830ecb0a31a7a2e9534ec8557c59d4f31ecc03a027391796f8d0"
+      "sha256": "7bed6a74fe018792999da2d25790025c77853d5d6eb89ce9e0ebed3e13ebd2e2"
     },
     {
       "os": "darwin",
       "arch": "amd64",
       "path": "bin/darwin_amd64/dh",
-      "sha256": "59451f62a7ae129fc9fa2027aa86550df67e3b6f33b66f89427b729ab16b7eca"
+      "sha256": "8c123392b223dd8b9fa7555ed64dd1f461672191af0a3d958b45cbf238884bb7"
     },
     {
       "os": "darwin",
       "arch": "arm64",
       "path": "bin/darwin_arm64/dh",
-      "sha256": "e31aecfd8e013a76298304dbaa25c2ce4b9b8c72aa2c3db7253980cd9b4d143f"
+      "sha256": "58089606b3aca4c8b5912cff69c93b1e88c7382af92a07e9e1e2682136fdc179"
     },
     {
       "os": "windows",
       "arch": "amd64",
       "path": "bin/windows_amd64/dh.exe",
-      "sha256": "88d9ce9e11f3284dd800b366826303724a383f6fbf741f75bb88429e128720eb"
+      "sha256": "9d9cde5af37199657a49a6aa3e41435f6faadbe3afac6efa5e6f2aed7615f2f5"
     }
   ]
 }

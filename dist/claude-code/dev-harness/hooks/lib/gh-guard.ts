@@ -276,13 +276,13 @@ export function ghWriteVerb(command: string, powershell = false): string | undef
 }
 
 // PRD-027 R6: who may run it, and no retry, no workaround. `unknown` = the agentId has no recorded type.
-export const GH_MSG = (verb: string, unknown: boolean) => `dev-harness: \`${verb}\` é uma escrita remota.${unknown ? ' Negado porque o tipo do subagente é desconhecido (unknown subagent type).' : ''} Só o release-manager ou a sessão principal pode rodá-lo. Não tente de novo nem contorne; avise o Coordinator. Para busca de texto, use a ferramenta Grep.`
+export const GH_MSG = (verb: string, unknown: boolean) => `dev-harness: \`${verb}\` é uma escrita remota.${unknown ? ' Negado porque o tipo do subagente é desconhecido (unknown subagent type).' : ''} Só a sessão principal pode rodá-lo. Não tente de novo nem contorne; avise o Coordinator. Para busca de texto, use a ferramenta Grep.`
 
-// The deny for a Bash call, or undefined. Kit subagents (dh:) other than release-manager and unknown ids are
+// The deny for a Bash call, or undefined. Kit subagents (dh:) and unknown ids are
 // denied on a match; the main session (no agentId) and non-kit subagents are not.
 export function ghDenied(command: string, agentId: unknown, type: string | undefined, unreadable = false, powershell = false): { verb: string; unknown: boolean } | undefined {
   if (!agentId) return undefined
-  if (type !== undefined && (type === 'dh:release-manager' || !type.startsWith('dh:'))) return undefined
+  if (type !== undefined && !type.startsWith('dh:')) return undefined
   const verb = unreadable ? 'comando ilegível' : ghWriteVerb(command, powershell)
   return verb ? { verb, unknown: type === undefined } : undefined
 }

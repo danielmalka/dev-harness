@@ -4,7 +4,7 @@
 
 Kit portátil de desenvolvimento assistido por IA, instalado como plugin do Claude Code (e, em caráter experimental, como pacote do Antigravity CLI, `agy`): um Coordenador, agentes especialistas, skills e comandos `/dh:<comando>` que levam um pedido de ideia a entrega com revisão e verificação. Licença MIT.
 
-O `tester` (14º agente) exercita fluxos na tela pelo Playwright MCP e devolve `passed`, `failed` ou `not-run` por fluxo, com prints em `tasks/<id>/evidence/`. Só roda a pedido do dono ou quando a tarefa marca tela, depois do `qa-verifier`. O kit não instala nem declara o MCP: o `/dh:doctor` mostra `playwright-mcp: presente`, `ausente` (com o comando de registro) ou `não observável`. No Claude Code o mod trava o `tester`: ele escreve só em `tasks/<id>/evidence/`, navega livre só em `localhost`, `127.0.0.0/8` e `[::1]`, pergunta antes de abrir outro host, nega `file:` e esquemas que não são http(s) e só chama a skill `ui-verification` (limite aceito pelo dono: redirecionamento e clique do próprio navegador não passam pelo hook, a pergunta não protege dado digitado em formulário nem o envio dele, e o `Read` do `tester` não tem trava de caminho); fora do Claude Code (OpenCode, Antigravity) essas travas valem só em prosa.
+O `tester` exercita fluxos na tela pelo Playwright MCP e devolve `passed`, `failed` ou `not-run` por fluxo, com prints em `tasks/<id>/evidence/`. Só roda a pedido do dono ou quando a tarefa marca tela, depois do `qa-verifier`. O kit não instala nem declara o MCP: o `/dh:doctor` mostra `playwright-mcp: presente`, `ausente` (com o comando de registro) ou `não observável`. No Claude Code o mod trava o `tester`: ele escreve só em `tasks/<id>/evidence/`, navega livre só em `localhost`, `127.0.0.0/8` e `[::1]`, pergunta antes de abrir outro host, nega `file:` e esquemas que não são http(s) e só chama a skill `ui-verification` (limite aceito pelo dono: redirecionamento e clique do próprio navegador não passam pelo hook, a pergunta não protege dado digitado em formulário nem o envio dele, e o `Read` do `tester` não tem trava de caminho); fora do Claude Code (OpenCode, Antigravity) essas travas valem só em prosa.
 
 Crédito: parte do fluxo de revisão e o relatório de deriva se inspiram nas ideias do Elephant-Goldfish Model (EGM) do Google (https://github.com/google/elephant-goldfish-model, licença Apache-2.0, "not an officially supported Google product"); o kit reimplementa os mecanismos com palavras próprias e não copia texto.
 
@@ -75,7 +75,7 @@ Na pasta do projeto, abra a sessão com `agy --agent coordinator --model gemini-
 
 ## Início rápido
 
-Na sessão, dentro do projeto, rode `/dh:doctor` e depois `/dh:setup`. O primeiro diagnostica o ambiente; o segundo escolhe o modo (`.harness/` no repositório ou pasta global `~/.harness/`) e registra o projeto. Depois use os comandos de trabalho (`/dh:discover`, `/dh:plan`, `/dh:build`, `/dh:review`, `/dh:verify`, ou `/dh:auto` para encadear). Passo a passo: [tutorial](docs/tutorial.html). Os comandos de manutenção e avaliação, de uso raro (`/dh:consolidate-memory`, `/dh:dream`, `/dh:improve`), estão na seção [Avançado do tutorial](docs/tutorial.html#manutencao). `/dh:plan-loop`, `/dh:dream` e `/dh:improve` são experimentais: podem mudar ou sair numa versão minor ([`docs/contrato.md`](docs/contrato.md), ADR-017).
+Na sessão, dentro do projeto, rode `/dh:doctor` e depois `/dh:setup`. O primeiro diagnostica o ambiente; o segundo escolhe o modo (`.harness/` no repositório ou pasta global `~/.harness/`) e registra o projeto. Depois use os comandos de trabalho (`/dh:discover`, `/dh:plan`, `/dh:build`, `/dh:review`, `/dh:verify`, ou `/dh:auto` para encadear). Passo a passo: [tutorial](docs/tutorial.html). O comando de manutenção, de uso raro (`/dh:consolidate-memory`), está na seção [Manutenção do tutorial](docs/tutorial.html#manutencao).
 
 A descoberta entrevista em rodadas: cada mensagem traz todas as perguntas que já podem ser respondidas, numeradas e com recomendação, e o resumo só conclui sem decisão aberta. O `/dh:auto` abre uma branch e uma PR por grupo (conjunto de Tasks que funciona sozinho sobre a `main`; Tasks dependentes formam um grupo só). Depois da segunda validação de documento, ele manda corrigir, registra cada achado e segue, e o documento corrigido vale como aprovado na etapa seguinte; só para numa contradição de produto ou nas outras paradas obrigatórias. No modo (a) a descoberta adota e registra a recomendação. Sem autorização de commit e sem worktree, a execução para depois do primeiro grupo. `dh version` imprime a versão do binário.
 
@@ -130,7 +130,7 @@ No modo global, a pasta `~/.harness/` (`DH_HOME` muda o lugar) é única por má
 
 | Onde | O que | Quem grava |
 | --- | --- | --- |
-| `<repositório>/.harness/` | modo repositório: MEMORY, EPOCHAL, RISKS, `project.yaml`, tarefas, PRDs, ADRs, propostas do `/dh:dream` | Coordenador e comandos `/dh:` |
+| `<repositório>/.harness/` | modo repositório: MEMORY, EPOCHAL, RISKS, `project.yaml`, tarefas, PRDs, ADRs | Coordenador e comandos `/dh:` |
 | `~/.harness/config.yaml` | registro de projetos e padrões (`mode`, `worktree`) | só o `dh` (`dh config`, `dh link`) |
 | `~/.harness/projects/<nome>/` | pasta global do projeto (campo `global` de `dh harness-path --json`; `""` no modo `none`); no modo global, também os mesmos registros do `.harness/` | Coordenador e comandos `/dh:` |
 | `<repositório>/REVIEW.md` | guia de revisão, criado quando falta e nunca sobrescrito; em modo global, o setup grava na árvore só ele, a linha `.worktrees/` do `.gitignore` e, com o seu sim, as linhas que acrescenta ao `AGENTS.md` do projeto | `/dh:setup` (o Coordenador copia o template, ADR-018) |
@@ -165,7 +165,7 @@ Opcional; o kit não precisa de nenhum dos dois.
 ## Mapa da documentação
 
 - [Tutorial](docs/tutorial.html): comece por aqui. [Roadmap](docs/roadmap.html) e [`CHANGELOG.md`](CHANGELOG.md): o que foi entregue e o que vem.
-- [`docs/contrato.md`](docs/contrato.md): o que congelou na 1.0.0 (comandos estáveis e experimentais, subcomandos públicos do `dh`, saídas, chaves dos três YAML e layout) e o que fica livre ([ADR-017](docs/adr/ADR-017-contrato-1.0.md)).
+- [`docs/contrato.md`](docs/contrato.md): o que congelou na 1.0.0 (comandos, subcomandos públicos do `dh`, saídas, chaves dos três YAML e layout) e o que fica livre ([ADR-017](docs/adr/ADR-017-contrato-1.0.md)).
 - `docs/prd/`, `docs/adr/` e `docs/discovery/`: histórico de design, em pt-br.
 - `evals/`: histórico de medição; não é preciso para usar o kit. Os evals não rodam na CI: o workflow `evals` é só manual (`workflow_dispatch`), para medir uma funcionalidade durante a implementação. O impacto do plugin inteiro (com e sem o `dh`) se mede por [`evals/ab-impact/`](evals/ab-impact/README.md).
 - [`docs/plano-produto.html`](docs/plano-produto.html): plano de produto, em pt-br e interno.
@@ -180,7 +180,7 @@ go run ./cmd/dh build
 go run ./cmd/dh validate .
 ```
 
-`dh build` e `dh validate` são subcomandos internos, de manutenção do kit, assim como `dh snapshot subagents` (o Claude Code não o chama mais desde a 2.1.323; o mod grava os subagentes no instantâneo): ficam fora do contrato do `dh` e podem mudar sem aviso. O `dh triagem` (`antes`, `depois`, `fim`) é experimental desde a 1.9.0: as três chamadas do caminho curto do nível simples; só a sessão principal o roda. Desde a 1.10.0 o `depois` também decide se o `qa-verifier` é dispensado (selo `provado`, ADR-022) e lê o diff sem escrever nada com `--pr` ou `--sinais`. O `dh decidir` é experimental: `--validar` (desde a 1.11.0) confere o `perguntas.json` e o `respostas.json` do formulário de decisões (PRD-038); desde a 1.13.0, sem `--validar`, sobe um servidor local em `127.0.0.1` e devolve o `respostas.json` no stdout (saídas 0 enviou, 1 erro, 2 cancelou, 3 `--espera` esgotada); desde a 1.14.0, `--sem-navegador` só imprime a URL (para túnel `ssh -L`), `--respostas <arquivo|->` valida um arquivo sem servidor e `--gravar` guarda a cópia em `docs/decisoes/` do repositório. Os públicos são `version`, `abrir`, `doctor`, `harness-path`, `link`, `projects`, `config`, `memory`, `facts` e `snapshot prune`.
+`dh build` e `dh validate` são subcomandos internos, de manutenção do kit, assim como `dh snapshot subagents` (o Claude Code não o chama mais desde a 2.1.323; o mod grava os subagentes no instantâneo): ficam fora do contrato do `dh` e podem mudar sem aviso. O `dh triagem` (`antes`, `depois`, `fim`) é experimental desde a 1.9.0: as três chamadas do caminho curto do nível simples; só a sessão principal o roda. Desde a 1.10.0 o `depois` também decide se o `qa-verifier` é dispensado (selo `provado`, ADR-022) e lê o diff sem escrever nada com `--pr` ou `--sinais`. Os públicos são `version`, `abrir`, `doctor`, `harness-path`, `link`, `projects`, `config`, `memory`, `facts` e `snapshot prune`.
 
 | Caminho | Papel |
 | --- | --- |

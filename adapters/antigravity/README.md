@@ -13,7 +13,7 @@ mkdir -p <projeto>/.agents/plugins
 cp -r dist/antigravity/dev-harness <projeto>/.agents/plugins/dev-harness
 ```
 
-O `validate` sai sem erro e sem aviso, com 14 agentes. Copie o pacote para o escopo de workspace do projeto (`<projeto>/.agents/plugins/dev-harness`) em vez de usar `agy plugin install`: no teste real o `agy` carregou os agentes só por esse caminho, porque o escopo de workspace vale antes do global, e o global os despejou. Para tirar o plugin, apague a pasta.
+O `validate` sai sem erro e sem aviso, com 13 agentes. Copie o pacote para o escopo de workspace do projeto (`<projeto>/.agents/plugins/dev-harness`) em vez de usar `agy plugin install`: no teste real o `agy` carregou os agentes só por esse caminho, porque o escopo de workspace vale antes do global, e o global os despejou. Para tirar o plugin, apague a pasta.
 
 ## Sessão principal
 
@@ -31,9 +31,9 @@ Se esse modelo não estiver disponível na conta, use `--model gemini-4-neon-hig
 | --- | --- | --- |
 | `.agents/<id>.md` | `agents/<id>.md` | `model` traduzido (`sonnet` e `opus` viram `inherit`, `haiku` vira `flash`); `tools` traduzido para os nomes do `agy`; `description` reduzida à primeira frase, sem o bloco de exemplos (o `agy` põe todas as descrições no prompt da sessão). |
 | `.skills/<id>/` | `skills/<id>/` | Mesmo nome e mesmo texto, salvo `/dh:<comando>` que vira `/dh-<comando>` (ver a linha dos comandos). Cada `SKILL.md` fica com até 24000 bytes, o limite do `agy`. |
-| `.commands/<id>.md` | `skills/dh-<id>/SKILL.md` | O `agy` não tem comandos de plugin; cada um dos 20 comandos vira a skill `dh-<id>` (o `name:` também é `dh-<id>`), que você chama por `/dh-<id>`. Um `dh-<id>` que já exista como skill das fontes derruba o build. As 24 skills do kit mantêm o nome. |
+| `.commands/<id>.md` | `skills/dh-<id>/SKILL.md` | O `agy` não tem comandos de plugin; cada um dos 17 comandos vira a skill `dh-<id>` (o `name:` também é `dh-<id>`), que você chama por `/dh-<id>`. Um `dh-<id>` que já exista como skill das fontes derruba o build. As 25 skills do kit mantêm o nome. |
 | `templates/`, `profiles/` | iguais | Cópia, salvo a mesma troca de `/dh:<comando>` por `/dh-<comando>`. |
-| texto de todo o pacote | idem | Só quando `<comando>` é um dos 20 comandos; a forma `/dh:` sem comando conhecido fica como está. |
+| texto de todo o pacote | idem | Só quando `<comando>` é um dos 17 comandos; a forma `/dh:` sem comando conhecido fica como está. |
 | gerado | `plugin.json`, `harness-manifest.json`, `GENERATED.txt` | `runtime.primary` do manifesto é `antigravity`. |
 
 Não há `hooks.json`, mod, `.claude-plugin/` nem `bin/` no pacote.

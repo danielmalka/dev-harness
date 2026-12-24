@@ -75,11 +75,11 @@ func TestSyntheticKitMutations(t *testing.T) {
 			want: "template ausente templates/NOPE.md",
 		},
 		{
-			name: "reference with the old language folder is rejected since 0.46.0",
+			name: "old English format markers are no longer rejected (KIT-E5)",
 			mutate: func(t *testing.T, root string) {
-				writeFixture(t, filepath.Join(root, ".agents", "alpha.md"), agentFixture("alpha")+"Use templates/<lang>/TASK.md e templates/en/TASK.md e templates/pt-br/TASK.md.\n")
+				writeFixture(t, filepath.Join(root, ".agents", "alpha.md"), agentFixture("alpha")+"Use when: templates/en/TASK.md e ## Decisions needed.\n")
+				writeFixture(t, filepath.Join(root, "templates", "TASK.md"), "# Task\n")
 			},
-			want: "marcador do formato antigo em inglês",
 		},
 		{
 			name: "reference with the old language folder to a missing file",
@@ -457,11 +457,11 @@ func copyFixtureTree(t *testing.T, source, destination string) {
 	}
 }
 
-// TestCheckCountsAgentMinimum pins the agent floor at 14 (PRD-042 R1): 14
-// agents pass, 13 fail.
+// TestCheckCountsAgentMinimum pins the agent floor at 13 (KIT-E5): 13
+// agents pass, 12 fail.
 func TestCheckCountsAgentMinimum(t *testing.T) {
-	if MinAgents != 14 {
-		t.Fatalf("MinAgents = %d, want 14", MinAgents)
+	if MinAgents != 13 {
+		t.Fatalf("MinAgents = %d, want 13", MinAgents)
 	}
 	inventory := func(agents int) Inventory {
 		return Inventory{
@@ -472,13 +472,13 @@ func TestCheckCountsAgentMinimum(t *testing.T) {
 		}
 	}
 	var errs []string
-	checkCounts(inventory(14), &errs)
-	if len(errs) != 0 {
-		t.Fatalf("14 agents: errors = %v, want none", errs)
-	}
 	checkCounts(inventory(13), &errs)
-	if len(errs) != 1 || errs[0] != "agentes: 13 < 14" {
-		t.Fatalf("13 agents: errors = %v, want [agents: 13 < 14]", errs)
+	if len(errs) != 0 {
+		t.Fatalf("13 agents: errors = %v, want none", errs)
+	}
+	checkCounts(inventory(12), &errs)
+	if len(errs) != 1 || errs[0] != "agentes: 12 < 13" {
+		t.Fatalf("12 agents: errors = %v, want [agents: 12 < 13]", errs)
 	}
 }
 

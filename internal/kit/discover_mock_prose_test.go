@@ -102,7 +102,7 @@ func TestDiscoverMockWriteIsUnlimitedOnlyInsideTheMockFolder(t *testing.T) {
 	needIn(t, discoverSkill, "## Procedimento", "sem teto de arquivos nem de linhas")
 }
 
-// R14, R15: no adapter-only tool names; `dh decidir` is an option, never required; line 3 stays description.
+// R14, R15: no adapter-only tool names; the owner approves in numbered prose only (KIT-E5); line 3 stays description.
 func TestDiscoverTextIsPortableAndKeepsDescriptionOnLine3(t *testing.T) {
 	for _, f := range []string{discoverCmd, discoverSkill, discoverAgent} {
 		text := lerDoRepo(t, f)
@@ -112,8 +112,13 @@ func TestDiscoverTextIsPortableAndKeepsDescriptionOnLine3(t *testing.T) {
 			}
 		}
 	}
-	needIn(t, discoverCmd, "## Roteamento", "ou pelo `dh decidir`, se preferir")
-	needIn(t, discoverSkill, "## Procedimento", "ou pelo `dh decidir`, se preferir")
+	needIn(t, discoverCmd, "## Roteamento", "O dono o aprova em prosa e você registra")
+	needIn(t, discoverSkill, "## Procedimento", "numeradas, cada uma com uma recomendação")
+	for _, f := range []string{discoverCmd, discoverSkill} {
+		if strings.Contains(lerDoRepo(t, f), "dh decidir") {
+			t.Errorf("%s still offers the removed `dh decidir`", f)
+		}
+	}
 	lines := strings.Split(lerDoRepo(t, discoverCmd), "\n")
 	if len(lines) < 3 || !strings.HasPrefix(lines[2], "description:") {
 		t.Errorf("%s line 3 must start with description:", discoverCmd)

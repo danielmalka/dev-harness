@@ -1,6 +1,6 @@
 # grok (Grok Build)
 
-Binário: `grok`, resolvido por `binaries.grok` em `local.yaml` da pasta global quando `command -v grok` falha. Um `PATH` só de shell de login é comum para este binário: `command -v` não o encontra mesmo quando ele está instalado, então não trate essa falha sozinha como `not_installed`. Agente de código com mãos; também revisor e planejador (num clone descartável).
+Binário: `grok`, resolvido por `binaries.grok` em `local.yaml` da pasta global quando `command -v grok` falha. Um `PATH` só de shell de login é comum para este binário: `command -v` não o encontra mesmo quando ele está instalado, então não trate essa falha sozinha como `not_installed`. Agente de código com mãos; também revisor (num clone descartável).
 
 ## Invocação
 

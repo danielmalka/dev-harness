@@ -157,10 +157,16 @@ func TestKitNeverCreatesMCPConfig(t *testing.T) {
 	}
 }
 
-// R13, acceptance 10: README, contract, glossary and tutorial cite the tester; the tutorial counts 14 agents.
+// R13, acceptance 10: README, contract, glossary and tutorial cite the tester; the tutorial counts 13 agents.
 func TestTesterIsDocumentedAndCounted(t *testing.T) {
 	for _, f := range []string{"README.md", "docs/contrato.md", "docs/glossario.md", testerTutorial} {
 		needAll(t, f, lerDoRepo(t, f), "tester")
 	}
-	needAll(t, testerTutorial, lerDoRepo(t, testerTutorial), "14 agentes")
+	needAll(t, testerTutorial, lerDoRepo(t, testerTutorial), "13 agentes")
+}
+
+// KIT-E5: the Coordinator builds the release package itself; there is no release agent.
+func TestReleaseCommandHasNoReleaseAgent(t *testing.T) {
+	mustContain(t, ".commands/release.md", "roles: [coordinator, builder]", "carregue a skill `delivery-readiness` do kit")
+	mustNotContain(t, ".commands/release.md", "release-manager")
 }

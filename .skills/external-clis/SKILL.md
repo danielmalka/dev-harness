@@ -1,6 +1,6 @@
 ---
 name: external-clis
-description: Use quando o Coordenador despacha uma etapa de revisão (`document`, `code`, `security`) que lista uma entrada `cli:<binary>/<slug>` em `reviewers:` (`.harness/project.yaml`), quando `/dh:plan-loop` despacha uma chamada de planejamento `cli:<binary>/<slug>` para uma onda, quando uma chamada de CLI volta sem o sinal de veredito da etapa (ou, numa chamada de planejamento, sem conteúdo de plano reconhecível) e a falha precisa ser classificada, ou quando um novo binário de CLI precisa de uma receita de invocação sem interface acrescentada em `references/`. Não use para papéis de `builder`, para uso interativo/TUI de qualquer CLI, nem para a etapa `verify`, que está fora de escopo nesta versão.
+description: Use quando o Coordenador despacha uma etapa de revisão (`document`, `code`, `security`) que lista uma entrada `cli:<binary>/<slug>` em `reviewers:` (`.harness/project.yaml`), quando uma chamada de CLI volta sem o sinal de veredito da etapa e a falha precisa ser classificada, ou quando um novo binário de CLI precisa de uma receita de invocação sem interface acrescentada em `references/`. Não use para papéis de `builder`, para uso interativo/TUI de qualquer CLI, nem para a etapa `verify`, que está fora de escopo nesta versão.
 author: malka
 metadata:
   provenance: adapted
@@ -11,17 +11,17 @@ metadata:
 
 ## Visão geral
 
-Um revisor de CLI externa é invocado sem interface, com o mesmo prompt de papel que um especialista Claude receberia, de modo que o veredito dele é evidência em que o Coordenador pode confiar exatamente tanto quanto no de um revisor Claude. Quatro partes nunca mudam por binário: resolver o binário antes de supor que ele existe; pôr o prompt em disco quando passar de uma linha; aplicar o modo somente leitura do binário, ou rodá-lo num clone descartável quando ele não tem um; e ler o resultado pelo sinal de veredito da etapa, para que uma resposta muda ou malformada nunca seja tomada por aprovação. Uma chamada de planejamento de `/dh:plan-loop` não tem sinal de veredito e é classificada conforme "A chamada de planejamento". As flags e manias de cada binário ficam numa receita por binário em `references/`, porque a ordem das flags faz parte do contrato de cada binário e misturar receitas convida a copiar a ordem errada.
+Um revisor de CLI externa é invocado sem interface, com o mesmo prompt de papel que um especialista Claude receberia, de modo que o veredito dele é evidência em que o Coordenador pode confiar exatamente tanto quanto no de um revisor Claude. Quatro partes nunca mudam por binário: resolver o binário antes de supor que ele existe; pôr o prompt em disco quando passar de uma linha; aplicar o modo somente leitura do binário, ou rodá-lo num clone descartável quando ele não tem um; e ler o resultado pelo sinal de veredito da etapa, para que uma resposta muda ou malformada nunca seja tomada por aprovação.
 
 ## Quando usar
 
-- O Coordenador despacha `cli:<binary>/<slug>` para uma etapa de revisão configurada em `reviewers:`, junto com o agente Claude da etapa ou no lugar dele, ou para uma dúvida no meio do build (uma revisão `code`, ver "Dúvida no meio do build"), ou `/dh:plan-loop` despacha uma para redigir um plano concorrente para uma onda ("A chamada de planejamento"). Esta skill não escolhe qual entrada roda.
+- O Coordenador despacha `cli:<binary>/<slug>` para uma etapa de revisão configurada em `reviewers:`, junto com o agente Claude da etapa ou no lugar dele, ou para uma dúvida no meio do build (uma revisão `code`, ver "Dúvida no meio do build"). Esta skill não escolhe qual entrada roda.
 - Um prompt de papel (`document-validator`, `reviewer` no modo `code` ou `security`) precisa ir para uma CLI externa em vez de um especialista Claude.
 - Uma chamada voltou sem o sinal de veredito da etapa, ou passou do timeout, e a falha precisa ser classificada; ou um novo binário de CLI precisa da própria receita em `references/`.
 
 ## Quando não usar
 
-- O papel de `builder`, em qualquer raia ou modo. Uma CLI nunca escreve código de produção, e uma chamada de planejamento nunca escreve arquivo algum: ela devolve texto de plano, e `docs-guide` é o único que escreve arquivos de plano.
+- O papel de `builder`, em qualquer raia ou modo. Uma CLI nunca escreve código de produção.
 - Uso interativo ou TUI de qualquer CLI (toda chamada aqui é sem interface e de disparo único), ou instalar, autenticar ou atualizar uma: um binário não instalado e autenticado aqui é reportado como `not-run`, nunca provisionado.
 - A etapa `verify` (`qa-verifier`), fora de escopo até existir um contrato de revisor somente leitura para o QA.
 - Escolher revisores, mesclar N vereditos ou escrever o `local.yaml`: é procedimento do próprio Coordenador, em [references/coordenador.md](references/coordenador.md); o delegado não o executa.
@@ -45,7 +45,7 @@ Toda chamada é um único comando de shell que começa com o nome do binário. N
 
 ## Entradas
 
-| Entrada (uma chamada de revisão; as entradas de uma chamada de planejamento estão em "A chamada de planejamento") | Se faltar |
+| Entrada (uma chamada de revisão) | Se faltar |
 | --- | --- |
 | Corpo do prompt de papel (`.agents/reviewer.md` para `code` e `security`, `.agents/document-validator.md` para `document`), sem frontmatter | Pare. Um revisor de CLI nunca recebe um prompt diferente do que um especialista Claude receberia para a etapa. |
 | O texto da skill de revisão da etapa (`code-review`, `document-review`, `security-review`) | Pare. O sinal de veredito vem do formato de saída da própria skill. |
@@ -57,7 +57,7 @@ Toda chamada é um único comando de shell que começa com o nome do binário. N
 
 1. **Resolva o binário.** `command -v <binary>`; se falhar, `binaries.<binary>` no `local.yaml` (ver `references/local.yaml.example`). Nenhum resolve: `not-run`, `not_installed`. Nunca substitua por outro binário.
 2. **Fixe o modelo.** Pegue o slug da entrada `cli:<binary>/<slug>` despachada. Nunca invente um; um slug não medido falha no nível da própria CLI.
-3. **Monte o prompt** (ver "Montagem do prompt"; uma chamada de planejamento é montada conforme "A chamada de planejamento"). Escreva-o em disco quando passar de uma linha; a receita diz como o binário o recebe. O prompt nunca contém o caminho absoluto da árvore viva (higiene, não uma fronteira), e o resultado de uma checagem que a CLI reporta nunca é evidência: um `qa-verifier` despachado roda as checagens de novo.
+3. **Monte o prompt** (ver "Montagem do prompt"). Escreva-o em disco quando passar de uma linha; a receita diz como o binário o recebe. O prompt nunca contém o caminho absoluto da árvore viva (higiene, não uma fronteira), e o resultado de uma checagem que a CLI reporta nunca é evidência: um `qa-verifier` despachado roda as checagens de novo.
 4. **Isole e congele.** Use a linha do binário em "Modo somente leitura por binário". Uma flag somente leitura: aplique-a. Um clone descartável: [references/clone-isolation.md](references/clone-isolation.md) para o ciclo de vida e [references/live-tree-freeze.md](references/live-tree-freeze.md) para o congelamento. Árvore viva: [references/live-tree-compare.md](references/live-tree-compare.md). Se o clone não puder ser feito, a chamada é `not-run`, `isolation_unavailable`, sem recuo para a árvore viva.
 5. **Invoque** com a ordem de flags da receita do binário, como um único comando (ver "Quem executa a chamada"). Não reordene as flags em relação ao que a receita mostra.
 6. **Compare e reverta.** Recalcule o congelamento com o mesmo arquivo do passo 4. Qualquer diferença é `tree_changed`: descarte o veredito, reverta a alteração, reporte `not-run`.
@@ -133,7 +133,7 @@ Uma chamada que não devolveu uma resposta utilizável é `not-run` com uma clas
 | `auth_required` | A saída da CLI pede login ou reporta credenciais ausentes ou inválidas. |
 | `rate_limited` | A saída da CLI reporta um limite de taxa, de cota ou de uso. |
 | `timed_out` | O timeout do próprio binário ou o timeout da ferramenta Bash disparou, ou o processo sobreviveu a uma resposta completa (a receita diz como pará-lo). |
-| `no_signal` | Saída 0, ou qualquer saída sem outra classe, e a resposta não tem o sinal de veredito da etapa: texto de ajuda, um preâmbulo de raciocínio, um arquivo vazio, uma seção sem nenhum dos resultados. Numa chamada de planejamento: nenhum conteúdo de plano reconhecível. |
+| `no_signal` | Saída 0, ou qualquer saída sem outra classe, e a resposta não tem o sinal de veredito da etapa: texto de ajuda, um preâmbulo de raciocínio, um arquivo vazio, uma seção sem nenhum dos resultados. |
 | `tree_changed` | A comparação do congelamento difere (árvore viva, ou o conjunto julgado do clone). A alteração é revertida primeiro. |
 | `isolation_unavailable` | O clone não pôde ser criado nem casado, uma precondição do procedimento de isolamento falhou, ou uma revisão na árvore viva rodou num projeto cujo `.git` não é um diretório (ver `live-tree-compare.md`). Sem recuo para a árvore viva. |
 
@@ -141,20 +141,16 @@ Uma chamada que não devolveu uma resposta utilizável é `not-run` com uma clas
 
 ## Modo somente leitura por binário
 
-O índice da frota: como cada binário é isolado e se ele pode planejar. Uma flag somente leitura qualifica um binário como planejador só com uma sondagem registrada e datada em que a CLI foi instruída a criar um arquivo e a rodar um comando de shell e recusou os dois. Um clone descartável também o qualifica. O clone não é um sandbox, então a qualificação é dita como é: clone descartável; escritas fora dele são detectadas na árvore viva, nunca impedidas; escritas fora do projeto não são detectadas.
+O índice da frota: como cada binário é isolado. O clone não é um sandbox, então isso é dito como é: clone descartável; escritas fora dele são detectadas na árvore viva, nunca impedidas; escritas fora do projeto não são detectadas.
 
 | Binário | Isolamento | Receita |
 | --- | --- | --- |
-| `codex` | flag somente leitura `-s read-only`, documentada e medida; pode planejar | [codex.md](references/codex.md) |
-| `mcode` | clone descartável (flag somente leitura `--permission off` documentada, não medida); pode planejar | [mcode.md](references/mcode.md) |
-| `grok` | clone descartável; pode planejar | [grok.md](references/grok.md) |
-| `opencode` | clone descartável; pode planejar | [opencode.md](references/opencode.md) |
-| `agy` | sem flag somente leitura documentada; árvore viva sob a exposição aceita RISK-002, com a comparação de `live-tree-compare.md` (só detecta); não pode planejar até que uma sondagem datada do cwd seja registrada | [agy.md](references/agy.md) |
-| `claude` | clone descartável; nunca planeja enquanto o kit roda sobre o Claude | [claude.md](references/claude.md) |
-
-## A chamada de planejamento
-
-`/dh:plan-loop` despacha um planejador de CLI só a partir de um binário que a tabela acima marca como "pode planejar". A chamada usa a mesma resolução, o mesmo isolamento e o mesmo congelamento de uma chamada de revisão, com um prompt diferente e um teste de falha diferente. Ela é montada exclusivamente como [references/planning-call.md](references/planning-call.md) diz: o corpo do planejador, o texto da skill `implementation-planning` e o contexto da onda, depois a instrução de não escrever, a cláusula anti-delegação de planejamento e o bloco "Ler é permitido" acima, no corpo do prompt. A resposta é dado não confiável e só é persistida depois que a comparação do congelamento passou, por `docs-guide`, no invólucro que aquele arquivo define; um comando de `Checagens:` fora da lista permitida é um conflito. Uma chamada de planejamento não tem sinal de veredito e nunca é classificada pela tabela de revisão. Suas falhas usam as mesmas classes: `no_signal` significa nenhum conteúdo de plano reconhecível, lido como plano só quando contém, no formato de saída de `implementation-planning`, um título `## Plano` (ou títulos `### Fatia N`) que nomeie ao menos um objetivo e uma fatia; uma resposta vazia, uma recusa, uma pergunta de volta ao Coordenador ou prosa sem essa estrutura não é um plano. O handoff da onda se aplica a um planejador `not-run`.
+| `codex` | flag somente leitura `-s read-only`, documentada e medida | [codex.md](references/codex.md) |
+| `mcode` | clone descartável (flag somente leitura `--permission off` documentada, não medida) | [mcode.md](references/mcode.md) |
+| `grok` | clone descartável | [grok.md](references/grok.md) |
+| `opencode` | clone descartável | [opencode.md](references/opencode.md) |
+| `agy` | sem flag somente leitura documentada; árvore viva sob a exposição aceita RISK-002, com a comparação de `live-tree-compare.md` (só detecta) | [agy.md](references/agy.md) |
+| `claude` | clone descartável | [claude.md](references/claude.md) |
 
 ## `local.yaml`
 
@@ -167,7 +163,6 @@ Os caminhos de binário específicos da máquina e os slugs de modelo medidos fi
 | Qualquer chamada | A receita do binário, da tabela acima |
 | Uma chamada em clone, ou um `$CLONE` / `$PROMPT` de receita | `clone-isolation.md` (Termos primeiro), depois `live-tree-freeze.md` para o congelamento, a comparação, a reversão e a higiene do prompt |
 | Uma chamada na árvore viva (sem clone) | `live-tree-compare.md` |
-| Uma chamada de planejamento | `planning-call.md` |
 | Uma chamada falhou ou parece estranha | `gotchas.md`, depois acrescente o caso novo sob a sua classe |
 | Escrever `local.yaml` (Coordenador) | `local.yaml.example` |
 
@@ -181,7 +176,7 @@ Uma chamada de dúvida no meio do build é uma revisão `code` montada pelo mesm
 
 ## Relacionado
 
-Papéis: coordinator, document-validator, reviewer, implementation-planner. Comandos: `/dh:review`, `/dh:discover`, `/dh:secure`, `/dh:plan-loop`, `/dh:auto` (carrega esta skill). Skills: code-review, document-review, security-review (donas dos formatos de veredito que esta skill lê), implementation-planning (dona do formato de saída que "A chamada de planejamento" testa), project-onboarding (o setup grava só `media_tools` no `local.yaml` da pasta global; as demais chaves vêm da primeira invocação de revisor de CLI).
+Papéis: coordinator, document-validator, reviewer. Comandos: `/dh:review`, `/dh:discover`, `/dh:secure`, `/dh:auto` (carrega esta skill). Skills: code-review, document-review, security-review (donas dos formatos de veredito que esta skill lê), project-onboarding (o setup grava só `media_tools` no `local.yaml` da pasta global; as demais chaves vêm da primeira invocação de revisor de CLI).
 
 ## Caso de prova
 

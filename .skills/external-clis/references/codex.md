@@ -1,6 +1,6 @@
 # codex
 
-Binário: `codex`. Revisor; planejador (modo somente leitura documentado e medido). Mãos: sim, via `codex exec`, a menos que rode sob `-s read-only`.
+Binário: `codex`. Revisor (modo somente leitura documentado e medido). Mãos: sim, via `codex exec`, a menos que rode sob `-s read-only`.
 
 ## Invocação
 
@@ -60,4 +60,4 @@ Ver [gotchas.md](gotchas.md), classes `no_signal` e `tree_changed`.
 
 ## Medido em
 
-2026-09-22 (execução de formatação do veredito). A data da sondagem somente leitura que qualifica `codex` como planejador: desconhecida.
+2026-09-22 (execução de formatação do veredito). A data da sondagem somente leitura do `codex`: desconhecida.

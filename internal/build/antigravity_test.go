@@ -88,8 +88,8 @@ func TestAntigravityPackage(t *testing.T) {
 
 	t.Run("models (R5)", func(t *testing.T) {
 		paths, _ := filepath.Glob(filepath.Join(agy, "agents", "*.md"))
-		if len(paths) != 14 {
-			t.Fatalf("agents: got %d, want 14", len(paths))
+		if len(paths) != 13 {
+			t.Fatalf("agents: got %d, want 13", len(paths))
 		}
 		for _, path := range paths {
 			name := strings.TrimSuffix(filepath.Base(path), ".md")
@@ -202,9 +202,9 @@ func TestAntigravityPackage(t *testing.T) {
 		if !sawDash {
 			t.Error("no /dh-<command> reference in the package")
 		}
-		data, err := os.ReadFile(filepath.Join(agy, "skills", "dh-plan-loop", "SKILL.md"))
-		if err != nil || !bytes.Contains(data, []byte("/dh-plan-loop")) || bytes.Contains(data, []byte("/dh:plan")) {
-			t.Errorf("plan-loop must cite /dh-plan-loop and no /dh:plan: %v", err)
+		data, err := os.ReadFile(filepath.Join(agy, "skills", "dh-consolidate-memory", "SKILL.md"))
+		if err != nil || !bytes.Contains(data, []byte("/dh-consolidate-memory")) || bytes.Contains(data, []byte("/dh:consolidate")) {
+			t.Errorf("consolidate-memory must cite /dh-consolidate-memory and no /dh:consolidate: %v", err)
 		}
 	})
 
@@ -351,9 +351,9 @@ func TestBuildKeepsPreexistingBackupNamedFile(t *testing.T) {
 }
 
 func TestRewriteCommandRefsLeavesUnknownForms(t *testing.T) {
-	known := map[string]bool{"plan": true, "plan-loop": true}
-	got := string(rewriteCommandRefs([]byte("/dh:plan /dh:plan-loop /dh: /dh:unknown /dh:plan."), known))
-	want := "/dh-plan /dh-plan-loop /dh: /dh:unknown /dh-plan."
+	known := map[string]bool{"plan": true, "plan-slice": true}
+	got := string(rewriteCommandRefs([]byte("/dh:plan /dh:plan-slice /dh: /dh:unknown /dh:plan."), known))
+	want := "/dh-plan /dh-plan-slice /dh: /dh:unknown /dh-plan."
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}

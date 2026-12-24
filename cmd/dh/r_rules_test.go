@@ -251,9 +251,9 @@ func TestR18_ProjectsJSONOmitsMissing(t *testing.T) {
 
 func TestR18_NoNewSlashCommands(t *testing.T) {
 	ents, err := os.ReadDir("../../.commands")
-	// 19 files until 0.40.0; PRD-034 adds `dream` (20). `dh` subcommands never become /dh: commands.
-	if err != nil || len(ents) != 20 {
-		t.Fatalf("%v: %d files in .commands, want 20", err, len(ents))
+	// 19 files until 0.40.0; PRD-034 adds `dream` (20); KIT-E5 removes `dream`, `improve` and `plan-loop` (17). `dh` subcommands never become /dh: commands.
+	if err != nil || len(ents) != 17 {
+		t.Fatalf("%v: %d files in .commands, want 17", err, len(ents))
 	}
 	for _, e := range ents {
 		n := strings.TrimSuffix(e.Name(), ".md")
@@ -289,5 +289,13 @@ func TestR1_PdocsFieldAndNoTraceInRepo(t *testing.T) {
 	os.WriteFile(filepath.Join(g.Pdocs, "index.html"), []byte("x"), 0o644)
 	if b, _ := exec.Command("git", "-C", repo, "status", "--porcelain", "-uall").Output(); len(strings.TrimSpace(string(b))) != 0 {
 		t.Errorf("repo dirty: %q", b)
+	}
+}
+
+// KIT-E5: `decidir` is gone, so it is an unknown subcommand and the usage does not name it.
+func TestDecidirIsUnknown(t *testing.T) {
+	var out, errOut strings.Builder
+	if code := run([]string{"decidir"}, strings.NewReader(""), &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "uso: dh <") || strings.Contains(errOut.String(), "decidir") {
+		t.Errorf("code %d, stderr %q", code, errOut.String())
 	}
 }

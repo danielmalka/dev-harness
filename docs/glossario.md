@@ -257,13 +257,12 @@ Commits, PRs, código, comentários e docstrings são sempre em inglês, sem exc
 
 ## 7. Rótulos lidos por outros arquivos: escrita e leitura só em pt-BR (desde a 0.46.0)
 
-Os rótulos e títulos abaixo são escritos em pt-BR pelas skills e pelos agentes que produzem o formato. Quem **lê** um deles (comandos, o `coordinator`, a `external-clis`) lê só a forma em pt-BR. Da 0.43.0 à 0.45.0 os leitores aceitavam também a forma em inglês, para não quebrar `PLAN.md` e relatórios escritos antes da 0.43.0; a 0.46.0 encerrou essa leitura e o `dh validate` reprova a forma em inglês (coluna "Inglês") nas fontes do kit. Um `PLAN.md` ou um relatório com os rótulos antigos precisa ter os rótulos renomeados à mão.
+Os rótulos e títulos abaixo são escritos em pt-BR pelas skills e pelos agentes que produzem o formato. Quem **lê** um deles (comandos, o `coordinator`, a `external-clis`) lê só a forma em pt-BR. Da 0.43.0 à 0.45.0 os leitores aceitavam também a forma em inglês, para não quebrar `PLAN.md` e relatórios escritos antes da 0.43.0; a 0.46.0 encerrou essa leitura. Um `PLAN.md` ou um relatório com os rótulos antigos precisa ter os rótulos renomeados à mão.
 
-| pt-BR (escrita e leitura) | Inglês (forma antiga, reprovada) | Quem lê | Quem escreve |
+| pt-BR (escrita e leitura) | Inglês (forma antiga) | Quem lê | Quem escreve |
 |---|---|---|---|
 | `## Decisões necessárias` | `## Decisions needed` | `.commands/plan.md` (página de aprovação) | `implementation-planning`, `implementation-planner` |
 | `### Fatia <n> (<id>)` | `### Slice <n> (<id>)` | `.commands/review.md` | `implementation-planning`, `implementation-planner` |
-| `## Plano` | `## Plan` | `external-clis` (teste de falha de transporte do planejador) | `implementation-planning`, `implementation-planner` |
 | `Status da revisão:` | `Review status:` | `coordinator`, `external-clis` | `code-review`, `reviewer` |
 | `## Achados` | `## Findings` | `coordinator`, `external-clis` | `code-review`, `security-review`, `document-review`, `reviewer`, `document-validator` |
 | `### <SEVERIDADE>: <título>` | `### <SEVERITY>: <title>` | `coordinator`, `external-clis` | `security-review`, `reviewer` |
@@ -315,7 +314,6 @@ Títulos de seção que se repetem nos arquivos de agente e de comando (um nome 
 | Next | Próximo |
 | Worktree | Worktree |
 | External CLI reviewers | Revisores de CLI externos |
-| External CLI planners | Planejadores de CLI externos |
 | Orchestration scope | Escopo de orquestração |
 | Model selection | Seleção de modelo |
 | Memory ownership | Posse da memória |

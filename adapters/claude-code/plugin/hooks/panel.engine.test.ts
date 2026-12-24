@@ -454,7 +454,7 @@ test('27a kit subagent (dh:qa-verifier) is denied a gh write; the reason has the
   await spawnAs($, 'dh:qa-verifier')
   const r = text(await bashAs($, GH, 'ag1'))
   expect(r).toContain('gh pr merge')
-  expect(r).toContain('Só o release-manager ou a sessão principal')
+  expect(r).toContain('Só a sessão principal pode rodá-lo')
   expect(r).toContain('Não tente de novo nem contorne')
   expect(r).toContain('use a ferramenta Grep')
   expect(r).not.toContain('/home/')
@@ -465,15 +465,15 @@ test('27a2 the reason is pt-BR even when project.yaml still says language: en', 
   await spawnAs($, 'dh:qa-verifier')
   const r = text(await bashAs($, 'git push', 'ag1'))
   expect(r).toContain('git push')
-  expect(r).toContain('Só o release-manager ou a sessão principal')
+  expect(r).toContain('Só a sessão principal pode rodá-lo')
   expect(r).toContain('Não tente de novo nem contorne')
   expect(r).toContain('use a ferramenta Grep')
 })
 
-test('27b dh:release-manager is not denied', async ($, on) => {
+test('27b no kit subagent is exempt: dh:builder is denied too', async ($, on) => {
   world(on)
-  await spawnAs($, 'dh:release-manager')
-  expect((await bashAs($, GH, 'ag1')).deny).toBe(undefined)
+  await spawnAs($, 'dh:builder')
+  expect(text(await bashAs($, GH, 'ag1'))).toContain('Só a sessão principal pode rodá-lo')
 })
 
 test('27c the main session (no agentId) is not denied', async ($, on) => {

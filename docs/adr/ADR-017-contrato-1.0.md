@@ -72,3 +72,7 @@ A dívida do `subagentStatusLine` (§5) se cumpriu e o gatilho de revisão (§7)
 ## Emenda de 2026-12-23 (PRD-041)
 
 Decisão do dono: a 2.0.0 marca a visão multi-CLI (`dh abrir`) e sai sem quebra de contrato. É uma exceção à regra de §4, que reservava a versão maior para quebras. Nada se descongela: tudo o que estava congelado continua congelado, o congelamento vale por toda a 2.x e uma quebra agora só entra numa 3.0. Onde este ADR diz "até a 2.0" ou "numa 2.0", leia 3.0.
+
+## Emenda de 2026-12-24 (KIT-E5, v2.4.0)
+
+Decisão do dono: saem os comandos experimentais `/dh:plan-loop`, `/dh:dream` e `/dh:improve` (§4: algo experimental sai numa versão menor). Sai também o subcomando experimental `dh decidir`. Não resta comando experimental; o subcomando de triagem segue experimental. As chaves `plan_loop.wave_cap` e `plan_loop.dispatch_cap`, lidas só pelo `/dh:plan-loop`, saem da lista congelada como resto dele: um `project.yaml` que as tenha continua válido e elas são ignoradas, sem 3.0. O nome `proposals/` continua no layout. O agente `release-manager` sai (agentes são livres, §3); `/dh:release` continua estável. Onde este ADR cita os três comandos como experimentais, inclusive o check do §6, vale esta emenda.

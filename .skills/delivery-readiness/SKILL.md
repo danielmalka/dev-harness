@@ -11,7 +11,7 @@ metadata:
 
 ## Visão geral
 
-Este procedimento transforma uma mudança verificada num pacote de entrega que termina numa frase só: `ready for decision`, ou `not ready` e por quê. Ele reúne a evidência, declara versão e compatibilidade, escreve as notas e a documentação operacional autorizadas e nomeia a implantação e a reversão. Não faz commit, push, tag, publicação nem deploy. A autorização explícita que já exista para essas ações é preservada e repassada a um executor capaz por meio do Coordenador; ela não amplia este papel de preparação.
+Este procedimento transforma uma mudança verificada num pacote de entrega que termina numa frase só: `ready for decision`, ou `not ready` e por quê. Ele reúne a evidência, declara versão e compatibilidade, escreve as notas e a documentação operacional autorizadas e nomeia a implantação e a reversão. Não faz commit, push, tag, publicação nem deploy. A autorização explícita que já exista para essas ações é preservada: quem executa é o Coordenador, na sessão principal, com a autorização explícita do dono (a um subagente `dh:*` o `gh` de escrita e o push são negados); ela não amplia este papel de preparação.
 
 ## Quando usar
 
@@ -53,7 +53,7 @@ Este procedimento transforma uma mudança verificada num pacote de entrega que t
 10. **Declare os segredos e a configuração exigidos só por nome e finalidade.** Nunca ponha no pacote um valor, um token, uma string de conexão ou um host privado. Nomeie de onde se espera que o valor venha.
 11. **Liste os riscos residuais.** Cada um traz impacto, probabilidade em palavras simples, o observável que o revelaria e a mitigação ou o motivo aceito. Um risco sem observável é um risco que ninguém notará a tempo.
 12. **Pare na decisão.** Declare `ready for decision` ou `not ready` com o motivo bloqueante. Nomeie as ações remotas ou irreversíveis exatas que o próximo passo tomaria e a autorização de que cada uma precisa. Não as execute.
-13. **Encaminhe ao Coordenador a execução já autorizada.** Forneça a ação exata, o alvo, a autorização existente e os pré-requisitos restantes para o despacho a um executor capaz. Não peça de novo a mesma autorização e não execute a partir deste procedimento de preparação. Um pipeline verde ou a aprovação do plano, sozinhos, não autorizam publicar. Reporte a preparação separadamente de qualquer evidência de execução devolvida depois.
+13. **Encaminhe ao Coordenador a execução já autorizada.** Forneça a ação exata, o alvo, a autorização existente e os pré-requisitos restantes: quem executa é o Coordenador, na sessão principal, com a autorização explícita do dono, nunca um subagente `dh:*` (o `gh` de escrita e o push lhe são negados). Não peça de novo a mesma autorização e não execute a partir deste procedimento de preparação. Um pipeline verde ou a aprovação do plano, sozinhos, não autorizam publicar. Reporte a preparação separadamente de qualquer evidência de execução devolvida depois.
 14. **Reporte, não registre.** Fatos, evidências, incidentes e pendências voltam ao Coordenador, que é o único a escrever `.harness/MEMORY.md`, `.harness/EPOCHAL.md` e `.harness/RISKS.md`. O pacote em si fica em `.harness/tasks/<id>/`, ou no caminho nomeado no conjunto de escrita do despacho. Nunca escreva fora do conjunto de escrita autorizado.
 15. **Escreva o corpo do commit como por quê, o quê, como.** Declare por que a mudança existe, o que mudou e como foi provada, nomeando a checagem que rodou; o cabeçalho do Conventional Commits permanece como o `AGENTS.md` define.
 16. **Copie a evidência para o corpo do PR.** Quem revisa precisa ver a prova sem abrir `.harness/`, então um caminho de `.harness/` nunca é a única prova. Registre o que foi observado antes (quando existe: defeito ou comportamento que mudou) e depois, as checagens com o resultado e o que não rodou; prefira a funcionalidade rodando (comando e saída, requisição e resposta, o que a tela mostra) à saída de testes. Valem os limites do item 10: nada de segredo, dado pessoal ou host privado. Imagem só já sem dado sensível, anexada com `gh pr create --attach` quando o `gh` tiver a opção (o link pode abrir fora do repositório privado); sem a opção, descreva em texto e não faça commit de captura só para o PR. O texto do PR é em inglês:
@@ -204,7 +204,7 @@ Entrada: endpoint de redefinição de senha, QA verde, um achado médio de revis
 
 ## Relacionado
 
-Papéis: `release-manager`, `builder`, `docs-guide`, `qa-verifier`, `coordinator`. Comandos: `/dh:release`, `/dh:document`. Skills: `regression-testing`, `code-review`, `security-review`, `data-migrations`, `context-handoff`.
+Papéis: `coordinator`, `builder`, `docs-guide`, `qa-verifier`. Comandos: `/dh:release`, `/dh:document`. Skills: `regression-testing`, `code-review`, `security-review`, `data-migrations`, `context-handoff`.
 
 ## Caso de prova
 

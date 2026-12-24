@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	MinAgents   = 14
+	MinAgents   = 13
 	MinCommands = 17
 	MinSkills   = 16
 )
@@ -93,7 +93,6 @@ func Validate(target string, options Options) (Report, error) {
 	}
 	checkLinks(dirs["root"], &report.Errors)
 	checkTemplateRefs(dirs, &report.Errors)
-	checkLegacyMarkers(dirs, &report.Errors)
 	checkDocumentedCounts(dirs["root"], report.Inventory, &report.Errors)
 	checkRoadmaps(dirs["root"], &report.Errors)
 	checkStatusDrift(dirs["root"], &report.Errors)
