@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -162,7 +163,7 @@ func TestLinkSymlinkSpellings(t *testing.T) {
 		t.Skip("symlink unsupported")
 	}
 	// legacy entry saved under the symlinked spelling
-	if err := os.WriteFile(filepath.Join(home, "config.yaml"), []byte("projects:\n  \""+link+"\": p\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(home, "config.yaml"), []byte("projects:\n  "+strconv.Quote(link)+": p\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Link(home, real, "p", false); err != nil {
@@ -172,7 +173,7 @@ func TestLinkSymlinkSpellings(t *testing.T) {
 	if len(c.Projects) != 1 || c.Projects[mustCanon(t, real)] != "p" {
 		t.Fatalf("projects = %v", c.Projects)
 	}
-	if err := os.WriteFile(filepath.Join(home, "config.yaml"), []byte("projects:\n  \""+link+"\": p\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(home, "config.yaml"), []byte("projects:\n  "+strconv.Quote(link)+": p\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Link(home, link, "", true); err != nil {

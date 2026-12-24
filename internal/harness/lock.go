@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 )
 
@@ -49,7 +50,9 @@ func lockNamed(dir, name string) (func(), error) {
 				}
 			}, nil
 		}
-		if !errors.Is(err, os.ErrExist) {
+		// On Windows, a lock that another process is removing answers "access denied" until it is gone: busy too.
+		pending := runtime.GOOS == "windows" && errors.Is(err, os.ErrPermission)
+		if !errors.Is(err, os.ErrExist) && !pending {
 			return nil, err
 		}
 		if !removedStale && staleLock(path) {
@@ -58,6 +61,9 @@ func lockNamed(dir, name string) (func(), error) {
 			continue
 		}
 		if time.Now().After(deadline) {
+			if pending { // still denied: a real permission problem
+				return nil, err
+			}
 			return nil, fmt.Errorf("tempo esgotado esperando %s (há outro processo dh rodando? se não, apague o arquivo)", path)
 		}
 		time.Sleep(50 * time.Millisecond)
