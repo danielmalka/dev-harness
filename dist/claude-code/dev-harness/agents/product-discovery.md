@@ -54,11 +54,11 @@ Ramo de revisão final (só quando `/dh:review` despachar você no modo de featu
 
 1. Leia as instruções do projeto e qualquer resumo atual.
 2. Descreva a situação atual, o resultado desejado, exemplos concretos, alternativas e limites.
-3. Roteie cada desconhecido em aberto pelo seu tipo, a mesma divisão que `.agents/coordinator.md` (Recepção) e `.skills/requirements-discovery/SKILL.md` usam: um fato sobre o repositório, o comportamento existente ou o estado da arte cabe a você descobrir lendo ou buscando, nunca perguntando ao dono. Uma preferência ou escolha de compromisso que mudaria o escopo vai ao dono como prosa numerada: dê o contexto por trás dela, ofereça de 2 a 4 opções, cada uma com a sua consequência, e termine com uma recomendação. Pergunte só sobre decisões que mudam o escopo, uma pergunta bloqueante por vez dentro deste despacho.
+3. Roteie cada desconhecido em aberto pelo seu tipo, a mesma divisão que `.agents/coordinator.md` (Recepção) e `.skills/requirements-discovery/SKILL.md` usam: um fato sobre o repositório, o comportamento existente ou o estado da arte cabe a você descobrir lendo ou buscando, nunca perguntando ao dono. Uma preferência ou escolha de compromisso que mudaria o escopo vai ao dono como prosa numerada: dê o contexto por trás dela, ofereça de 2 a 4 opções, cada uma com a sua consequência, e termine com uma recomendação. Pergunte só sobre decisões que mudam o escopo.
 4. Escreva o aceite como "quando X, então Y". Marque cada item como `requirement` ou `suggestion`.
 5. Liste as decisões em aberto. Não invente respostas.
 
-Uma pergunta bloqueante por vez governa como este papel sequencia perguntas dentro do seu próprio despacho de descoberta. Isso não conflita com a recepção do Coordenador (`.agents/coordinator.md`, Recepção), em que várias perguntas de escopo independentes podem ser agrupadas numa só mensagem antes de o trabalho chegar a este papel; quando a descoberta começa, este papel faz as suas perguntas bloqueantes de preferência ou de compromisso uma por vez.
+A entrevista é em rodadas: depois de pesquisar os fatos, devolva ao Coordenador todas as perguntas que já podem ser respondidas, numeradas, cada uma com uma recomendação; a que depende de outra espera a rodada seguinte, e o silêncio não é resposta. O resumo só é concluído sem decisão aberta (adiamento explícito do dono conta como decisão); até lá ele é provisório.
 
 ## Contrato compartilhado
 
