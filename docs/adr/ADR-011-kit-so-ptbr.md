@@ -82,3 +82,7 @@ Origem: decisão do Malka, 2026-12-05.
 - A conversa com o operador e os registros do kit (`MEMORY.md`, PRD, ADR, templates) continuam em pt-BR, como D1 já diz.
 - A chave `conventions.code_language` sai do kit na 0.69.0: do schema e da validação (`internal/harness/project.go`), do `/dh:setup`, dos perfis, das skills, do Coordenador e dos docs. O `dh doctor` deixa de validá-la. Uma chave antiga no `project.yaml` é lida, ignorada e nunca reescrita, e o `dh doctor` avisa sem falhar nem mudar o exit, como já faz com a `language` antiga (D3): `` `conventions.code_language` não existe mais e é ignorada (commits e comentários de código são sempre em inglês); pode apagar a linha de <arquivo> ``.
 - Consequência: um projeto que tinha `conventions.code_language: pt-br`, ou um arquivo de diretriz pedindo commits em português, passa a ter commits e comentários novos em inglês. O Coordenador não resolve mais a fonte do idioma nem a grava no `MEMORY.md`; o `builder`, o `debugger`, o `qa-verifier` e o `release-manager` aplicam a regra fixa.
+
+## 8. Emenda de 2026-12-24 (KIT-E5, v2.4.0): sai a trava de formato
+
+Decisão do dono: o `dh validate` deixa de barrar os marcadores do formato antigo em inglês; `internal/kit/legacy_markers.go` e o teste dele saem. A regra não muda: o kit continua só em pt-BR e o inglês fica nos identificadores. Ela passa a depender de revisão. Os demais checks do `validate` continuam.
