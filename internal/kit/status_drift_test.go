@@ -3,6 +3,7 @@ package kit
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -93,7 +94,7 @@ func TestStatusDriftGlobalProject(t *testing.T) {
 	if errs := drift(root); len(errs) != 0 { // not registered: none, silent
 		t.Fatalf("unregistered: got %v", errs)
 	}
-	w(filepath.Join(home, "config.yaml"), "projects:\n  \""+root+"\": p\n")
+	w(filepath.Join(home, "config.yaml"), "projects:\n  "+strconv.Quote(root)+": p\n")
 	if errs := drift(root); len(errs) != 1 || !strings.Contains(errs[0], "os 1 tickets ligados estão concluídos") {
 		t.Fatalf("global drift: got %v", errs)
 	}

@@ -195,7 +195,7 @@ func TestMemoryAndFactsOnAHarnessDirShowTheProjectCommand(t *testing.T) {
 		{"facts", "check", hd},
 	} {
 		code, _, e := dh(t, args...)
-		want := "rode (sintaxe de shell POSIX): dh " + strings.Join(append(append([]string{}, args[:len(args)-1]...), repo), " ")
+		want := "rode (sintaxe de shell POSIX): dh " + strings.Join(append(append([]string{}, args[:len(args)-1]...), shellQuote(repo)), " ")
 		if code != 1 || !strings.Contains(e, hd+" é um harness dir, não a pasta do projeto") || !strings.Contains(e, want) || strings.Contains(e, "/dh:setup") {
 			t.Errorf("%v: %d %q (want %q)", args, code, e, want)
 		}
@@ -208,7 +208,7 @@ func TestMemoryAndFactsOnAHarnessDirShowTheProjectCommand(t *testing.T) {
 	}
 	global := filepath.Join(home, "projects", "repo")
 	code, _, e := dh(t, "memory", "write", "--expect", "absent", global)
-	if want := "rode (sintaxe de shell POSIX): dh memory write --expect absent " + project; code != 1 || !strings.Contains(e, "é um harness dir") || !strings.Contains(e, want) {
+	if want := "rode (sintaxe de shell POSIX): dh memory write --expect absent " + shellQuote(project); code != 1 || !strings.Contains(e, "é um harness dir") || !strings.Contains(e, want) {
 		t.Errorf("global: %d %q (want %q)", code, e, want)
 	}
 
@@ -267,7 +267,7 @@ func TestHarnessDirOfADuplicatedNamePointsToProjects(t *testing.T) {
 	if err := os.MkdirAll(other, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	cfg := "projects:\n  \"" + repo + "\": repo\n  \"" + other + "\": repo\n"
+	cfg := "projects:\n  " + strconv.Quote(repo) + ": repo\n  " + strconv.Quote(other) + ": repo\n"
 	if err := os.WriteFile(filepath.Join(home, "config.yaml"), []byte(cfg), 0o600); err != nil {
 		t.Fatal(err)
 	}

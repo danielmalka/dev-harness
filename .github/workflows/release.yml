@@ -1,0 +1,55 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+  # Dry run for changes to this file: assembles and checks the assets, never publishes.
+  pull_request:
+    paths: [.github/workflows/release.yml]
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+  assets:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The committed binaries are what gets published; nothing is rebuilt here.
+      - name: Assemble release assets
+        run: |
+          mkdir "$RUNNER_TEMP/release"
+          bin=dist/claude-code/dev-harness/bin
+          for p in linux_amd64 linux_arm64 darwin_amd64 darwin_arm64; do
+            cp "$bin/$p/dh" "$RUNNER_TEMP/release/dh-$p"
+          done
+          cp "$bin/windows_amd64/dh.exe" "$RUNNER_TEMP/release/dh-windows_amd64.exe"
+          cd "$RUNNER_TEMP/release"
+          sha256sum dh-* > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          ls -l
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+  publish:
+    needs: assets
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum -c SHA256SUMS
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes "Prebuilt dh binaries and SHA256SUMS." \
+            dh-linux_amd64 dh-linux_arm64 dh-darwin_amd64 dh-darwin_arm64 \
+            dh-windows_amd64.exe SHA256SUMS

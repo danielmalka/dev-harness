@@ -14,6 +14,14 @@ import (
 
 // TestMain keeps every test in this package off the real ~/.harness.
 func TestMain(m *testing.M) {
+	// macOS links /var to /private/var and Windows runners give TEMP in 8.3 form, while dh and git report the real path.
+	real, err := filepath.EvalSymlinks(os.TempDir())
+	if err != nil {
+		panic(err)
+	}
+	for _, k := range []string{"TMPDIR", "TMP", "TEMP"} {
+		os.Setenv(k, real)
+	}
 	d, err := os.MkdirTemp("", "dh-cmd-test-")
 	if err != nil {
 		panic(err)

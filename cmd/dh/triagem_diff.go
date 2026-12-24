@@ -7,7 +7,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 )
 
@@ -279,9 +278,36 @@ func criticalPaths(guide, base string, files []fileSig) string {
 	return "não"
 }
 
-func runGate(cmdline string) (int, string) {
+// gateRefusal rejects a `;` that cmd.exe would not treat as a separator, so the commands after it would silently not run.
+// Only double quotes protect in cmd, and `^x` outside them consumes x.
+func gateRefusal(goos, cmdline string) string {
+	if goos != "windows" {
+		return ""
+	}
+	quoted := false
+	for i := 0; i < len(cmdline); i++ {
+		switch cmdline[i] {
+		case '"':
+			quoted = !quoted
+		case '^':
+			if !quoted {
+				i++
+			}
+		case ';':
+			if !quoted {
+				return "recusado no Windows: o cmd não separa comandos com `;`; troque por `&&`"
+			}
+		}
+	}
+	return ""
+}
+
+func runGate(goos, cmdline string) (int, string) {
+	if msg := gateRefusal(goos, cmdline); msg != "" {
+		return 1, msg
+	}
 	var cmd *exec.Cmd
-	if runtime.GOOS == "windows" {
+	if goos == "windows" {
 		cmd = exec.Command("cmd", "/C", cmdline)
 	} else {
 		cmd = exec.Command("sh", "-c", cmdline)

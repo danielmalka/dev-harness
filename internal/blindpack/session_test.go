@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -27,7 +28,7 @@ func TestSaveRequestPrivate(t *testing.T) {
 	}
 	for p, want := range map[string]os.FileMode{sess: 0o700, path: 0o600} {
 		info, err := os.Stat(p)
-		if err != nil || info.Mode().Perm() != want {
+		if err != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != want) { // Windows has no POSIX modes
 			t.Fatalf("%s: mode %v, want %v (%v)", p, info.Mode().Perm(), want, err)
 		}
 	}

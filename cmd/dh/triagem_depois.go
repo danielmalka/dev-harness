@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/danielmalka/dev-harness/internal/blindpack"
@@ -52,7 +53,7 @@ func triagemDepois(a depoisArgs, stdout io.Writer) error {
 	default:
 		fmt.Fprintln(gateOut, "gate:")
 		for _, g := range gates {
-			code, tail := runGate(g.value)
+			code, tail := runGate(runtime.GOOS, g.value)
 			codes[g.key] = code
 			fmt.Fprintf(gateOut, "  %s: %s -> saída %d", g.key, g.value, code)
 			if code != 0 {

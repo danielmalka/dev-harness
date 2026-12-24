@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -32,9 +33,9 @@ func report(t *testing.T, repo, home, settings string) string {
 func TestHarnessRepoRegistered(t *testing.T) {
 	repo, home := t.TempDir(), t.TempDir()
 	mk(t, filepath.Join(repo, ".harness", "project.yaml"), "x\n")
-	mk(t, filepath.Join(home, "config.yaml"), "projects:\n  \""+repo+"\": p\n")
+	mk(t, filepath.Join(home, "config.yaml"), "projects:\n  "+strconv.Quote(repo)+": p\n")
 	out := report(t, repo, home, filepath.Join(t.TempDir(), "none.json"))
-	for _, want := range []string{"home: " + home, "mode: repo", "dir: " + repo + "/.harness", "project.yaml: presente", "MEMORY.md: ausente"} {
+	for _, want := range []string{"home: " + home, "mode: repo", "dir: " + filepath.Join(repo, ".harness"), "project.yaml: presente", "MEMORY.md: ausente"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}
@@ -50,23 +51,23 @@ func TestHarnessUnregisteredAndBoth(t *testing.T) {
 	repo, home := t.TempDir(), t.TempDir()
 	mk(t, filepath.Join(repo, ".harness", "project.yaml"), "x\n")
 	out := report(t, repo, home, "")
-	if !strings.Contains(out, "aviso: "+repo+" não está registrado em "+home+"/config.yaml: não aparece em dh projects até o dh link") {
+	if !strings.Contains(out, "aviso: "+repo+" não está registrado em "+filepath.Join(home, "config.yaml")+": não aparece em dh projects até o dh link") {
 		t.Errorf("no unregistered warning:\n%s", out)
 	}
-	mk(t, filepath.Join(home, "config.yaml"), "projects:\n  \""+repo+"\": p\n")
+	mk(t, filepath.Join(home, "config.yaml"), "projects:\n  "+strconv.Quote(repo)+": p\n")
 	os.MkdirAll(filepath.Join(home, "projects", "p"), 0o755)
 	out = report(t, repo, home, "")
-	if !strings.Contains(out, "mode: repo") || !strings.Contains(out, "aviso: "+repo+"/.harness e "+home+"/projects/p existem os dois: vale o interno") {
+	if !strings.Contains(out, "mode: repo") || !strings.Contains(out, "aviso: "+filepath.Join(repo, ".harness")+" e "+filepath.Join(home, "projects", "p")+" existem os dois: vale o interno") {
 		t.Errorf("no both warning:\n%s", out)
 	}
 }
 
 func TestHarnessGlobalAndNone(t *testing.T) {
 	repo, home := t.TempDir(), t.TempDir()
-	mk(t, filepath.Join(home, "config.yaml"), "projects:\n  \""+repo+"\": p\n")
+	mk(t, filepath.Join(home, "config.yaml"), "projects:\n  "+strconv.Quote(repo)+": p\n")
 	mk(t, filepath.Join(home, "projects", "p", "project.yaml"), "x\n")
 	out := report(t, repo, home, "")
-	if !strings.Contains(out, "mode: global") || !strings.Contains(out, "dir: "+home+"/projects/p") || strings.Contains(out, "aviso") {
+	if !strings.Contains(out, "mode: global") || !strings.Contains(out, "dir: "+filepath.Join(home, "projects", "p")) || strings.Contains(out, "aviso") {
 		t.Errorf("global:\n%s", out)
 	}
 	moved := t.TempDir() // R6: repo moved, old path stays in the map
@@ -85,7 +86,7 @@ func TestHarnessLocalYamlIgnore(t *testing.T) {
 		t.Skip("git init failed")
 	}
 	mk(t, filepath.Join(repo, ".harness", "local.yaml"), "x\n")
-	mk(t, filepath.Join(home, "config.yaml"), "projects:\n  \""+repo+"\": p\n")
+	mk(t, filepath.Join(home, "config.yaml"), "projects:\n  "+strconv.Quote(repo)+": p\n")
 	const warn = "aviso: .harness/local.yaml não está ignorado pelo git"
 	if out := report(t, repo, home, ""); !strings.Contains(out, warn) {
 		t.Errorf("want warning:\n%s", out)
@@ -105,7 +106,7 @@ func TestHarnessSettingsHint(t *testing.T) {
 	mk(t, filepath.Join(repo, ".harness", "project.yaml"), "x\n")
 	const hint = "dica: ~/.claude/settings.json não tem entrada em permissions.additionalDirectories que cubra " // + home
 	settings := filepath.Join(cfgDir, "settings.json")
-	if out := report(t, repo, home, settings); !strings.Contains(out, hint+home+`; acrescente "`+home+`" (o dh nunca escreve esse arquivo)`) {
+	if out := report(t, repo, home, settings); !strings.Contains(out, hint+home+`; acrescente `+strconv.Quote(home)+` (o dh nunca escreve esse arquivo)`) {
 		t.Errorf("missing file: want hint:\n%s", out)
 	}
 	mk(t, settings, `{"permissions":{"additionalDirectories":["/elsewhere"]}}`)
@@ -116,7 +117,7 @@ func TestHarnessSettingsHint(t *testing.T) {
 	if out := report(t, repo, home, settings); !strings.Contains(out, "não pôde ser lido") {
 		t.Errorf("bad json: want parse hint:\n%s", out)
 	}
-	mk(t, settings, `{"permissions":{"additionalDirectories":["`+home+`"]}}`)
+	mk(t, settings, `{"permissions":{"additionalDirectories":[`+strconv.Quote(home)+`]}}`)
 	if out := report(t, repo, home, settings); strings.Contains(out, "dica:") {
 		t.Errorf("covered: unexpected hint:\n%s", out)
 	}
@@ -129,6 +130,7 @@ func TestHarnessSettingsHint(t *testing.T) {
 	// "~/..." entries expand against the user home
 	uh := t.TempDir()
 	t.Setenv("HOME", uh)
+	t.Setenv("USERPROFILE", uh)
 	mk(t, settings, `{"permissions":{"additionalDirectories":["~/.harness"]}}`)
 	if out := report(t, repo, filepath.Join(uh, ".harness"), settings); strings.Contains(out, "dica:") {
 		t.Errorf("tilde entry: unexpected hint:\n%s", out)
@@ -151,7 +153,8 @@ func TestHarnessUnknownHome(t *testing.T) {
 func TestSettingsHintSuggestsCustomHome(t *testing.T) {
 	uh, custom := t.TempDir(), t.TempDir()
 	t.Setenv("HOME", uh)
-	if h := settingsHint(filepath.Join(uh, "none.json"), custom); !strings.Contains(h, `acrescente "`+custom+`"`) {
+	t.Setenv("USERPROFILE", uh)
+	if h := settingsHint(filepath.Join(uh, "none.json"), custom); !strings.Contains(h, "acrescente "+strconv.Quote(custom)) {
 		t.Errorf("custom home: %s", h)
 	}
 	if h := settingsHint(filepath.Join(uh, "none.json"), filepath.Join(uh, ".harness")); !strings.Contains(h, `acrescente "~/.harness"`) {
@@ -172,7 +175,7 @@ func TestHarnessPdocsOnlyNoBothWarning(t *testing.T) {
 	for name, items := range combos {
 		repo, home := t.TempDir(), t.TempDir()
 		mk(t, filepath.Join(repo, ".harness", "project.yaml"), "x\n")
-		mk(t, filepath.Join(home, "config.yaml"), "projects:\n  \""+repo+"\": p\n")
+		mk(t, filepath.Join(home, "config.yaml"), "projects:\n  "+strconv.Quote(repo)+": p\n")
 		g := filepath.Join(home, "projects", "p")
 		for _, it := range items {
 			if strings.HasSuffix(it, "/") {
@@ -199,7 +202,7 @@ func TestHarnessSymlinkedCwd(t *testing.T) {
 		t.Skip("symlinks unavailable")
 	}
 	mk(t, filepath.Join(real, ".harness", "project.yaml"), "x\n")
-	mk(t, filepath.Join(home, "config.yaml"), "projects:\n  \""+real+"\": p\n")
+	mk(t, filepath.Join(home, "config.yaml"), "projects:\n  "+strconv.Quote(real)+": p\n")
 	os.MkdirAll(filepath.Join(home, "projects", "p"), 0o755)
 	out := report(t, link, home, "")
 	if strings.Contains(out, "não está registrado") || !strings.Contains(out, "existem os dois") {
@@ -276,7 +279,7 @@ func TestHarnessFactsSize(t *testing.T) {
 func TestLegacyLanguageWarnsWithoutFailingAndNeverRewritesTheFiles(t *testing.T) {
 	repo, home := t.TempDir(), t.TempDir()
 	project := "language: en\nprofile: none\n"
-	cfg := "language: en\nprojects:\n  \"" + repo + "\": p\n"
+	cfg := "language: en\nprojects:\n  " + strconv.Quote(repo) + ": p\n"
 	mk(t, filepath.Join(repo, ".harness", "project.yaml"), project)
 	mk(t, filepath.Join(home, "config.yaml"), cfg)
 	var b bytes.Buffer
@@ -299,7 +302,7 @@ func TestLegacyLanguageWarnsWithoutFailingAndNeverRewritesTheFiles(t *testing.T)
 func TestNoLegacyLanguageNoWarning(t *testing.T) {
 	repo, home := t.TempDir(), t.TempDir()
 	mk(t, filepath.Join(repo, ".harness", "project.yaml"), "profile: none\nconventions:\n  other: 1\n")
-	mk(t, filepath.Join(home, "config.yaml"), "mode: repo\nprojects:\n  \""+repo+"\": p\n")
+	mk(t, filepath.Join(home, "config.yaml"), "mode: repo\nprojects:\n  "+strconv.Quote(repo)+": p\n")
 	out := report(t, repo, home, "")
 	if strings.Contains(out, "language") || strings.Contains(out, "erro:") {
 		t.Errorf("sem linha antiga não há aviso nem erro:\n%s", out)
@@ -313,7 +316,7 @@ func TestLegacyCodeLanguageWarnsWithoutFailingAndNeverRewritesTheFile(t *testing
 		path := filepath.Join(repo, ".harness", "project.yaml")
 		body := "conventions:\n  code_language: " + value + "\n"
 		mk(t, path, body)
-		mk(t, filepath.Join(home, "config.yaml"), "projects:\n  \""+repo+"\": p\n")
+		mk(t, filepath.Join(home, "config.yaml"), "projects:\n  "+strconv.Quote(repo)+": p\n")
 		t.Setenv("DH_HOME", home)
 		cwd, err := os.Getwd()
 		if err != nil {

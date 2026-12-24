@@ -50,6 +50,10 @@ func SaveConfig(home string, c Config) error {
 			if c.Worktree != old.Worktree {
 				raw = scalarKeep("worktree", c.Worktree, s)
 			}
+		case "ai_mention_guard":
+			if c.AIMentionGuard != old.AIMentionGuard {
+				raw = scalarKeep("ai_mention_guard", c.AIMentionGuard, s)
+			}
 		case "reviewers":
 			if c.ReviewersRaw != old.ReviewersRaw {
 				raw = nl(c.ReviewersRaw)
@@ -67,6 +71,9 @@ func SaveConfig(home string, c Config) error {
 	}
 	if !have["worktree"] {
 		tail += scalarLine("worktree", c.Worktree)
+	}
+	if !have["ai_mention_guard"] {
+		tail += scalarLine("ai_mention_guard", c.AIMentionGuard)
 	}
 	if !have["reviewers"] {
 		tail += nl(c.ReviewersRaw)

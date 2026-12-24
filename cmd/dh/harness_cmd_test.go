@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -242,7 +243,7 @@ func TestHarnessPathMetricsField(t *testing.T) {
 func TestConfigCommand(t *testing.T) {
 	env(t)
 	code, out, _ := dh(t, "config")
-	if code != 0 || out != "mode: \nworktree: \n" {
+	if code != 0 || out != "mode: \nworktree: \nai_mention_guard: off\n" {
 		t.Fatalf("empty: %d %q", code, out)
 	}
 	for _, a := range [][]string{{"mode", "global"}, {"worktree", "always"}} {
@@ -250,11 +251,23 @@ func TestConfigCommand(t *testing.T) {
 			t.Fatalf("set %v: %s", a, e)
 		}
 	}
-	if _, out, _ = dh(t, "config"); out != "mode: global\nworktree: always\n" {
+	if _, out, _ = dh(t, "config"); out != "mode: global\nworktree: always\nai_mention_guard: off\n" {
 		t.Errorf("text: %q", out)
 	}
-	if _, out, _ = dh(t, "config", "--json"); out != `{"mode":"global","worktree":"always"}`+"\n" {
+	if _, out, _ = dh(t, "config", "--json"); out != `{"mode":"global","worktree":"always","ai_mention_guard":"off"}`+"\n" {
 		t.Errorf("json: %q", out)
+	}
+	if code, _, e := dh(t, "config", "set", "ai_mention_guard", "on"); code != 0 {
+		t.Fatalf("set guard: %s", e)
+	}
+	if _, out, _ = dh(t, "config", "--json"); out != `{"mode":"global","worktree":"always","ai_mention_guard":"on"}`+"\n" {
+		t.Errorf("guard json: %q", out)
+	}
+	if code, _, e := dh(t, "config", "set", "ai_mention_guard", "yes"); code != 1 || e == "" {
+		t.Errorf("invalid guard: %d %q", code, e)
+	}
+	if code, _, _ := dh(t, "config", "unset", "ai_mention_guard"); code != 0 {
+		t.Error("unset guard")
 	}
 	if code, _, e := dh(t, "config", "set", "mode", "foo"); code != 1 || e == "" {
 		t.Errorf("invalid: %d %q", code, e)
@@ -262,7 +275,7 @@ func TestConfigCommand(t *testing.T) {
 	if code, _, _ := dh(t, "config", "unset", "worktree"); code != 0 {
 		t.Error("unset")
 	}
-	if _, out, _ = dh(t, "config"); out != "mode: global\nworktree: \n" {
+	if _, out, _ = dh(t, "config"); out != "mode: global\nworktree: \nai_mention_guard: off\n" {
 		t.Errorf("after unset: %q", out)
 	}
 }
@@ -276,7 +289,7 @@ func TestConfigSetLanguageIsUnknownKeyLikeFoo(t *testing.T) {
 	if codeLang == 0 || codeLang != codeFoo {
 		t.Fatalf("exit: language=%d foo=%d", codeLang, codeFoo)
 	}
-	if strings.Replace(errLang, `"language"`, `"foo"`, 1) != errFoo || !strings.Contains(errLang, `chave desconhecida "language" (mode, worktree)`) {
+	if strings.Replace(errLang, `"language"`, `"foo"`, 1) != errFoo || !strings.Contains(errLang, `chave desconhecida "language" (mode, worktree, ai_mention_guard)`) {
 		t.Errorf("mensagens:\n  language: %q\n  foo:      %q", errLang, errFoo)
 	}
 	if code, _, e := dh(t, "config", "unset", "language"); code == 0 || !strings.Contains(e, "chave desconhecida") {
@@ -341,13 +354,13 @@ func TestConfigReadsLegacyDashboardSpritesWithWarning(t *testing.T) {
 	os.MkdirAll(home, 0o755)
 	os.WriteFile(p, []byte(legacy), 0o600)
 	code, out, e := dh(t, "config")
-	if code != 0 || out != "mode: global\nworktree: \n" {
+	if code != 0 || out != "mode: global\nworktree: \nai_mention_guard: off\n" {
 		t.Fatalf("legacy config: %d %q %q", code, out, e)
 	}
 	if !strings.Contains(e, "aviso: `dashboard.sprites` não existe mais e é ignorada") || !strings.Contains(e, p) {
 		t.Errorf("warning: %q", e)
 	}
-	if code, out, _ := dh(t, "config", "--json"); code != 0 || out != `{"mode":"global","worktree":"on-request"}`+"\n" {
+	if code, out, _ := dh(t, "config", "--json"); code != 0 || out != `{"mode":"global","worktree":"on-request","ai_mention_guard":"off"}`+"\n" {
 		t.Errorf("json: %d %q", code, out)
 	}
 	if code, _, e := dh(t, "config", "set", "worktree", "always"); code != 0 {
@@ -418,7 +431,7 @@ func TestHarnessPathGlobalEmptyAndKeys(t *testing.T) {
 		t.Errorf("unexpected key set: %d keys", len(g.raw))
 	}
 	cfg := filepath.Join(home, "config.yaml")
-	os.WriteFile(cfg, []byte("mode: repo\nprojects:\n  \""+repo+"\": ../x\n"), 0o600)
+	os.WriteFile(cfg, []byte("mode: repo\nprojects:\n  "+strconv.Quote(repo)+": ../x\n"), 0o600)
 	before := snap()
 	if g := hp(t, repo); g.Global != "" || g.Pdocs != "" {
 		t.Errorf("invalid name: global %q pdocs %q", g.Global, g.Pdocs)

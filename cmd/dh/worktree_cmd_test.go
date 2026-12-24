@@ -100,7 +100,7 @@ func TestR1_R2_R3_ConfigSetUnsetWorktree(t *testing.T) {
 func TestR4_ConfigShowsWorktree(t *testing.T) {
 	_, repo := env(t)
 	_, out, _ := dh(t, "config")
-	if !strings.HasSuffix(out, "worktree: \n") {
+	if !strings.HasSuffix(out, "worktree: \nai_mention_guard: off\n") {
 		t.Errorf("absent text: %q", out)
 	}
 	_, out, _ = dh(t, "config", "--json")
@@ -113,7 +113,7 @@ func TestR4_ConfigShowsWorktree(t *testing.T) {
 	}
 	dh(t, "config", "set", "worktree", "always")
 	_, out, _ = dh(t, "config")
-	if !strings.HasSuffix(out, "worktree: always\n") {
+	if !strings.HasSuffix(out, "worktree: always\nai_mention_guard: off\n") {
 		t.Errorf("set text: %q", out)
 	}
 	_, out, _ = dh(t, "config", "--json")

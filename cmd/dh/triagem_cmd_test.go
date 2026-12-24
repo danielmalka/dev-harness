@@ -22,7 +22,7 @@ func triagemGit(t *testing.T, repo string, args ...string) {
 // triagemRepo is a repo in mode repo (.harness/project.yaml) with a committed REVIEW.md, a private DH_HOME and TMPDIR.
 func triagemRepo(t *testing.T) (repo, metrics string) {
 	t.Helper()
-	return triagemRepoWith(t, "review_guide: REVIEW.md\ncommands:\n  test:\n    value: exit 0\n    source: x\n  lint:\n    value: null\n  validate:\n    value: \"echo broken; exit 3\"\n  run:\n    value: exit 9\n", triagemGuide)
+	return triagemRepoWith(t, "review_guide: REVIEW.md\ncommands:\n  test:\n    value: exit 0\n    source: x\n  lint:\n    value: null\n  validate:\n    value: \"echo broken && exit 3\"\n  run:\n    value: exit 9\n", triagemGuide)
 }
 
 func triagemRepoWith(t *testing.T, yaml, guide string) (repo, metrics string) {
@@ -97,7 +97,7 @@ func TestTriagemThreeCalls(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("depois: %d %s", code, e)
 	}
-	for _, want := range []string{"arquivos: 3, linhas: ", "dentro do limite", `V1 ("token" em a.go)`, "V4 (caminho hooks/h.ts)", "caminho crítico tocado: sim (hooks/**)", "test: exit 0 -> saída 0", "validate: echo broken; exit 3 -> saída 3 (broken)"} {
+	for _, want := range []string{"arquivos: 3, linhas: ", "dentro do limite", `V1 ("token" em a.go)`, "V4 (caminho hooks/h.ts)", "caminho crítico tocado: sim (hooks/**)", "test: exit 0 -> saída 0", "validate: echo broken && exit 3 -> saída 3 (broken)"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("depois lacks %q:\n%s", want, out)
 		}

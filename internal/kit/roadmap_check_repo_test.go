@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -69,6 +70,9 @@ func TestCopiedTreeMutations(t *testing.T) {
 	}
 	src := repoRoot(t)
 	bin := filepath.Join(t.TempDir(), "dh")
+	if runtime.GOOS == "windows" {
+		bin += ".exe"
+	}
 	build := exec.Command("go", "build", "-o", bin, "./cmd/dh")
 	build.Dir = src
 	if out, err := build.CombinedOutput(); err != nil {

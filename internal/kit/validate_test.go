@@ -223,7 +223,7 @@ func TestPrivatePathsSkipEvalsBaselinesAndResults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined := strings.Join(report.Errors, "\n")
+	joined := filepath.ToSlash(strings.Join(report.Errors, "\n"))
 	if strings.Contains(joined, "evals/baselines") || strings.Contains(joined, "evals/results") {
 		t.Fatalf("errors = %v, want baselines/results skipped", report.Errors)
 	}

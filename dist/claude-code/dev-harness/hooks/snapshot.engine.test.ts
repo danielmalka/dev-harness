@@ -41,6 +41,7 @@ function world(on: any, o: Opts = {}) {
     // `dh harness-path --json <dir>` answers o.harness (JSON) or fails like a dh without the subcommand.
     // git (repo root lookups) answers "not a repository": the mod falls back to the dir itself.
     if (e.argv[0] === 'git') return { value: { exitCode: 128, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as any
+    if (e.argv[1] === 'config') return { value: { exitCode: 0, stdout: '{"ai_mention_guard":"on"}', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as any
     if (e.argv[1] === 'harness-path') return { value: { exitCode: o.harness ? 0 : 2, stdout: o.harness ?? '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as any
     runs.push(e.argv)
     return { value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as any

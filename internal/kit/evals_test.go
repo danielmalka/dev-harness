@@ -147,7 +147,7 @@ func TestEvalGraderSymlinkIsReportedNotSkipped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined := strings.Join(report.Errors, "\n")
+	joined := filepath.ToSlash(strings.Join(report.Errors, "\n"))
 	if !strings.Contains(joined, "graders/g.md") || !strings.Contains(joined, "não é um arquivo comum") {
 		t.Fatalf("errors = %v, want grader symlink reported", report.Errors)
 	}
@@ -166,7 +166,7 @@ func TestEvalGraderOversizeIsReportedNotSkipped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined := strings.Join(report.Errors, "\n")
+	joined := filepath.ToSlash(strings.Join(report.Errors, "\n"))
 	if !strings.Contains(joined, "graders/g.md") || !strings.Contains(joined, "limite de leitura") {
 		t.Fatalf("errors = %v, want oversized grader reported with path and limit", report.Errors)
 	}

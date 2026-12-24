@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -676,7 +677,8 @@ func checkRequiredPackageFiles(packageRoot string, errors *[]string) {
 
 func isExecutable(path string) bool {
 	info, err := os.Stat(path)
-	return err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0
+	// Windows has no executable bit: there a regular file is all that can be asked.
+	return err == nil && info.Mode().IsRegular() && (runtime.GOOS == "windows" || info.Mode().Perm()&0o111 != 0)
 }
 
 func checkCoverage(sourceDirs map[string]string, packageRoot string, errors *[]string) {

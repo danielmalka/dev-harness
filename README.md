@@ -23,6 +23,44 @@ Dentro de uma sessão do Claude Code, no projeto em que você vai trabalhar. A f
 
 A forma curta `/plugin marketplace add danielmalka/dev-harness` também funciona, mas clona o repositório inteiro (cerca de 90 MB). Variantes, instalação para um time e carga a partir de um clone: seção [Instalação do tutorial](docs/tutorial.html#instalacao).
 
+### O `dh` no `PATH`
+
+O plugin não põe o `dh` no `PATH`. Para usá-lo no terminal, baixe o binário da release.
+
+Linux (em arm64, troque `amd64` por `arm64`):
+
+```bash
+mkdir -p ~/.local/bin && curl -fsSLo ~/.local/bin/dh https://github.com/danielmalka/dev-harness/releases/latest/download/dh-linux_amd64
+chmod +x ~/.local/bin/dh
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.profile && . ~/.profile
+dh doctor
+```
+
+macOS (Apple Silicon; em Mac Intel, troque `arm64` por `amd64`):
+
+```bash
+mkdir -p ~/.local/bin && curl -fsSLo ~/.local/bin/dh https://github.com/danielmalka/dev-harness/releases/latest/download/dh-darwin_arm64
+chmod +x ~/.local/bin/dh
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && . ~/.zshrc
+dh doctor
+```
+
+Se o macOS bloquear o binário, rode `xattr -d com.apple.quarantine ~/.local/bin/dh`.
+
+Windows (PowerShell):
+
+```powershell
+$d = "$env:LOCALAPPDATA\dh"; New-Item -ItemType Directory -Force $d | Out-Null
+Invoke-WebRequest https://github.com/danielmalka/dev-harness/releases/latest/download/dh-windows_amd64.exe -OutFile "$d\dh.exe"
+[Environment]::SetEnvironmentVariable('Path', "$d;" + [Environment]::GetEnvironmentVariable('Path','User'), 'User')
+$env:Path = "$d;$env:Path"
+dh doctor
+```
+
+### Trava de menção a IA (opcional)
+
+No Claude Code, o mod só nega commit e PR com menção a IA se você ligar: `dh config set ai_mention_guard on`. O padrão é `off`; `dh config unset ai_mention_guard` volta a ele.
+
 ### Antigravity (experimental)
 
 O `dh build` também gera `dist/antigravity/dev-harness`. Para usar no `agy`, a partir de um clone do kit:

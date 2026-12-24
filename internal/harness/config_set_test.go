@@ -104,7 +104,7 @@ func TestLanguageIsUnknownKeyLikeAnyOtherNonexistentKey(t *testing.T) {
 			}
 		}
 	}
-	if err := SetConfigValue(home, "language", "en", false); err == nil || err.Error() != `chave desconhecida "language" (mode, worktree)` {
+	if err := SetConfigValue(home, "language", "en", false); err == nil || err.Error() != `chave desconhecida "language" (mode, worktree, ai_mention_guard)` {
 		t.Errorf("mensagem: %v", err)
 	}
 	if strings.Contains(strings.Join(ConfigKeys, ","), "language") {
@@ -136,7 +136,30 @@ func TestLegacyDashboardBlockIsIgnoredAndKept(t *testing.T) {
 	if b, _ := os.ReadFile(p); string(b) != cfgBody {
 		t.Errorf("an unchanged save must keep the legacy block:\n%s", b)
 	}
-	if err := SetConfigValue(home, "dashboard.sprites", "/tmp", false); err == nil || err.Error() != `chave desconhecida "dashboard.sprites" (mode, worktree)` {
+	if err := SetConfigValue(home, "dashboard.sprites", "/tmp", false); err == nil || err.Error() != `chave desconhecida "dashboard.sprites" (mode, worktree, ai_mention_guard)` {
 		t.Errorf("dashboard.sprites must be an unknown key: %v", err)
+	}
+}
+
+func TestSetAIMentionGuard(t *testing.T) {
+	home, p := cfgHome(t, cfgBody)
+	read := func() string { b, _ := os.ReadFile(p); return string(b) }
+	for _, v := range []string{"on", "off"} {
+		if err := SetConfigValue(home, "ai_mention_guard", v, false); err != nil {
+			t.Fatal(err)
+		}
+		if c, _ := LoadConfig(home); c.AIMentionGuard != v || c.Mode != "repo" || c.Projects["/a"] != "a" {
+			t.Fatalf("%s: %+v", v, c)
+		}
+		if got := read(); got != cfgBody+"ai_mention_guard: "+v+"\n" {
+			t.Fatalf("%s: rest of the file changed:\n%s", v, got)
+		}
+	}
+	before := read()
+	if err := SetConfigValue(home, "ai_mention_guard", "yes", false); err == nil || read() != before {
+		t.Fatalf("invalid value: %v\n%s", err, read())
+	}
+	if err := SetConfigValue(home, "ai_mention_guard", "", true); err != nil || read() != cfgBody {
+		t.Fatalf("unset: %v\n%s", err, read())
 	}
 }

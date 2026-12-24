@@ -14,10 +14,12 @@ import (
 // Config is the modeled part of <home>/config.yaml. Every other line is preserved on save, including a legacy `language:` line
 // (the option no longer exists: ADR-011) and a legacy `dashboard:` block (the dashboard was removed in 0.56.0: ADR-016).
 type Config struct {
-	Mode         string            // default setup mode: "repo" or "global"
-	Worktree     string            // "always" or "on-request"; not checked on load
-	ReviewersRaw string            // the reviewers: block (header included), verbatim, never parsed
-	Projects     map[string]string // absolute repository path -> name
+	Mode     string // default setup mode: "repo" or "global"
+	Worktree string // "always" or "on-request"; not checked on load
+	// AIMentionGuard is "on" or "off"; not checked on load, anything but "on" means off.
+	AIMentionGuard string
+	ReviewersRaw   string            // the reviewers: block (header included), verbatim, never parsed
+	Projects       map[string]string // absolute repository path -> name
 }
 
 const maxConfigBytes = 1 << 20
@@ -190,7 +192,7 @@ func parseConfig(data string) (Config, []*seg, error) {
 			continue
 		}
 		switch s.key {
-		case "mode", "worktree":
+		case "mode", "worktree", "ai_mention_guard":
 			v, err := scalar(s.val, s.line)
 			if err != nil {
 				return c, nil, err
@@ -203,10 +205,13 @@ func parseConfig(data string) (Config, []*seg, error) {
 			if s.key == "mode" && v != "" && v != "repo" && v != "global" {
 				return c, nil, cfgErr(s.line, "mode deve ser repo ou global")
 			}
-			if s.key == "mode" {
+			switch s.key {
+			case "mode":
 				c.Mode = v
-			} else {
+			case "worktree":
 				c.Worktree = v
+			default:
+				c.AIMentionGuard = v
 			}
 		case "reviewers":
 			c.ReviewersRaw = strings.TrimRight(strings.Join(s.lines, ""), "\r\n \t")
