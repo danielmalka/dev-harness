@@ -2273,9 +2273,9 @@ profiles/"] --> B["dh build"]
 
       <div class="card">
         <h3>Sonda H3 do <code>agy</code> (cwd do processo)</h3>
-        <p><strong>Descrição:</strong> o <code>agy</code> segue na árvore viva, só como revisor e nunca planejando,
+        <p><strong>Descrição:</strong> o <code>agy</code> segue na árvore viva, só como revisor,
           até uma sonda datada mostrar que ele opera no cwd do processo. Depois dessa sonda, ele pode rodar no clone
-          descartável e planejar.</p>
+          descartável.</p>
         <p><strong>Status:</strong> planejado, sem PRD.</p>
         <p><strong>Relações:</strong> PRD-008; <code>.skills/external-clis/SKILL.md</code>.</p>
       </div>
@@ -2294,13 +2294,13 @@ profiles/"] --> B["dh build"]
       <div class="card">
         <h3>Medir o modo somente-leitura do <code>mcode</code></h3>
         <p><strong>Descrição:</strong> a tabela "Modo somente leitura por binário" de <code>.skills/external-clis/SKILL.md</code>
-          lista <code>mcode</code> como pendente de medição. Antes de poder planejar em <code>/dh:plan-loop</code>,
-          precisa de uma sonda registrada com data — a CLI pedida para criar um arquivo e rodar um comando de
-          shell, os dois recusados. Até essa medição, <code>mcode</code> segue fora da rotação de planejadoras.</p>
+          registra a flag somente leitura do <code>mcode</code> como documentada e não medida. A medição é uma sonda
+          registrada com data: a CLI é instruída a criar um arquivo e a rodar um comando de shell, e os dois devem ser
+          recusados. Até lá, <code>mcode</code> segue no clone descartável.</p>
         <p><strong>Critérios de aceite:</strong> critérios a definir.</p>
         <p><strong>Status:</strong> planejado — critério de medição já fixado (T-801/ADR-002), falta rodar a
           sonda.</p>
-        <p><strong>Relações:</strong> ADR-002; <code>.skills/external-clis/SKILL.md</code> "Modo somente leitura por binário"; <code>.commands/plan-loop.md</code> item 1 (checagem de disponibilidade e rotação).</p>
+        <p><strong>Relações:</strong> ADR-002; <code>.skills/external-clis/SKILL.md</code> "Modo somente leitura por binário".</p>
       </div>
 
       <div class="card">
