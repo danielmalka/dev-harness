@@ -159,7 +159,7 @@ Na árvore do projeto: `REVIEW.md` na raiz (o guia de revisão, quando o `review
 
 ## 5. Fora do contrato
 
-- Agentes, skills, templates e o texto dos comandos. O `tester` (14º agente, 1.24.0) entrou como minor (ADR-017): agente novo não quebra a superfície congelada.
+- Agentes, skills, templates e o texto dos comandos. O `tester` (1.24.0) entrou como minor (ADR-017): agente novo não quebra a superfície congelada.
 - Os subcomandos internos (`dh validate`, `dh build`, `dh snapshot subagents`) e o subcomando experimental `dh triagem`.
 - Os ids e o conteúdo de `tasks/` e de `sessions/`.
 - Os adapters `generic` e `antigravity` (e o layout `dist/antigravity/`), que são experimentais (ADR-019). Só o adapter `claude-code` é estável.

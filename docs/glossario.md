@@ -259,7 +259,7 @@ Commits, PRs, código, comentários e docstrings são sempre em inglês, sem exc
 
 Os rótulos e títulos abaixo são escritos em pt-BR pelas skills e pelos agentes que produzem o formato. Quem **lê** um deles (comandos, o `coordinator`, a `external-clis`) lê só a forma em pt-BR. Da 0.43.0 à 0.45.0 os leitores aceitavam também a forma em inglês, para não quebrar `PLAN.md` e relatórios escritos antes da 0.43.0; a 0.46.0 encerrou essa leitura. Um `PLAN.md` ou um relatório com os rótulos antigos precisa ter os rótulos renomeados à mão.
 
-| pt-BR (escrita e leitura) | Inglês (forma antiga, reprovada) | Quem lê | Quem escreve |
+| pt-BR (escrita e leitura) | Inglês (forma antiga) | Quem lê | Quem escreve |
 |---|---|---|---|
 | `## Decisões necessárias` | `## Decisions needed` | `.commands/plan.md` (página de aprovação) | `implementation-planning`, `implementation-planner` |
 | `### Fatia <n> (<id>)` | `### Slice <n> (<id>)` | `.commands/review.md` | `implementation-planning`, `implementation-planner` |
