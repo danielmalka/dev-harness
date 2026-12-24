@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0 — 2026-12-23
+
+- **`dh version`**: imprime a versão do kit e sai com 0.
+- **Compatibilidade**: minor (ADR-017).
+
 ## 2.2.0 — 2026-12-23
 
 - **Instalação do `dh` no `PATH` (PRD-043)**: passos para Linux, macOS e Windows no `README.md` e no tutorial, com o binário da release.
