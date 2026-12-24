@@ -47,7 +47,7 @@ func TestAutoOpensOnePullRequestPerGroup(t *testing.T) {
 		"antes do `build`", "`<base-branch>-g<k>`", "`.worktrees/AUTO-<n>-g<k>`", "`g<k> <unidade>`",
 		"`/dh:review` uma vez por grupo", "autorizações (3) a (6)", "todas a partir da `main`")
 	needIn(t, autoCmd, "## Limites", "nenhum branch por fatia")
-	refuse(t, autoCmd, lerDoRepo(t, autoCmd), "Nenhum branch além do único", "nenhum branch além do único", "lote inteiro", "único commit", "único pull request")
+	refuse(t, autoCmd, lerDoRepo(t, autoCmd), "`Stage: merge`", "`Stage: release`", "`Stage: cleanup`", "Nenhum branch além do único", "nenhum branch além do único", "lote inteiro", "único commit", "único pull request")
 	needIn(t, ".skills/implementation-planning/SKILL.md", "## Procedimento", "## Grupos", "funciona sozinho sobre a `main`")
 	needIn(t, buildCmd, "## Worktree", "`AUTO-<n>-g<k>`", "`<base-branch>-g<k>`", "no fim de cada grupo")
 	refuse(t, buildCmd, lerDoRepo(t, buildCmd), "o branch é o único")
