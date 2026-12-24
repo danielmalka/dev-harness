@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 — 2026-12-23
+
+- **Instalação do `dh` no `PATH` (PRD-043)**: passos para Linux, macOS e Windows no `README.md` e no tutorial, com o binário da release.
+- **Release automática**: a tag `v*` testa nos três sistemas e só então publica os 5 binários commitados e o `SHA256SUMS`. O CI roda `go test ./...` em Linux, macOS e Windows.
+- **Mudança de comportamento**: a trava de menção a IA em commit e PR passa a ser opcional e desligada por padrão. Ligue com `dh config set ai_mention_guard on`; `dh config` e `--json` mostram o valor efetivo.
+- **Mudança de comportamento no Windows**: comando de gate com `;` fora de aspas duplas é recusado sem executar; use `&&`. Linux e macOS não mudam.
+- **Correções no Windows**: a trava de memória falhava com gravações concorrentes, e `dh build` e `dh validate` reprovavam por exigir bit de execução.
+- **Compatibilidade**: minor (ADR-017).
+
 ## 2.1.0 — 2026-12-23
 
 - **`dh abrir --model <nome>`** (ou `--model=<nome>`): modelo só da sessão aberta, no terminal ou no tmux, pela flag `--model` de `claude`, `codex`, `agy` e `mcode`. O `opencode` interativo não tem a flag e é recusado. Modelos de subagentes não mudam.
