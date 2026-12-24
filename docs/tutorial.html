@@ -596,8 +596,8 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <h1>Tutorial do dev-harness</h1>
         <p class="lead">Da instalação à release: como usar o kit no dia a dia, o que ele grava em <code>.harness/</code> e o que cada comando faz.</p>
         <div class="chips">
-          <span class="chip">data <b>2026-12-13</b></span>
-          <span class="chip">versão <b>1.6.0</b></span>
+          <span class="chip">data <b>2026-12-24</b></span>
+          <span class="chip">versão <b>2.4.0</b></span>
           <span class="chip">status <b>interno</b></span>
           <span class="chip">path <b>docs/tutorial.html</b></span>
         </div>
@@ -740,7 +740,7 @@ agy --agent coordinator --model gemini-pro-orchestrator-neon</code></pre></div>
         <li><strong><code>/dh:resume</code></strong> na sessão seguinte reconcilia o registro com a árvore (o <code>repo-scout</code> confere os arquivos) e continua só o que já foi autorizado. Onde os dois discordam, a árvore vence. Quando o <code>MEMORY.md</code> nomeia um próximo passo e concorda com a árvore, a retomada é barata: o Coordenador só lê o <code>MEMORY.md</code> e roda checagens de leitura, sem despachar <code>repo-scout</code> nem <code>qa-verifier</code>.</li>
         <li><strong>O convite.</strong> Quando uma tarefa termina como <code>verified</code> ou <code>blocked</code>, o relatório final traz uma linha: o estado está em disco e a próxima tarefa custa menos em sessão nova com <code>/dh:resume</code>. É só um convite: o kit não abre sessão sozinho e o <code>/dh:auto</code> não para a cada fatia por causa dele.</li>
       </ol>
-      <p>Para arquivar a memória, achar o que se repete entre tarefas ou consertar o próprio kit, veja <a href="#manutencao">Manutenção e avaliação</a>, na seção Avançado.</p>
+      <p>Para arquivar a memória, veja <a href="#manutencao">Manutenção</a>, na seção Avançado.</p>
       <h3>Entender antes de mexer: /dh:understand</h3>
       <p>Pergunte em forma de comportamento ("onde o reset de senha passa?"). O <code>repo-scout</code> devolve entradas, dependências e fluxo, só leitura.</p>
       <h3>Abrir uma CLI num papel: dh abrir</h3>

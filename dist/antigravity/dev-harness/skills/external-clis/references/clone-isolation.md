@@ -185,7 +185,7 @@ caminho guardado é igual a `<tmp root>`; o nome-base começa com `dh-cli-` e
 não contém `/` nem `..`; `test -d` passa; `test ! -L` passa. Um caminho que
 falha na guarda nunca é passado ao `rm`. Depois confirme que o diretório não existe mais. Se
 o `rm` falhar, reporte e deixe o diretório para a varredura de órfãos. Nada
-do clone é copiado nem mesclado na árvore viva: o veredito ou o texto do plano
+do clone é copiado nem mesclado na árvore viva: o veredito
 volta como a resposta, como antes.
 
 ## 4. Isolamento indisponível
