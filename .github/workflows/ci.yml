@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 jobs:
-  kit:
+  kit-os:
     strategy:
       fail-fast: false
       matrix:
@@ -51,6 +51,16 @@ jobs:
           fi
           tail -3 "$RUNNER_TEMP/fixture.log"
           grep -qx 'FAILED (failures=2)' "$RUNNER_TEMP/fixture.log"
+  # Branch protection requires a check named `kit`; the matrix reports `kit-os (<os>)`.
+  kit:
+    needs: kit-os
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every system to pass
+        env:
+          RESULT: ${{ needs.kit-os.result }}
+        run: test "$RESULT" = success
   mods:
     runs-on: ubuntu-latest
     steps:
@@ -60,7 +70,7 @@ jobs:
       # Needs only the CLI binary: no login and no API key (checked with an empty
       # HOME and a bare environment). Not pinned on purpose: the mod API is early
       # access (ADR-005), and this job exists to catch a break when it changes.
-      # It tests the committed package (what users install); the `kit` job proves
+      # It tests the committed package (what users install); the `kit-os` job proves
       # that package matches the sources.
       - name: Instalar a CLI do Claude Code
         run: npm install -g @anthropic-ai/claude-code@latest
