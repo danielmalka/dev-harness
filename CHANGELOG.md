@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.0 — 2026-12-24
+
+- **Removidos**: os comandos experimentais `/dh:plan-loop`, `/dh:dream` e `/dh:improve`, o subcomando experimental `dh decidir`, o agente `release-manager` e a trava de formato do `dh validate` (marcadores antigos em inglês).
+- **`/dh:release`**: o Coordenador monta o pacote; a trava de `gh` e de push vale para todo subagente `dh:*`, sem exceção.
+- **Chaves `plan_loop.*`**: um `project.yaml` que as tenha continua válido e elas são ignoradas.
+- **Piso de agentes**: de 14 para 13.
+- **Congelamento**: desde a v2.4.0 até 2027-01-31, só correção de defeito (sem comando, agente, skill, chave ou trava nova), com exceção só por ok do dono. Motivo: o time passa a usar o kit em janeiro de 2027.
+- **Compatibilidade**: minor (ADR-017).
+
 ## 2.3.0 — 2026-12-23
 
 - **`dh version`**: imprime a versão do kit e sai com 0.

@@ -4,6 +4,7 @@ Kit portátil de desenvolvimento assistido por IA. Plano de produto em `docs/pla
 
 ## Regras vigentes
 
+- Congelado desde a v2.4.0 até 2027-01-31: só correção de defeito (sem comando, agente, skill, chave ou trava nova); exceção só com o ok do dono.
 - Idioma: o kit é só pt-BR; inglês só em identificadores (ADR-011).
 - Commits, PRs, código, comentários e docstrings: sempre em inglês, sem exceção e sem chave de configuração, aqui e em todo projeto consumidor; o `AGENTS.md`, o `CLAUDE.md` ou o `README.md` de um projeto não mudam isso. README, `docs/` e os outros documentos do projeto ficam no idioma que as partes combinarem; a conversa com o operador e os registros do kit seguem em pt-BR (ADR-011, emenda de 2026-12-05).
 - PRD: regras de escrita na skill `requirements-discovery`.
