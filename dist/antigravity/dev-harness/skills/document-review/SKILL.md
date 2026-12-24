@@ -79,6 +79,7 @@ Uma seção ausente, ou que lista documentos sem dizer o que muda neles, é um a
 4. Em `changes required`, despache de novo o papel autor só com os pontos bloqueantes listados. O autor corrige esses pontos e mais nada; uma reescrita invalida o relatório.
 5. Rodada 2: valide de novo o documento corrigido. O validador lê primeiro o relatório anterior e resolve cada identificador como `applied`, `rejected` ou ainda `pending`.
 6. Duas rodadas de correção é o limite da validação de documento (build/QA e revisão de código mantêm o limite de dez rodadas em outro ponto do kit). Depois da segunda validação, o documento vai ao dono seja qual for o veredito, com os pontos em aberto listados e o caminho do relatório. Trocar o modelo não zera o limite.
+7. Exceção, só no `/dh-auto`: se a segunda validação devolver `changes required`, o Coordenador manda o autor corrigir, registra cada achado e o destino dele no `MEMORY.md` e no `<documento>.review.md`, não despacha uma terceira e segue a cadeia. Só uma contradição de produto (a correção exige mudar ou contrariar uma decisão do dono) vai ao dono e para a execução.
 
 ## Formato de saída
 
