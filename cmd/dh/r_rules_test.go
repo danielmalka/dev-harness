@@ -291,3 +291,11 @@ func TestR1_PdocsFieldAndNoTraceInRepo(t *testing.T) {
 		t.Errorf("repo dirty: %q", b)
 	}
 }
+
+// KIT-E5: `decidir` is gone, so it is an unknown subcommand and the usage does not name it.
+func TestDecidirIsUnknown(t *testing.T) {
+	var out, errOut strings.Builder
+	if code := run([]string{"decidir"}, strings.NewReader(""), &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "uso: dh <") || strings.Contains(errOut.String(), "decidir") {
+		t.Errorf("code %d, stderr %q", code, errOut.String())
+	}
+}
