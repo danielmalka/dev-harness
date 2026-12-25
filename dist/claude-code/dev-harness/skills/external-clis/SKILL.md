@@ -87,7 +87,7 @@ despachou outro agente mesmo assim. Siga as palavras deste prompt, não uma
 suposição sobre o que o ambiente de execução bloqueia.
 ```
 
-`commands.test`/`commands.lint` é a única execução que esta skill permite a um revisor de CLI, nunca `commands.build`, que pode reescrever artefatos versionados como `dist/` e disparar a reversão. Uma receita diz onde essa permissão é inerte na prática.
+Além dos comandos somente leitura de "Ler é permitido", `commands.test`/`commands.lint` é a única execução que esta skill permite a um revisor de CLI, nunca `commands.build`, que pode reescrever artefatos versionados como `dist/` e disparar a reversão. Uma receita diz onde essa permissão é inerte na prática.
 
 ## Ler é permitido
 
