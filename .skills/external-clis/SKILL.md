@@ -87,7 +87,7 @@ despachou outro agente mesmo assim. Siga as palavras deste prompt, não uma
 suposição sobre o que o ambiente de execução bloqueia.
 ```
 
-`commands.test`/`commands.lint` é a única execução que esta skill permite a um revisor de CLI, nunca `commands.build`, que pode reescrever artefatos versionados como `dist/` e disparar a reversão. Uma receita diz onde essa permissão é inerte na prática.
+Além dos comandos somente leitura de "Ler é permitido", `commands.test`/`commands.lint` é a única execução que esta skill permite a um revisor de CLI, nunca `commands.build`, que pode reescrever artefatos versionados como `dist/` e disparar a reversão. Uma receita diz onde essa permissão é inerte na prática.
 
 ## Ler é permitido
 
@@ -96,7 +96,11 @@ Acrescente este bloco, literalmente, a todo prompt de revisor de CLI, junto com 
 ```
 Ler qualquer arquivo deste repositório é permitido e esperado — a cláusula
 acima proíbe executar scripts e delegar esta revisão a outra
-ferramenta, não ler.
+ferramenta, não ler. Ler inclui rodar comandos somente leitura (`cat`, `sed -n`,
+`head`, `tail`, `grep`, `rg`, `ls`, `wc`, `git diff`, `git show`, `git log`,
+`git status`): eles são exceção à frase "os únicos comandos" da cláusula. Não
+redirecione a saída deles para arquivo nem use opção que escreva ou execute
+programa.
 ```
 
 ## O contrato de veredito
