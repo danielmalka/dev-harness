@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.2 — 2026-12-25
+
+- **Correção (`external-clis`)**: o casamento do clone descartável compara conteúdo e bit de executável (o `x` do dono, como o git), não o modo completo. Um checkout 600/700 dava `isolation_unavailable` contra o clone 644/755 de mesmo conteúdo. A comparação antes x depois não mudou.
+- **Compatibilidade**: patch (ADR-017).
+
 ## 2.4.1 — 2026-12-24
 
 - **Correção (`external-clis`)**: o bloco "Ler é permitido" diz que ler inclui rodar comandos somente leitura. Um revisor `codex`, que só lê por shell, tinha entendido a cláusula anti-delegação como proibição de ler; a cláusula não mudou.

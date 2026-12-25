@@ -141,8 +141,14 @@ Depois case. Tudo isto deve valer:
   conjunto de caminhos no clone e na árvore viva. Um caminho ausente no disco registra o
   marcador `deleted` do seu lado, e os marcadores também devem ser iguais.
 - Por caminho, por tipo. Um arquivo regular: o mesmo hash de `git hash-object --no-filters` e o
-  mesmo modo (`stat -c %a` no GNU, `stat -f %Lp` no BSD), para caminhos rastreados e
-  não rastreados igualmente. Um symlink: o mesmo texto de link de `readlink`, nunca
+  mesmo bit de executável, para caminhos rastreados e não rastreados igualmente. O bit é o
+  que o git registra, o `x` do dono: a partir da raiz de cada lado,
+  `find "./<path>" -prune -perm -u+x` (igual no GNU e no BSD/macOS) imprime o caminho se ele
+  for executável e nada se não for, e os dois lados devem dar a mesma resposta. Os outros
+  bits de permissão não são comparados aqui: o git não os registra, e o clone os recebe do
+  umask (um checkout 600/700 vira um clone 644/755). Isto vale só para o casamento; o
+  congelamento e a comparação antes x depois continuam com o modo completo
+  (`live-tree-freeze.md`, `live-tree-compare.md`). Um symlink: o mesmo texto de link de `readlink`, nunca
   um hash do alvo para o qual aponta. Um submódulo: o mesmo id de commit.
 - `git status --porcelain -uall` (nunca `--ignored`) imprime as mesmas linhas no
   clone (rodado com o prefixo do lado do clone acima) e na árvore viva, inclusive as duas letras de status XY, de modo que o
@@ -152,7 +158,7 @@ Depois case. Tudo isto deve valer:
 - `test ! -e "$CLONE/.harness"` e
   `test ! -e "$CLONE/.claude/settings.local.json"` passam.
 
-Um estado que não se reproduz exatamente (uma renomeação, uma mudança de modo, um symlink, um
+Um estado que não se reproduz exatamente (uma renomeação, um bit de executável que não se repete, um symlink, um
 submódulo, um repositório aninhado (recusado antes da cópia), um arquivo binário, ou um XY que a população
 em dois passos não consegue recriar) é `isolation_unavailable` (passo 4). A divergência
 é o gate. Nunca ajuste o clone à mão até ele casar, e nunca
