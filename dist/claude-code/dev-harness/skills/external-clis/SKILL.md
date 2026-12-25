@@ -96,7 +96,11 @@ Acrescente este bloco, literalmente, a todo prompt de revisor de CLI, junto com 
 ```
 Ler qualquer arquivo deste repositório é permitido e esperado — a cláusula
 acima proíbe executar scripts e delegar esta revisão a outra
-ferramenta, não ler.
+ferramenta, não ler. Ler inclui rodar comandos somente leitura (`cat`, `sed -n`,
+`head`, `tail`, `grep`, `rg`, `ls`, `wc`, `git diff`, `git show`, `git log`,
+`git status`): eles são exceção à frase "os únicos comandos" da cláusula. Não
+redirecione a saída deles para arquivo nem use opção que escreva ou execute
+programa.
 ```
 
 ## O contrato de veredito

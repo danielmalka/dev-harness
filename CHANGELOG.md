@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.1 — 2026-12-24
+
+- **Correção (`external-clis`)**: o bloco "Ler é permitido" diz que ler inclui rodar comandos somente leitura. Um revisor `codex`, que só lê por shell, tinha entendido a cláusula anti-delegação como proibição de ler; a cláusula não mudou.
+- **Compatibilidade**: patch (ADR-017).
+
 ## 2.4.0 — 2026-12-24
 
 - **Removidos**: os comandos experimentais `/dh:plan-loop`, `/dh:dream` e `/dh:improve`, o subcomando experimental `dh decidir`, o agente `release-manager` e a trava de formato do `dh validate` (marcadores antigos em inglês).
