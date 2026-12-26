@@ -132,3 +132,7 @@ No modo `global`, a pasta global do projeto é o harness dir e as duas primeiras
 
 - Um dado sempre global precisar ser compartilhado entre máquinas ou entre clones de pessoas diferentes (hoje há um `<home>` por ambiente).
 - Surgir um quarto dado sempre global fora da pasta global do projeto, como o `TRIAGE.md` em `metrics/`: aí vale juntar os caminhos num campo só.
+
+## Emenda 2026-12-26 (2.4.4)
+
+A trava de commit por gate saiu do mod: a alteração da D5 do ADR-006 (escrita em `<home>/projects/*/` não marca o gate) não tem mais efeito. Detalhe na emenda de 2026-12-26 do ADR-006. O texto acima fica como registro histórico.

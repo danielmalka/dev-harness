@@ -47,3 +47,7 @@
 ## 6. Revisar quando
 
 - O dono pedir de volta uma visão de vários projetos numa página.
+
+## Emenda 2026-12-26 (2.4.4)
+
+A negação de commit por deriva entre tickets e PRD saiu do mod; a conferência fica no `dh validate` (`internal/kit/status_drift.go`). Detalhe na emenda de 2026-12-26 do ADR-006. O texto acima fica como registro histórico.

@@ -1,10 +1,8 @@
 import type { EngineInterface, Register } from 'claude-code'
 import { denyCuratorShell, denySpawn, forceCuratorModel, guardFile, homeFrom, noteSpawn, resolvePath, warnThenNext } from './runtime-guard.ts'
 import { applyEvent, iso, limitsFrom, type Ev, type Limits, type Snap } from './snapshot-writer.ts'
-import { driftMessage, findDrift, statusValue } from './status-drift.ts'
 import {
-  COMMIT, commandDir, commandDirs, deniesAiMention, dhArgv, gateAt, type Harness, harnessArgv, HARNESS_SECTION, harnessText, isGateCommand,
-  isHarnessPath, MSG, native, parseGateCommands, parseHarness, taskStatus,
+  deniesAiMention, dhArgv, type Harness, harnessArgv, HARNESS_SECTION, harnessText, MSG, native, parseHarness,
 } from './lib/gate.ts'
 import { ASK_MSG, GH_MSG, cloneAsk, ghDenied } from './lib/gh-guard.ts'
 import { isTesterType, navVerdict, outputPathDenied, skillVerdict, testerWriteDenied, UNVERIFIED_MSG } from './lib/tester-guard.ts'
@@ -13,18 +11,10 @@ import { lastTriageRow, readTriageSetting } from './lib/triage.ts'
 import {
   triageClosed, triageError, triageNote, triageSave, triageSection, triageSessionStart, triageSpawn, triageSubmit, type DhRun, type TriageIo,
 } from './lib/triage-wire.ts'
-export { commandDir, commandDirs, deniesAiMention, harnessArgv, HARNESS_SECTION, harnessText, isGateCommand, isHarnessPath, native, parseGateCommands, parseHarness, resolvePath, taskStatus }
+export { deniesAiMention, harnessArgv, HARNESS_SECTION, harnessText, native, parseHarness, resolvePath }
 
-// ponytail: module-level state; a mod reload resets the gate (current session only).
-// Absolute paths edited since the last green gate of their repository.
-const dirty = new Set<string>()
 // PRD-027 R4: agentId -> subagentType from agent.spawn; the gh/git push guard reads it.
 const agentTypes = new Map<string, string>()
-const inside = (f: string, root: string) => f === root || f.startsWith(root === '/' ? '/' : `${root}/`)
-
-async function home($: EngineInterface): Promise<string> {
-  try { return (await $.env.get('HOME')) ?? '' } catch { return '' }
-}
 
 // Repository root of `dir` from git; `dir` itself when git does not answer.
 async function repoRoot($: EngineInterface, dir: string): Promise<string> {
@@ -35,10 +25,6 @@ async function repoRoot($: EngineInterface, dir: string): Promise<string> {
   } catch {
     return dir
   }
-}
-
-async function rootOf($: EngineInterface, command: string, at?: number): Promise<string> {
-  return repoRoot($, commandDir(command, await $.session.cwd(), await home($), at))
 }
 
 // <home> by the ADR-007 rule, plus the user home for `~`; literal names so `claude plugin validate` lists them.
@@ -89,7 +75,7 @@ async function guardWrite($: EngineInterface, e: any, next: any): Promise<any> {
     ? await (async () => testerWriteDenied(await harnessDir($, cwd), e.file_path, cwd, user, p => $.fs.stat(p, { resolve: true })))().catch(() => UNVERIFIED_MSG)
     : undefined
   if (out) return { deny: out }
-  return guardFile(home, e, async (x: typeof e) => markDirty($, await warnThenNext($, x, home, cwd, next), x), cwd, user)
+  return guardFile(home, e, (x: typeof e) => warnThenNext($, x, home, cwd, next), cwd, user)
 }
 
 // R20: `dh harness-path --json <dir>`, the only resolver (R2: the mod never reads the global registry file).
@@ -109,8 +95,8 @@ async function resolveHarness($: EngineInterface, dir: string): Promise<Harness 
 
 // Cached per directory. repo/global stick for the session; none and failures are dropped by every
 // prompt.compose (so /dh:setup or dh link apply without a restart) and re-resolved on the next read.
-// ponytail: readers between two composes reuse a none/failed answer, so a gate never spawns dh per call.
-// Resolved from the repository root (as the commit gate does), so a session opened in a subfolder
+// ponytail: readers between two composes reuse a none/failed answer, so no reader spawns dh per call.
+// Resolved from the repository root, so a session opened in a subfolder
 // finds its repo's harness; a non-git dir resolves as itself. Roots are cached per directory.
 // ponytail: a `git init` mid-session is not seen for a dir already cached as non-git.
 const roots = new Map<string, string>()
@@ -146,12 +132,11 @@ async function composeSection($: EngineInterface): Promise<{ id: string; text: s
   return h ? { id: HARNESS_SECTION, text: harnessText(h), scope: 'session' } : undefined
 }
 
-async function readProject($: EngineInterface, root?: string): Promise<{ gates: string[]; triage: 'on' | 'off' }> {
+async function readTriage($: EngineInterface, root?: string): Promise<'on' | 'off'> {
   try {
-    const y = await $.fs.read(`${await harnessDir($, root ?? await $.session.cwd())}/project.yaml`) as string
-    return { gates: parseGateCommands(y), triage: readTriageSetting(y) }
+    return readTriageSetting(await $.fs.read(`${await harnessDir($, root ?? await $.session.cwd())}/project.yaml`) as string)
   } catch {
-    return { gates: [], triage: 'on' }
+    return 'on'
   }
 }
 
@@ -187,38 +172,12 @@ async function triageIo($: EngineInterface, cwd?: string): Promise<TriageIo> {
     root: rootDir,
     dh: dhRun($, rootDir),
     sessionDir: await sessionDirOf($),
-    setting: async () => (await readProject($, rootDir)).triage,
+    setting: async () => readTriage($, rootDir),
     row: async () => {
       if (!h?.metrics) return undefined
       try { return lastTriageRow(await $.fs.read(`${h.metrics}/TRIAGE.md`) as string) } catch { return undefined } // no file yet = undecidable
     },
     read: async p => { try { return await $.fs.read(p) as string } catch { return undefined } }, // unreadable = undefined, which the pack checks treat as a mismatch, never fail-open
-  }
-}
-
-// R20: fail-open on any read error; no tickets (or no readable PRDs) means no drift.
-async function driftNow($: EngineInterface, cwd: string): Promise<ReturnType<typeof findDrift>> {
-  try {
-    const hdir = await harnessDir($, cwd)
-    const tickets: { id: string; md: string }[] = []
-    for (const entry of await $.fs.list(`${hdir}/tasks`)) {
-      const file = `${hdir}/tasks/${entry.name}/TASK.md`
-      if (entry.kind === 'dir' && (await $.fs.exists(file))) tickets.push({ id: entry.name, md: await $.fs.read(file) as string })
-    }
-    if (!tickets.length) return []
-    const prds = new Map<string, string>()
-    for (const dir of [`${cwd}/docs/prd`, `${hdir}/prd`]) {
-      try {
-        for (const f of (await $.fs.list(dir)).sort((a, b) => (a.name < b.name ? -1 : 1))) {
-          const id = /^(PRD-\d+)/.exec(f.name)?.[1]
-          if (!id || f.kind !== 'file' || !f.name.endsWith('.md') || f.name.endsWith('.review.md') || prds.has(id)) continue
-          prds.set(id, statusValue(await $.fs.read(`${dir}/${f.name}`) as string))
-        }
-      } catch { /* directory absent */ }
-    }
-    return findDrift(tickets, prds, taskStatus)
-  } catch {
-    return []
   }
 }
 
@@ -241,40 +200,7 @@ async function aiGuardOn($: EngineInterface, cwd: string): Promise<boolean> {
 async function guardBash($: EngineInterface, command: string, agentId?: string): Promise<string | undefined> {
   const ghMsg = await guardGh($, command, agentId)
   if (ghMsg) return ghMsg
-  const aiHit = deniesAiMention(command)
-  const commit = COMMIT.exec(command)
-  if (!aiHit && !commit) return undefined
-  // The commit's repository, not the session's, decides the gate and the drift check.
-  const root = commit ? await rootOf($, command, commit.index) : await $.session.cwd()
-  if (aiHit && await aiGuardOn($, native(root))) return MSG.ai
-  if (!commit) return undefined
-  const { gates } = await readProject($, native(root))
-  if ([...dirty].some(f => inside(f, root))) return MSG.gate(gates.length ? gates.join(' && ') : MSG.gateDefault)
-  const drift = await driftNow($, native(root))
-  return drift.length ? driftMessage(drift, native(root)) : undefined
-}
-
-// Card 380: a gate clears the repository it runs in, by the project.yaml of the dir it runs in (harnessDir: the
-// repo's harness, or <dir>/.harness below the toplevel), not the session's: an OpenBot session opens outside
-// the repo. Only repos the command enters that hold dirty files are read; their roots come from the per-dir
-// cache, so a plain Bash spawns no git once warm.
-// ponytail: the first hit of a repo's gates decides (as before); a later run of the same gate in it does not count.
-async function clearGate($: EngineInterface, command: string): Promise<void> {
-  const cwd = await $.session.cwd(), hm = await home($)
-  for (const dir of commandDirs(command, cwd, hm)) {
-    const root = await rootFor($, dir)
-    if (![...dirty].some(f => inside(f, root))) continue
-    const at = gateAt(command, (await readProject($, native(dir))).gates)
-    if (at >= 0 && await rootFor($, commandDir(command, cwd, hm, at)) === root) for (const f of dirty) if (inside(f, root)) dirty.delete(f)
-  }
-}
-
-async function markDirty<R extends { deny?: unknown; isError?: boolean }>($: EngineInterface, r: R, e: any): Promise<R> {
-  const p = e.file_path ?? e.notebook_path
-  if (r.deny === undefined && r.isError !== true && p && !isHarnessPath(p, (await homes($)).home)) {
-    dirty.add(resolvePath(await $.session.cwd().catch(() => '/'), String(p)))
-  }
-  return r
+  return deniesAiMention(command) && await aiGuardOn($, await $.session.cwd()) ? MSG.ai : undefined
 }
 
 // BUG-001 snapshot writer (engine events, no classic.*): per-session file, serialized writes.
@@ -471,13 +397,12 @@ export const register: Register = on => {
 
   on('tool.call', { tool: 'Edit' }, guardWrite).catch(failOpen)
   on('tool.call', { tool: 'Write' }, guardWrite).catch(failOpen)
-  on('tool.call', { tool: 'NotebookEdit' }, async ($, e, next) => markDirty($, await next(e), e)).catch(failOpen)
 
   // R20: tell the session where its harness lives; a dh failure adds nothing (fail-open).
   on('prompt.compose', async ($, e, next) => {
     const r = await next(e)
     const section = await composeSection($).catch(() => undefined)
-    const triage = await triageSection(async () => (await readProject($)).triage, () => sessionDirOf($)).catch(() => undefined)
+    const triage = await triageSection(() => readTriage($), () => sessionDirOf($)).catch(() => undefined)
     const more = [section, triage].filter(x => x !== undefined)
     return more.length ? { sections: [...r.sections, ...more] } : r
   }).catch(failOpen)
@@ -533,9 +458,6 @@ export const register: Register = on => {
     const shell = denyCuratorShell(e) // verification of F3: the curator has no shell
     if (shell) return shell
     const denied = await guardBash($, e.command, e.agentId).catch(() => undefined)
-    if (denied) return { deny: denied }
-    const r = await next(e)
-    if (r.deny === undefined && r.isError !== true && dirty.size) await clearGate($, e.command).catch(() => undefined)
-    return r
+    return denied ? { deny: denied } : next(e)
   }).catch(failOpen)
 }

@@ -1,7 +1,7 @@
 import { expect, test, mock } from 'claude-code/testing'
 import { applyEvent } from './snapshot-writer'
 
-// Engine-level tests of the mod's snapshot writer and R20 commit trap.
+// Engine-level tests of the mod's snapshot writer.
 // The world is an in-memory filesystem under the plugin; mock.clock moves only when told.
 const CWD = '/proj'
 const DH = '/dh-home' // DH_HOME of every test: nothing touches a real ~/.harness
@@ -161,19 +161,6 @@ test('a heartbeat never resurrects a closed session or reopens a missing file', 
   expect(w.files.has(FILE)).toBe(false)
 })
 
-test('git commit-graph / commit-tree are not the commit trap', async ($, on) => {
-  world(on, { files: TASKS('pronta', 'entregue em 2026-01-01') })
-  const r: any = await $.tool.call({ tool: 'Bash', command: 'git commit-graph write' } as any)
-  expect(String(r.deny ?? r.text)).not.toContain('drift')
-})
-
-test('first PRD file per id is the lowest name', async ($, on) => {
-  world(on, { files: TASKS('pronta', 'entregue em 2026-01-01', { [`${CWD}/docs/prd/PRD-001-a.md`]: '| Status | aprovado |\n' }) })
-  // PRD-001-a sorts before PRD-001-x: it is the one read, and it is not delivered, so no drift.
-  const r: any = await commit($)
-  expect(String(r.deny ?? r.text)).not.toContain('drift')
-})
-
 test('R13b started_at only the first time; events ring of 50', async ($, on) => {
   const w = world(on)
   await start($)
@@ -299,76 +286,6 @@ test('heartbeat refreshes rate_limits from usage and keeps them when usage fails
   await w.clock.advance(30_000)
   expect(snap(w).rate_limits).toEqual({ five_hour: 41 })
   expect(snap(w).updated_at).toBe('2026-10-07T10:00:30Z')
-})
-
-// R20 trap
-const TASKS = (status: string, prdStatus: string, extra: Record<string, string> = {}) => ({
-  [`${CWD}/.harness/tasks/T-1/TASK.md`]: `| Status | ${status} |\n| PRD (RF-<n>) | PRD-001 (R1) |\n`,
-  [`${CWD}/docs/prd/PRD-001-x.md`]: `| Status | ${prdStatus} |\n`,
-  ...extra,
-})
-const commit = ($: any) => $.tool.call({ tool: 'Bash', command: 'git commit -m "feat: x"' } as any) as Promise<any>
-
-test('R20 drift (a) denies with the tickets listed', async ($, on) => {
-  world(on, { files: TASKS('pronta', 'entregue em 2026-01-01') })
-  const r = await commit($)
-  expect(String(r.deny ?? r.text)).toContain('T-1')
-  expect(String(r.deny ?? r.text)).toContain('PRD-001')
-  expect(String(r.deny ?? r.text)).toContain('commite de novo')
-})
-
-test('R20 drift (b) denies; the message is pt-BR even with a legacy language: en', async ($, on) => {
-  world(on, { files: TASKS('concluída', 'aprovado', { [`${CWD}/.harness/project.yaml`]: 'language: en\n' }) })
-  const r = await commit($)
-  expect(String(r.deny ?? r.text)).toContain('PRD-001')
-  expect(String(r.deny ?? r.text)).toContain('commite de novo')
-})
-
-test('R20 no drift does not deny', async ($, on) => {
-  world(on, { files: TASKS('concluída', 'entregue em 2026-01-01') })
-  const r = await commit($)
-  expect(String(r.deny ?? r.text)).not.toContain('dev-harness')
-})
-
-test('non-commit commands are never checked', async ($, on) => {
-  world(on, { files: TASKS('pronta', 'entregue em 2026-01-01') })
-  const ls: any = await $.tool.call({ tool: 'Bash', command: 'ls' } as any)
-  expect(ls.deny).toBe(undefined)
-})
-
-test('R20 read error does not deny (fail open)', async ($, on) => {
-  world(on, { files: {} })
-  expect(String((await commit($)).deny ?? '')).not.toContain('drift')
-})
-
-// PRD-014 R19: global mode reads tickets, project.yaml and PRDs from the resolved folder.
-// Last in the file: the mod caches a global answer for CWD for the rest of the module's life.
-const G = `${DH}/projects/proj`
-const GLOBAL = JSON.stringify({ mode: 'global', dir: G, defaults: {} })
-test('R19 global drift: tickets under <home>/projects/<name>/tasks are checked', async ($, on) => {
-  world(on, { harness: GLOBAL, files: {
-    [`${G}/tasks/T-1/TASK.md`]: '| Status | pronta |\n| PRD (RF-<n>) | PRD-001 (R1) |\n',
-    [`${CWD}/docs/prd/PRD-001-x.md`]: '| Status | entregue em 2026-01-01 |\n',
-    [`${G}/project.yaml`]: 'language: en\n',
-  } })
-  const r = await commit($)
-  expect(String(r.deny ?? r.text)).toContain('T-1')
-  expect(String(r.deny ?? r.text)).toContain('commite de novo')
-})
-test('R19 global drift: PRDs under <home>/projects/<name>/prd count too', async ($, on) => {
-  world(on, { harness: GLOBAL, files: {
-    [`${G}/tasks/T-1/TASK.md`]: '| Status | concluída |\n| PRD (RF-<n>) | PRD-001 (R1) |\n',
-    [`${G}/prd/PRD-001-x.md`]: '| Status | aprovado |\n',
-  } })
-  expect(String((await commit($)).deny ?? '')).toContain('PRD-001')
-})
-test('R19 global mode ignores <repo>/.harness/tasks (the resolved folder wins)', async ($, on) => {
-  world(on, { harness: GLOBAL, files: TASKS('pronta', 'entregue em 2026-01-01') })
-  expect(String((await commit($)).deny ?? '')).not.toContain('drift')
-})
-test('R19 no tickets in either place is no drift (CI case)', async ($, on) => {
-  world(on, { harness: GLOBAL, files: { [`${CWD}/docs/prd/PRD-001-x.md`]: '| Status | entregue em 2026-01-01 |\n' } })
-  expect(String((await commit($)).deny ?? '')).not.toContain('drift')
 })
 
 // Claude Code 2.1.323 dropped subagentStatusLine (settings.json no longer carries it): the mod alone records subagents in the snapshot.

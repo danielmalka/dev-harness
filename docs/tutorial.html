@@ -597,7 +597,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Da instalação à release: como usar o kit no dia a dia, o que ele grava em <code>.harness/</code> e o que cada comando faz.</p>
         <div class="chips">
           <span class="chip">data <b>2026-12-25</b></span>
-          <span class="chip">versão <b>2.4.3</b></span>
+          <span class="chip">versão <b>2.4.4</b></span>
           <span class="chip">status <b>interno</b></span>
           <span class="chip">path <b>docs/tutorial.html</b></span>
         </div>
@@ -641,7 +641,7 @@ agy --agent coordinator --model gemini-pro-orchestrator-neon</code></pre></div>
         </li>
         <li><strong>Desativar.</strong> Encerre a sessão sem o <code>--plugin-dir</code> ou desinstale o plugin. Os arquivos em <code>.harness/</code> do projeto ficam: o kit não apaga trabalho seu. Para remover tudo (o plugin, o marketplace, o cache em <code>~/.claude/plugins/cache/dev-harness/</code>, a pasta global e, no repositório, o <code>REVIEW.md</code> e a linha <code>.worktrees/</code> do <code>.gitignore</code>), siga a seção "Desinstalar e remover dados" do <code>README.md</code> na raiz do repositório.</li>
       </ol>
-      <p>O pacote inclui o mod <code>hooks/panel.ts</code> (listado em <code>hooks/hooks.json</code>) e o <code>settings.json</code>. O mod grava snapshots por sessão em <code>~/.harness/sessions/&lt;session_id&gt;.json</code> (a pasta global, ver <a href="#modo-global">Modo global</a>) a partir de eventos do motor, não de hooks de comando; são só arquivos locais, e nada os apaga sozinho. O mesmo mod roda as travas (a da memória, a do commit, a do <code>gh</code> e do <code>git push</code> e a de despacho) e chama o <code>git</code> e o <code>dh</code>; não usa rede. Para limpar os snapshots: <code>dh snapshot prune</code> remove os com mais de 7 dias (padrão).</p>
+      <p>O pacote inclui o mod <code>hooks/panel.ts</code> (listado em <code>hooks/hooks.json</code>) e o <code>settings.json</code>. O mod grava snapshots por sessão em <code>~/.harness/sessions/&lt;session_id&gt;.json</code> (a pasta global, ver <a href="#modo-global">Modo global</a>) a partir de eventos do motor, não de hooks de comando; são só arquivos locais, e nada os apaga sozinho. O mesmo mod roda as travas (a da memória, a de menção a IA em commit e PR, a do <code>gh</code> e do <code>git push</code> e a de despacho) e chama o <code>git</code> e o <code>dh</code>; não usa rede. Para limpar os snapshots: <code>dh snapshot prune</code> remove os com mais de 7 dias (padrão).</p>
       <p>Subcomandos do <code>dh</code> para você: <code>version</code> (imprime a versão do binário: <code>dh version</code>), <code>doctor</code>, <code>harness-path</code>, <code>link</code>, <code>projects</code>, <code>config</code>, <code>memory</code>, <code>facts</code>, <code>snapshot prune</code> e <code>abrir</code>. Os internos (<code>build</code> e <code>validate</code>, para quem mantém o kit, e <code>snapshot subagents</code>, que o Claude Code não chama mais desde a 2.1.323) podem mudar sem aviso; <code>dh snapshot event</code> e <code>dh snapshot statusline</code> saíram na 0.64.0. Sem o binário da sua plataforma, <code>bin/dh</code> avisa e sai com código 1.</p>
 
       <h2 id="pdocs"><span class="n">02</span>Documentação do projeto</h2>

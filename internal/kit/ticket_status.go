@@ -3,7 +3,7 @@ package kit
 import "strings"
 
 // Ticket and PRD header reading for the status drift check (PRD-012, R19). Moved here from the
-// removed internal/dashboard (card 313, 0.56.0); the mod keeps a TS twin in status-drift.ts.
+// removed internal/dashboard (card 313, 0.56.0).
 var (
 	headerStatusRow  = lazyRe(`(?m)^\|\s*Status\s*\|\s*([^|]+)\|`)
 	headerStatusBold = lazyRe(`\*\*Status:?\*\*:?\s*([^\n]+)`)
@@ -22,8 +22,8 @@ func PRDStatus(md string) string {
 	return ""
 }
 
-// TaskStatus mirrors taskStatus in adapters/claude-code/plugin/hooks/lib/gate.ts: done, blocked or open.
-// Shared fixture: testdata/status-cases.json.
+// TaskStatus reads a ticket header Status: done, blocked or open.
+// Fixture: testdata/status-cases.json.
 func TaskStatus(md string) string {
 	s := PRDStatus(md)
 	switch {

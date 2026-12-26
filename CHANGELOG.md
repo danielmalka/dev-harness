@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.4 — 2026-12-26
+
+- **Removidas (mod do Claude Code)**: a negação de commit com edição depois do último gate verde e a negação por deriva de status entre PRD e tickets. Testar antes de commitar é instrução; o `dh validate` continua conferindo a deriva; a trava de menção a IA não muda.
+- **Correção**: repositório sem test nem lint não conseguia commitar depois de uma edição.
+- **Compatibilidade**: patch (ADR-017).
+
 ## 2.4.3 — 2026-12-25
 
 - **Correção (`external-clis`)**: a comparação da chamada sem clone registra e compara o tipo (arquivo regular ou symlink, com o destino) e o bit de executável (o `x` do dono) dos caminhos modificados ou não rastreados e dos arquivos do instantâneo de bytes; diferença é `tree_changed` e a entrada original é restaurada. Antes, um `chmod` ou a troca por um link de mesmo conteúdo ali passava despercebida.

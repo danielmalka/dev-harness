@@ -3,12 +3,11 @@ package kit
 import (
 	"encoding/json"
 	"os"
-	"reflect"
 	"strings"
 	"testing"
 )
 
-// Status vocabulary shared by the Go drift check and the mod (status-drift.ts). Moved from the removed
+// Status vocabulary of the Go drift check. Moved from the removed
 // internal/dashboard (card 313, 0.56.0).
 func TestStatusCasesFixture(t *testing.T) {
 	b, err := os.ReadFile("testdata/status-cases.json")
@@ -39,30 +38,6 @@ func TestPRDLink(t *testing.T) {
 		if got := PRDLink(md + "\n"); got != want {
 			t.Errorf("%q: got %q want %q", md, got, want)
 		}
-	}
-}
-
-// The plugin test cannot read testdata/status-cases.json, so the mod keeps a .ts copy.
-// This fails when the copy and the Go fixture stop describing the same cases.
-func TestStatusCasesTSCopyMatches(t *testing.T) {
-	js, err := os.ReadFile("testdata/status-cases.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	ts := lerDoRepo(t, "adapters/claude-code/plugin/hooks/status-cases.fixture.ts")
-	i := strings.Index(ts, "= [")
-	if i < 0 {
-		t.Fatal("no array literal in status-cases.fixture.ts")
-	}
-	var want, got []map[string]string
-	if err := json.Unmarshal(js, &want); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal([]byte(strings.TrimSpace(ts[i+2:])), &got); err != nil {
-		t.Fatalf("status-cases.fixture.ts array is not plain JSON: %v", err)
-	}
-	if !reflect.DeepEqual(want, got) {
-		t.Fatal("status-cases.fixture.ts differs from internal/kit/testdata/status-cases.json; regenerate the copy")
 	}
 }
 
