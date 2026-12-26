@@ -59,7 +59,7 @@ dh doctor
 
 ### Trava de menção a IA (opcional)
 
-No Claude Code, o mod só nega commit e PR com menção a IA se você ligar: `dh config set ai_mention_guard on`. O padrão é `off`; `dh config unset ai_mention_guard` volta a ele.
+No Claude Code, o mod só pergunta sobre commit e PR com menção a IA se você ligar: `dh config set ai_mention_guard on`. O padrão é `off`; `dh config unset ai_mention_guard` volta a ele.
 
 ### Antigravity (experimental)
 
@@ -71,7 +71,7 @@ mkdir -p <projeto>/.agents/plugins
 cp -r dist/antigravity/dev-harness <projeto>/.agents/plugins/dev-harness
 ```
 
-Na pasta do projeto, abra a sessão com `agy --agent coordinator --model gemini-pro-orchestrator-neon` (reserva: `--model gemini-4-neon-high`). Os comandos `/dh:<comando>` viram as skills `dh-<comando>`, chamadas por `/dh-<comando>` (por exemplo, `/dh-doctor`), e o `dh` precisa estar no PATH (o pacote não o leva). Limites: sem as travas de memória, de commit e de escrita remota (valem só em prosa), os agentes leitores ficam sem busca, e o app desktop do Antigravity não foi testado. Passo a passo e limites completos: [`adapters/antigravity/README.md`](adapters/antigravity/README.md).
+Na pasta do projeto, abra a sessão com `agy --agent coordinator --model gemini-pro-orchestrator-neon` (reserva: `--model gemini-4-neon-high`). Os comandos `/dh:<comando>` viram as skills `dh-<comando>`, chamadas por `/dh-<comando>` (por exemplo, `/dh-doctor`), e o `dh` precisa estar no PATH (o pacote não o leva). Limites: sem a trava de memória nem as perguntas de menção a IA e de escrita remota (valem só em prosa), os agentes leitores ficam sem busca, e o app desktop do Antigravity não foi testado. Passo a passo e limites completos: [`adapters/antigravity/README.md`](adapters/antigravity/README.md).
 
 ## Início rápido
 

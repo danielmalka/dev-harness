@@ -27,7 +27,7 @@ export function homeFrom(dhHome: unknown, home: unknown, userProfile: unknown, c
 
 // PRD-035 R12/D7: the one subagent allowed to write FACTS.md is the curator, a `docs-guide` whose dispatch names FACTS.md in its write set.
 // ponytail: the write set is read from the dispatch text (a line `Arquivos permitidos:`, `Conjunto de escrita:` or `Write set:` that names FACTS.md), because the
-// engine gives the mod no structured write set; only the main session can spawn (denySpawn), so the text is the Coordinator's own. State is per mod load,
+// engine gives the mod no structured write set; only a dispatch of the main session counts (noteSpawn), so the text is the Coordinator's own. State is per mod load,
 // like the agentTypes map of panel.ts.
 const curators = new Set<string>()
 const WRITE_SET_LINE = /^[ \t>*-]*(?:arquivos permitidos|conjunto de escrita|write set)[ \t]*:[^\n]*(?<![\w.-])FACTS\.md(?![\w-]|\.\w)/im
@@ -66,28 +66,11 @@ export function noteSpawn(e: any, agentId: unknown, model?: unknown): void {
     if (typeof agentId !== 'string' || !agentId) return
     curators.delete(agentId) // an id that is reused by a non-curator loses the exception
     weakCurators.delete(agentId)
-    if (!isCuratorSpawn(e?.subagentType, e?.prompt)) return
+    if (e?.parentAgentId || !isCuratorSpawn(e?.subagentType, e?.prompt)) return // a subagent cannot make itself a curator
     const effective = model ?? e?.model
     if (strongModel(effective)) curators.add(agentId)
     else weakCurators.set(agentId, typeof effective === 'string' && effective ? effective : 'o padrão do agente (haiku)')
   } catch {} // fail open
-}
-
-// Verification of F3: the curator reads with Read and Grep and has no shell (the skill says so; 3 of 6 real rounds ran cat, grep and wc). The shell tools are Bash,
-// PowerShell and Monitor; the mod denies them to the agent recognized as curator, for as long as it lives. Any other agent, a docs-guide without the line included,
-// keeps them.
-export function denyCuratorShell(e: any): { deny: string } | undefined {
-  try {
-    if (e?.agentId && curators.has(e.agentId)) return { deny: 'o curador do FACTS.md não roda comandos (trava de runtime do dev-harness): confira a evidência: use Read (e Glob ou Grep, se estiverem disponíveis); ler com Read a linha do caminho:linha basta. Devolva ao Coordinator o que precisar de um comando.' }
-  } catch {} // fail open
-  return undefined
-}
-
-export function denySpawn($: any, e: any, next: any) {
-  try {
-    if (e.parentAgentId) return { deny: 'só o Coordinator despacha agentes (trava de runtime do dev-harness)' }
-  } catch {} // fail open
-  return next(e)
 }
 
 // The protected record `file_path` names, or undefined: `<x>/.harness/<file>` (repo mode, by suffix) or
@@ -151,15 +134,14 @@ const guard = async ($: EngineInterface, e: any, next: any) => {
 }
 
 export const register: Register = on => {
-  on('agent.spawn', ($, e, next) => denySpawn($, e, (x0: any) => {
-    const x = forceCuratorModel(x0) // a curator dispatch that does not ask for sonnet or above runs on sonnet
+  on('agent.spawn', ($, e, next) => {
+    const x = forceCuratorModel(e) // a curator dispatch that does not ask for sonnet or above runs on sonnet
     const r = next(x)
     // sync result or promise, unchanged for the caller; the curator is noted when the engine answers with the new agent id and the model it runs on
     if (r && typeof (r as any).then === 'function') (r as any).then((v: any) => noteSpawn(x, v?.agentId, v?.model), () => undefined)
     else noteSpawn(x, (r as any)?.agentId, (r as any)?.model)
     return r
-  }))
+  })
   on('tool.call', { tool: 'Write' }, guard)
   on('tool.call', { tool: 'Edit' }, guard)
-  for (const tool of ['Bash', 'PowerShell', 'Monitor']) on('tool.call', { tool } as any, ($, e, next) => denyCuratorShell(e) ?? next(e))
 }

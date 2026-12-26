@@ -215,7 +215,7 @@ export function cloneAsk(command: string, powershell = false): string | undefine
 
 // Card 371 (risk accepted in card 368, resolved in 0.63.0): a download whose endpoint is built at run time
 // (`gh api repos/o/r/$T`, `tar$'ball'`, `gh api "$E"`, `gh api $(cat e)`) or a `gh release download --archive` asks.
-// Kit subagents are already denied these forms; this adds a prompt for the main session and non-kit agents only.
+// Kit subagents are already asked about these forms (ghAsked); this adds a prompt for the main session and non-kit agents.
 // One pass: quoted spaces and separators are masked, the command is cut into segments, each token is read once.
 const RUNTIME_LABEL = 'repositório remoto (endpoint montado em tempo de execução)'
 const API_VALUE_FLAGS = /^(--jq|-q|--cache|-h|--header|-x|--method|-f|--field|--raw-field|--input|-t|--template|-p|--preview|--hostname)$/
@@ -249,14 +249,14 @@ function runtimeDownload(command: string, powershell: boolean): string | undefin
 // The kit is pt-BR only (ADR-011): one message, no language pair.
 export const ASK_MSG = (repo: string) => `dev-harness: este comando baixa o repositório remoto \`${repo}\`. Confirme com o dono antes de rodar.`
 
-// The name for the deny message: `gh pr merge`, `git push`, or just `gh` / `git`.
+// The name for the question: `gh pr merge`, `git push`, or just `gh` / `git`.
 function verbOf(text: string, ghHit: boolean): string {
   if (!ghHit) return `git ${WRITE.find(x => x.re.test(text))?.w ?? ''}`.trim()
   const words = text.slice(text.search(GH) + 2).split(/\s+/).filter(x => /^[a-z][\w-]*$/.test(x))
   return ['gh', ...(words[0] === 'api' ? ['api'] : words.slice(0, 2))].join(' ')
 }
 
-// The matched verb ('gh pr merge', 'git push', 'gh'), or undefined when the command is not denied.
+// The matched verb ('gh pr merge', 'git push', 'gh'), or undefined when the command is not a remote write.
 // `powershell`: the backtick is an ignored escape there, so it is removed and no exception applies (PRD 2.3).
 export function ghWriteVerb(command: string, powershell = false): string | undefined {
   const lc = command.toLowerCase()
@@ -275,12 +275,12 @@ export function ghWriteVerb(command: string, powershell = false): string | undef
   return verbOf(text, ghHit)
 }
 
-// PRD-027 R6: who may run it, and no retry, no workaround. `unknown` = the agentId has no recorded type.
-export const GH_MSG = (verb: string, unknown: boolean) => `dev-harness: \`${verb}\` é uma escrita remota.${unknown ? ' Negado porque o tipo do subagente é desconhecido (unknown subagent type).' : ''} Só a sessão principal pode rodá-lo. Não tente de novo nem contorne; avise o Coordinator. Para busca de texto, use a ferramenta Grep.`
+// PRD-027, since 2.4.5 a question and never a deny. `unknown` = the agentId has no recorded type.
+export const GH_ASK_MSG = (verb: string, unknown: boolean) => `dev-harness: \`${verb}\` é uma escrita remota pedida por um subagente${unknown ? ' de tipo desconhecido (unknown subagent type)' : ' do kit'}. Confirme com o dono antes de rodar.`
 
-// The deny for a Bash call, or undefined. Kit subagents (dh:) and unknown ids are
-// denied on a match; the main session (no agentId) and non-kit subagents are not.
-export function ghDenied(command: string, agentId: unknown, type: string | undefined, unreadable = false, powershell = false): { verb: string; unknown: boolean } | undefined {
+// Whether a shell call asks the owner. Kit subagents (dh:) and unknown ids are
+// asked on a match; the main session (no agentId) and non-kit subagents are not.
+export function ghAsked(command: string, agentId: unknown, type: string | undefined, unreadable = false, powershell = false): { verb: string; unknown: boolean } | undefined {
   if (!agentId) return undefined
   if (type !== undefined && !type.startsWith('dh:')) return undefined
   const verb = unreadable ? 'comando ilegível' : ghWriteVerb(command, powershell)

@@ -8,12 +8,12 @@ Como usar este kit com um runtime de IA que não é o Claude Code. Não há inte
 
 No adapter `claude-code`, o mod do plugin (`adapters/claude-code/plugin/hooks/`) roda as travas e os avisos abaixo, só dentro do Claude Code; o `settings.json` do plugin liga a linha de status dos subagentes. Aqui nada disso existe, e o pacote do Claude Code é o único que traz o `dh`.
 
-- **Trava de despacho**: um agente despachado que tenta despachar outro é recusado; só a sessão principal (o Coordenador) despacha (RISK-001). Aqui é regra em prosa.
+- **Só o Coordenador despacha** (RISK-001): regra em prosa aqui e no `claude-code` (sem trava desde a 2.4.5).
 - **Trava dos registros**: um subagente que usa Edit ou Write em `MEMORY.md`, `EPOCHAL.md`, `RISKS.md` ou `FACTS.md` do harness dir é recusado; a exceção é o curador do `FACTS.md`, com modelo `sonnet` ou mais forte. Escrita por Bash ou NotebookEdit não passa por essa trava.
 - **Aviso de escrita grande**: a sessão principal recebe um aviso, sem recusa, ao fazer um Edit de mais de 5 linhas ou um Write de arquivo novo ou de mais de 5 linhas fora do harness dir (PRD-025).
-- **Trava do commit**, nos comandos do Bash: recusa `git commit`, `gh pr create`, `gh pr edit` e `gh release create` quando o texto traz uma destas marcas, sem diferença de maiúsculas: `Co-authored-by: Claude` (com espaços ou não depois dos dois-pontos), `Generated with Claude` ou `Generated with [Claude`, o emoji 🤖, `anthropic.com` ou `Claude Code` como palavras; outra marca, como o `Co-authored-by` de outro assistente, passa. Essa recusa só vale com `ai_mention_guard` ligado. O mod não recusa commit por gate nem por status de ticket e PRD: testar antes de commitar é instrução.
-- **Trava do `gh` e do `git push`**: um especialista do kit (`dh:*`) não roda `gh` além das leituras simples nem `git push` e outros verbos do git que publicam, no Bash, no Monitor e no PowerShell. Um clone ou download remoto pede o ok do dono, para qualquer agente e para a sessão principal.
-- **Curador do `FACTS.md`**: o despacho que não pede `sonnet` ou mais forte roda com `sonnet`, e o curador não roda comandos.
+- **Pergunta sobre menção a IA**, nos comandos do Bash: antes de `git commit`, `gh pr create`, `gh pr edit` e `gh release create` cujo texto traz uma destas marcas, sem diferença de maiúsculas: `Co-authored-by: Claude` (com espaços ou não depois dos dois-pontos), `Generated with Claude` ou `Generated with [Claude`, o emoji 🤖, `anthropic.com` ou `Claude Code` como palavras; outra marca, como o `Co-authored-by` de outro assistente, passa. Só vale com `ai_mention_guard` ligado. O mod não pergunta nem recusa commit por gate nem por status de ticket e PRD: testar antes de commitar é instrução.
+- **Pergunta sobre `gh` e `git push`**: quando um especialista do kit (`dh:*`) roda `gh` além das leituras simples, ou `git push` e outros verbos do git que publicam, no Bash, no Monitor e no PowerShell, o dono é perguntado. Um clone ou download remoto também pede o ok do dono, para qualquer agente e para a sessão principal.
+- **Curador do `FACTS.md`**: o despacho que não pede `sonnet` ou mais forte roda com `sonnet`.
 - **Harness dir na sessão**: o prompt do Claude Code recebe o modo (`repo`, `global` ou `none`) e a pasta do harness, resolvidos pelo `dh harness-path`; se o `dh` falha, nada é acrescentado. Aqui a pessoa resolve à mão (abaixo).
 - **Instantâneos de sessão** em `<home>/sessions/`, gravados pelo mod, e os subagentes, registrados no mesmo instantâneo pelo mod. O `dh snapshot subagents` segue como subcomando interno, que o Claude Code não chama mais desde a 2.1.323.
 - **O `dh`**: ele só existe no pacote do Claude Code, em `dist/claude-code/dev-harness/bin/` (num clone do kit) ou na pasta do plugin instalado; o adapter generic não traz binário.
@@ -50,7 +50,7 @@ Condição de conclusão: uma fatia de fixture (`evals/fixtures/slice-01`) concl
 
 ## Travas manuais com o `dh`
 
-Rode estes comandos à mão no lugar do que o mod, o Coordenador e os comandos `/dh:*` fazem no adapter `claude-code`. Use o `dh` do pacote do Claude Code (acima). A trava de despacho, a do commit e a do `gh` não têm comando: viram regra em prosa e conferência depois.
+Rode estes comandos à mão no lugar do que o mod, o Coordenador e os comandos `/dh:*` fazem no adapter `claude-code`. Use o `dh` do pacote do Claude Code (acima). O despacho só pelo Coordenador e as perguntas de commit e de `gh` não têm comando: viram regra em prosa e conferência depois.
 
 | No adapter `claude-code` | À mão, aqui |
 | --- | --- |
@@ -58,5 +58,5 @@ Rode estes comandos à mão no lugar do que o mod, o Coordenador e os comandos `
 | O projeto entra no registro global | `dh link [nome] [pasta]` |
 | Escrita segura do `MEMORY.md` e do `FACTS.md` | antes de ler, `dh memory hash [--file MEMORY.md\|FACTS.md] [pasta]`; para gravar, `dh memory write --expect <hash> [--file …] --from <arquivo> [pasta]`. Saída 3: o arquivo mudou desde a leitura e nada foi gravado; releia e refaça |
 | Conferência do `FACTS.md` | `dh facts check [pasta]`: `ok <n> fatos <m> candidatos` ou `absent`, e a linha `sha` |
-| Trava do commit | antes de cada commit, só se o dono ligou `dh config set ai_mention_guard on` (padrão `off`), confira que a mensagem não menciona IA |
-| Trava do `gh`, do `git push` e de despacho | só a sessão principal despacha; escrita no GitHub e push ficam com a sessão principal; confira os arquivos escritos pelos especialistas |
+| Pergunta sobre menção a IA | antes de cada commit, só se o dono ligou `dh config set ai_mention_guard on` (padrão `off`), confira que a mensagem não menciona IA |
+| Pergunta sobre `gh` e `git push`; só o Coordenador despacha | só a sessão principal despacha; escrita no GitHub e push ficam com a sessão principal; confira os arquivos escritos pelos especialistas |

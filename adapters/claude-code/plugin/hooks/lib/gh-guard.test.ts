@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { cloneAsk, ghDenied, ghWriteVerb } from './gh-guard.ts'
+import { cloneAsk, ghAsked, ghWriteVerb } from './gh-guard.ts'
 
 // PRD-027 R2. Denied: any string verb.
 const denied = [
@@ -150,7 +150,7 @@ test('ghWriteVerb: PowerShell', () => {
   expect(ghWriteVerb('grep -rn "git push" docs/', true)).toBe('git push')
   expect(ghWriteVerb('gh pr view 1', false)).toBe(undefined)
   expect(ghWriteVerb('C:\\Program Files\\GitHub CLI\\gh.exe pr merge 1', true)).toBe('gh pr merge')
-  expect(ghDenied('gh pr view 1', 'a', 'dh:qa-verifier', false, true)).toEqual({ verb: 'gh pr view', unknown: false })
+  expect(ghAsked('gh pr view 1', 'a', 'dh:qa-verifier', false, true)).toEqual({ verb: 'gh pr view', unknown: false })
 })
 
 test('ghWriteVerb: the verb names the command', () => {
@@ -161,13 +161,13 @@ test('ghWriteVerb: the verb names the command', () => {
   expect(ghWriteVerb('ls ~/.config/gh')).toBe('gh')
 })
 
-test('ghDenied: scope by agent type', () => {
-  expect(ghDenied('git push', undefined, undefined)).toBe(undefined)
-  expect(ghDenied('git push', 'a', 'dh:builder')).toEqual({ verb: 'git push', unknown: false })
-  expect(ghDenied('git push', 'a', 'vault-agent')).toBe(undefined)
-  expect(ghDenied('git push', 'a', 'dh:qa-verifier')).toEqual({ verb: 'git push', unknown: false })
-  expect(ghDenied('git push', 'a', undefined)).toEqual({ verb: 'git push', unknown: true })
-  expect(ghDenied('gh pr view 1', 'a', 'dh:qa-verifier')).toBe(undefined)
+test('ghAsked: scope by agent type', () => {
+  expect(ghAsked('git push', undefined, undefined)).toBe(undefined)
+  expect(ghAsked('git push', 'a', 'dh:builder')).toEqual({ verb: 'git push', unknown: false })
+  expect(ghAsked('git push', 'a', 'vault-agent')).toBe(undefined)
+  expect(ghAsked('git push', 'a', 'dh:qa-verifier')).toEqual({ verb: 'git push', unknown: false })
+  expect(ghAsked('git push', 'a', undefined)).toEqual({ verb: 'git push', unknown: true })
+  expect(ghAsked('gh pr view 1', 'a', 'dh:qa-verifier')).toBe(undefined)
 })
 
 // BUG-053 item 5: `?` only; `&` and the flag table stay shut.
@@ -278,7 +278,7 @@ const study: [string, string, string][] = [
   ['gh api repos/o/r/tarball/main', 'pergunta', 'pergunta'],
 ]
 const outcome = (cmd: string, agentId: string | undefined) =>
-  ghDenied(cmd, agentId, agentId ? 'dh:qa-verifier' : undefined) ? 'nega' : cloneAsk(cmd) !== undefined ? 'pergunta' : 'passa'
+  ghAsked(cmd, agentId, agentId ? 'dh:qa-verifier' : undefined) ? 'nega' : cloneAsk(cmd) !== undefined ? 'pergunta' : 'passa'
 
 test('card 371 A1: the study commands, subagent and main session', () => {
   expect(study.length).toBe(26)
@@ -313,5 +313,5 @@ test('cloneAsk: a gh api endpoint built at run time and a release archive ask', 
     'gh release download v1 -p "*.zip"', 'gh pr view 1', 'echo $HOME', "gh api repos/o/r/commits --jq '.[] | \"\\(.sha) $x\"'"])
     expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
   for (const cmd of ['T=tarball; gh api repos/o/r/$T', 'gh api "$E"', 'gh api $(cat e)', 'gh release download --archive=zip'])
-    expect([cmd, !!ghDenied(cmd, 'a', 'dh:qa-verifier')]).toEqual([cmd, true])
+    expect([cmd, !!ghAsked(cmd, 'a', 'dh:qa-verifier')]).toEqual([cmd, true])
 })

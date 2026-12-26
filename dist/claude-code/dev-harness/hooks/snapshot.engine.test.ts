@@ -324,10 +324,10 @@ test('BUG-001 full cycle writes the snapshot with rate_limits and the expected a
   expect(snap(w)).toEqual(closed)
 })
 
-test('BUG-001 guards are unchanged by the snapshot: Bash AI mention still denied, tool.call still recorded', async ($, on) => {
+test('BUG-001 a Bash call is recorded as activity and never denied for an AI mention', async ($, on) => {
   const w = world(on)
   const r: any = await $.tool.call({ tool: 'Bash', command: 'git commit -m "Co-Authored' + '-By: Cla' + 'ude"' } as any)
-  expect(String(r.deny)).toContain('menciona IA')
+  expect(r.deny).toBe(undefined)
   await settled()
   expect(snap(w).activity).toBe('working')
 })

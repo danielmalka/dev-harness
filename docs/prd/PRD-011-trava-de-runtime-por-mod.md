@@ -146,3 +146,7 @@ Revisão final da feature: integração e aderência a este PRD.
 - **Tickets**: T-1101 (backend, harness-maintainer) concluída, revisão de código aprovada sem bloqueante; T-1102 (teste, qa-verifier) concluída, APPROVED.
 - **Docs**: AGENTS.md, `.agents/coordinator.md`, `.skills/harness-authoring/SKILL.md`, ADR-005, CHANGELOG.md, README.md, README.en.md, docs/roadmap.html, docs/en/roadmap.html, docs/tutorial.html, docs/en/tutorial.html.
 - **Fora**: escrita por `Bash`; congelamento da árvore durante CLI externa; painéis; adaptadores não-Claude. Correção à parte no lote: frontmatter do `/dh:review`.
+
+## Emenda (2026-12-26, 2.4.5)
+
+A negação de despacho por subagente saiu; vale como instrução em texto. Decisão do dono, exceção ao congelamento.

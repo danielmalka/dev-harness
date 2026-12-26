@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.5 — 2026-12-26
+
+- **Mudança (mod do Claude Code)**: `gh` de escrita e `git push` por subagente do kit ou desconhecido, e menção a IA em commit e PR (opt-in, `ai_mention_guard`), deixam de ser negados e passam a perguntar ao dono (`ask`). Uma negação das regras de permissão continua negação.
+- **Removidas (mod do Claude Code)**: a negação da conferência cega no despacho (com a trava pós-diff e o registro dos pedidos do dono), a de `dh triagem` em subagente, "só o Coordenador despacha" e a do curador sem shell. Valem como instrução em texto. No Claude Code o selo da conferência passa a `verificado (garantia: conferência do dh; origem do pedido declarada)` e o Coordenador usa `--pedido-stdin`.
+- **Ficam**: a escrita restrita dos registros (curador `sonnet` ou mais forte, reconhecido só em despacho da sessão principal), a pergunta no clone e as travas do `tester`.
+- **Compatibilidade**: patch (ADR-017). O `dh` não muda; `pacote-cego guardar-pedido` e `limpar-sessao` seguem, sem chamador no kit.
+
 ## 2.4.4 — 2026-12-26
 
 - **Removidas (mod do Claude Code)**: a negação de commit com edição depois do último gate verde e a negação por deriva de status entre PRD e tickets. Testar antes de commitar é instrução; o `dh validate` continua conferindo a deriva; a trava de menção a IA não muda.

@@ -1,11 +1,11 @@
 import { expect, test } from 'claude-code/testing'
-import { deniesAiMention, native, resolvePath, sessionsDir } from './panel'
+import { mentionsAi, native, resolvePath, sessionsDir } from './panel'
 
-test('only commit/PR text that mentions AI is denied', () => {
-  expect(deniesAiMention('git commit -m "feat: x\n\nCo-Authored-By: Claude Opus"')).toBe(true)
-  expect(deniesAiMention('gh pr create --body "🤖 Generated with [Claude Code]"')).toBe(true)
-  expect(deniesAiMention('git commit -m "feat: add login"')).toBe(false)
-  expect(deniesAiMention('grep -r "Claude Code" docs/')).toBe(false)
+test('only commit/PR text that mentions AI matches', () => {
+  expect(mentionsAi('git commit -m "feat: x\n\nCo-Authored-By: Claude Opus"')).toBe(true)
+  expect(mentionsAi('gh pr create --body "🤖 Generated with [Claude Code]"')).toBe(true)
+  expect(mentionsAi('git commit -m "feat: add login"')).toBe(false)
+  expect(mentionsAi('grep -r "Claude Code" docs/')).toBe(false)
 })
 
 test('resolvePath normalizes relative, dot and dot-dot segments', () => {
@@ -26,6 +26,6 @@ test('R10 sessionsDir turns the drive form back to C:/ and keeps a POSIX home', 
   expect(sessionsDir('')).toBe('')
 })
 
-test('git -C commit is a commit for the AI-mention trap', () => {
-  expect(deniesAiMention('git -C /o commit -m "x\n\nCo-Authored' + '-By: Cla' + 'ude"')).toBe(true)
+test('git -C commit is a commit for the AI-mention question', () => {
+  expect(mentionsAi('git -C /o commit -m "x\n\nCo-Authored' + '-By: Cla' + 'ude"')).toBe(true)
 })
