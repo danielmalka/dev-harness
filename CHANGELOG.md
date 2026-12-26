@@ -2,7 +2,7 @@
 
 ## 2.4.3 — 2026-12-25
 
-- **Correção (`external-clis`)**: a comparação da chamada sem clone registra e compara o bit de executável (o `x` do dono) dos caminhos modificados ou não rastreados e dos arquivos do instantâneo de bytes; diferença é `tree_changed` e o bit é revertido. Antes, um `chmod` ali passava despercebido.
+- **Correção (`external-clis`)**: a comparação da chamada sem clone registra e compara o tipo (arquivo regular ou symlink, com o destino) e o bit de executável (o `x` do dono) dos caminhos modificados ou não rastreados e dos arquivos do instantâneo de bytes; diferença é `tree_changed` e a entrada original é restaurada. Antes, um `chmod` ou a troca por um link de mesmo conteúdo ali passava despercebida.
 - **Compatibilidade**: patch (ADR-017).
 
 ## 2.4.2 — 2026-12-25
