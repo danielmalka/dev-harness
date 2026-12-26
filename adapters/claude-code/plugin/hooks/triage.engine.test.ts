@@ -1,6 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
 import { warnWrite } from './lib/warn'
-import { isHarnessPath } from './lib/gate'
 import { composeTriageSection, detectVetoes, lastTriageRow, levelInForce, freshTriage, lockFromSignals, parseForce, readTriageSetting, validateBlindBrief, briefBase } from './lib/triage'
 import { parseHarness } from './lib/gate'
 
@@ -362,10 +361,7 @@ test('E19 PRD-037 R28: a message of another session neither opens a cycle nor fo
   expect(await triageText($)).toContain('COMPLETO')
 })
 
-test('M1 the coordinator TRIAGE.md under <home>/metrics/ is bookkeeping: no gate dirt, no write warning', async () => {
-  expect(isHarnessPath('/h/metrics/tp/TRIAGE.md', '/h')).toBe(true)
-  expect(isHarnessPath('/h/metrics/tp/TRIAGE.md', '')).toBe(false)
-  expect(isHarnessPath('/hx/metrics/tp/TRIAGE.md', '/h')).toBe(false)
+test('M1 the coordinator TRIAGE.md under <home>/metrics/ is bookkeeping: no write warning', async () => {
   const big = Array.from({ length: 12 }, (_, i) => `| ${i} |`).join('\n')
   const w = (file_path: string) => warnWrite({ tool: 'Write', file_path, content: big }, '/h', CWD, () => true)
   expect(await w('/h/metrics/tp/TRIAGE.md')).toBe(undefined)

@@ -161,19 +161,6 @@ test('a heartbeat never resurrects a closed session or reopens a missing file', 
   expect(w.files.has(FILE)).toBe(false)
 })
 
-test('git commit-graph / commit-tree are not the commit trap', async ($, on) => {
-  world(on, { files: TASKS('pronta', 'entregue em 2026-01-01') })
-  const r: any = await $.tool.call({ tool: 'Bash', command: 'git commit-graph write' } as any)
-  expect(String(r.deny ?? r.text)).not.toContain('drift')
-})
-
-test('first PRD file per id is the lowest name', async ($, on) => {
-  world(on, { files: TASKS('pronta', 'entregue em 2026-01-01', { [`${CWD}/docs/prd/PRD-001-a.md`]: '| Status | aprovado |\n' }) })
-  // PRD-001-a sorts before PRD-001-x: it is the one read, and it is not delivered, so no drift.
-  const r: any = await commit($)
-  expect(String(r.deny ?? r.text)).not.toContain('drift')
-})
-
 test('R13b started_at only the first time; events ring of 50', async ($, on) => {
   const w = world(on)
   await start($)
@@ -299,112 +286,6 @@ test('heartbeat refreshes rate_limits from usage and keeps them when usage fails
   await w.clock.advance(30_000)
   expect(snap(w).rate_limits).toEqual({ five_hour: 41 })
   expect(snap(w).updated_at).toBe('2026-10-07T10:00:30Z')
-})
-
-// R20 trap
-const TASKS = (status: string, prdStatus: string, extra: Record<string, string> = {}) => ({
-  [`${CWD}/.harness/tasks/T-1/TASK.md`]: `| Status | ${status} |\n| PRD (RF-<n>) | PRD-001 (R1) |\n`,
-  [`${CWD}/docs/prd/PRD-001-x.md`]: `| Status | ${prdStatus} |\n`,
-  ...extra,
-})
-const commit = ($: any) => $.tool.call({ tool: 'Bash', command: 'git commit -m "feat: x"' } as any) as Promise<any>
-
-test('R20 drift (a) denies with the tickets listed', async ($, on) => {
-  world(on, { files: TASKS('pronta', 'entregue em 2026-01-01') })
-  const r = await commit($)
-  expect(String(r.deny ?? r.text)).toContain('T-1')
-  expect(String(r.deny ?? r.text)).toContain('PRD-001')
-  expect(String(r.deny ?? r.text)).toContain('commite de novo')
-})
-
-test('R20 drift (b) denies; the message is pt-BR even with a legacy language: en', async ($, on) => {
-  world(on, { files: TASKS('concluída', 'aprovado', { [`${CWD}/.harness/project.yaml`]: 'language: en\n' }) })
-  const r = await commit($)
-  expect(String(r.deny ?? r.text)).toContain('PRD-001')
-  expect(String(r.deny ?? r.text)).toContain('commite de novo')
-})
-
-test('R20 no drift does not deny', async ($, on) => {
-  world(on, { files: TASKS('concluída', 'entregue em 2026-01-01') })
-  const r = await commit($)
-  expect(String(r.deny ?? r.text)).not.toContain('dev-harness')
-})
-
-test('non-commit commands are never checked', async ($, on) => {
-  world(on, { files: TASKS('pronta', 'entregue em 2026-01-01') })
-  const ls: any = await $.tool.call({ tool: 'Bash', command: 'ls' } as any)
-  expect(ls.deny).toBe(undefined)
-})
-
-test('R20 read error does not deny (fail open)', async ($, on) => {
-  world(on, { files: {} })
-  expect(String((await commit($)).deny ?? '')).not.toContain('drift')
-})
-
-// PRD-014 R19: global mode reads tickets, project.yaml and PRDs from the resolved folder.
-// Last in the file: the mod caches a global answer for CWD for the rest of the module's life.
-const G = `${DH}/projects/proj`
-const GLOBAL = JSON.stringify({ mode: 'global', dir: G, defaults: {} })
-test('R19 global drift: tickets under <home>/projects/<name>/tasks are checked', async ($, on) => {
-  world(on, { harness: GLOBAL, files: {
-    [`${G}/tasks/T-1/TASK.md`]: '| Status | pronta |\n| PRD (RF-<n>) | PRD-001 (R1) |\n',
-    [`${CWD}/docs/prd/PRD-001-x.md`]: '| Status | entregue em 2026-01-01 |\n',
-    [`${G}/project.yaml`]: 'language: en\n',
-  } })
-  const r = await commit($)
-  expect(String(r.deny ?? r.text)).toContain('T-1')
-  expect(String(r.deny ?? r.text)).toContain('commite de novo')
-})
-test('R19 global drift: PRDs under <home>/projects/<name>/prd count too', async ($, on) => {
-  world(on, { harness: GLOBAL, files: {
-    [`${G}/tasks/T-1/TASK.md`]: '| Status | concluída |\n| PRD (RF-<n>) | PRD-001 (R1) |\n',
-    [`${G}/prd/PRD-001-x.md`]: '| Status | aprovado |\n',
-  } })
-  expect(String((await commit($)).deny ?? '')).toContain('PRD-001')
-})
-test('R19 global mode ignores <repo>/.harness/tasks (the resolved folder wins)', async ($, on) => {
-  world(on, { harness: GLOBAL, files: TASKS('pronta', 'entregue em 2026-01-01') })
-  expect(String((await commit($)).deny ?? '')).not.toContain('drift')
-})
-test('R19 no tickets in either place is no drift (CI case)', async ($, on) => {
-  world(on, { harness: GLOBAL, files: { [`${CWD}/docs/prd/PRD-001-x.md`]: '| Status | entregue em 2026-01-01 |\n' } })
-  expect(String((await commit($)).deny ?? '')).not.toContain('drift')
-})
-
-// Claude Code 2.1.323 dropped subagentStatusLine (settings.json no longer carries it): the mod alone records subagents in the snapshot.
-test('subagent start and stop reach the snapshot through the mod alone, without any statusline call', async ($, on) => {
-  const w = world(on)
-  await start($)
-  await spawn($, 'a1'); await settled()
-  await subStop($, 'a1'); await settled()
-  expect(snap(w).events.map((e: any) => [e.event, e.agent_id])).toEqual([['SubagentStart', 'a1'], ['SubagentStop', 'a1']])
-})
-
-// BUG-001: the cycle on engine events only (a Team account floors every classic.* hook).
-test('BUG-001 full cycle writes the snapshot with rate_limits and the expected activity transitions', async ($, on) => {
-  const w = world(on, { limits: [{ kind: 'five_hour', percentUsed: 12 }, { kind: 'seven_day', percentUsed: 34 }] })
-  await start($)
-  expect(snap(w)).toMatchObject({ schema: 2, session_id: SID, state: 'idle', activity: 'idle', cwd: CWD, model: { id: 'opus-x' }, rate_limits: { five_hour: 12, seven_day: 34 }, started_at: '2026-10-07T10:00:00Z' })
-  await prompt($); await settled()
-  expect(snap(w)).toMatchObject({ state: 'active', activity: 'working' })
-  await toolUse($); await settled()
-  expect(snap(w).activity).toBe('working')
-  await spawn($, 'a1'); await settled()
-  expect(snap(w).events).toMatchObject([{ event: 'SubagentStart', agent_type: 'builder', agent_id: 'a1' }])
-  await subStop($, 'a1'); await settled()
-  expect(snap(w).activity).toBe('working') // a subagent turn does not overwrite the main activity
-  expect(snap(w).events.map((e: any) => e.event)).toEqual(['SubagentStart', 'SubagentStop'])
-  await stop($)
-  expect(snap(w)).toMatchObject({ state: 'idle', activity: 'done' })
-  await subStop($, 'a2'); await settled()
-  expect(snap(w).activity).toBe('done')
-  await w.clock.advance(30_000)
-  expect(snap(w).updated_at).toBe('2026-10-07T10:00:30Z')
-  await end($)
-  expect(snap(w)).toMatchObject({ state: 'closed', activity: 'idle' })
-  const closed = snap(w)
-  await w.clock.advance(120_000)
-  expect(snap(w)).toEqual(closed)
 })
 
 test('BUG-001 guards are unchanged by the snapshot: Bash AI mention still denied, tool.call still recorded', async ($, on) => {

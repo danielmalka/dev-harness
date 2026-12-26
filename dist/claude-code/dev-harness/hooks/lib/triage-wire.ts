@@ -6,7 +6,7 @@ import {
 // Card 440 (ADR-020): the state and the decisions of the triage lock, behind panel.ts. `$` never crosses an import, so
 // panel.ts hands in closures (TriageIo). Fail open everywhere but the blind brief when the level is undecidable.
 
-// ponytail: module-level state; a mod reload resets it (current session only), like `dirty` in panel.ts.
+// ponytail: module-level state; a mod reload resets it (current session only).
 const state = freshTriage()
 // Card 440 phase 1 (blind pack). Session facts a new cycle does not reset: a builder was dispatched (the pointer is then required
 // in simples), the ANTES.sha256 read at each builder dispatch (one per pack folder, never replaced, never on disk: decision 6),

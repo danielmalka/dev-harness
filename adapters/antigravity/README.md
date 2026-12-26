@@ -48,7 +48,7 @@ Não há `hooks.json`, mod, `.claude-plugin/` nem `bin/` no pacote.
 Sem hooks nem mod, nada disto existe aqui; as regras valem só em prosa:
 
 - **Trava dos registros**: nada impede um subagente de editar `MEMORY.md`, `EPOCHAL.md`, `RISKS.md` ou `FACTS.md`.
-- **Trava do commit**: nada recusa um `git commit` ou uma PR com marca de IA, nem um commit depois de edição sem o gate verde.
+- **Trava do commit**: nada recusa um `git commit` ou uma PR com marca de IA.
 - **Trava de escrita remota**: um especialista pode rodar o GitHub CLI de escrita e `git push`; só a regra em prosa o proíbe.
 - **Aviso de escrita grande, instantâneos de sessão e linha de status dos subagentes**.
 - **Harness dir na sessão**: o modo e a pasta não entram no prompt; resolva à mão com `dh harness-path --json`.

@@ -3,17 +3,17 @@ import { harnessArgv, parseHarness } from './panel'
 
 // Engine-level tests of the composed module (panel.ts): hooks sit above the test's own `on`
 // hooks, which stand for the engine (fs, session, tools). Module state is shared across
-// tests, so each test starts by running a green gate Bash to clear the dirty flag.
+// tests.
 // AI-mention strings are built by concatenation on purpose.
 const AI = 'Co-Authored' + '-By: Cla' + 'ude'
 const CWD = '/proj'
 
 // harness: what `dh harness-path --json <dir>` prints per dir; 'fail' exits 2, 'throw' fails the spawn; absent dirs exit 2.
-type World = { editFails?: boolean; yaml?: string; tasks?: Record<string, string>; fsFails?: boolean; roots?: Record<string, string>; cwd?: string; env?: Record<string, string>; harness?: Record<string, string>; guard?: string; files?: Record<string, string>; dirs?: string[] }
+type World = { yaml?: string; fsFails?: boolean; roots?: Record<string, string>; cwd?: string; env?: Record<string, string>; harness?: Record<string, string>; guard?: string; files?: Record<string, string>; dirs?: string[] }
 
 function world(on: any, w: World = {}) {
   const dhRuns: string[] = []
-  const listed: string[] = []
+  const read: string[] = []
   const spawned: any[] = [] // the spawn events as the engine receives them, after the hooks above have run
   const cwd = w.cwd ?? CWD
   if (w.env) mock.env(on, w.env)
@@ -22,19 +22,15 @@ function world(on: any, w: World = {}) {
   on('session.usage', () => ({ value: { startedAt: 0, context: { window: 100, percent: 12, tokens: 12 }, rateLimits: [] } }) as any)
   on('fs.read', (_$: any, e: any) => {
     const path = e.path
+    read.push(path)
     if (w.fsFails) throw new Error('boom')
     if (path === `${CWD}/.harness/project.yaml` && w.yaml !== undefined) return { value: w.yaml } as any
     if (w.files?.[path] !== undefined) return { value: w.files[path] } as any
-    const m = /tasks\/([^/]+)\/TASK.md$/.exec(path)
-    if (m && w.tasks?.[m[1]] !== undefined) return { value: w.tasks[m[1]] } as any
     throw new Error('ENOENT')
   })
   on('fs.exists', (_$: any, { path }: any) => {
-    if (w.dirs?.includes(path)) return { value: true } as any
-    const m = /tasks\/([^/]+)\/TASK.md$/.exec(path)
-    return { value: !!(m && w.tasks?.[m[1]] !== undefined) } as any
+    return { value: !!w.dirs?.includes(path) } as any
   })
-  on('fs.list', (_$: any, e: any) => { listed.push(e.path); return { value: Object.keys(w.tasks ?? {}).map(name => ({ name, kind: 'dir', size: 0, mtimeMs: 0 })) } as any })
   // `git -C <dir> rev-parse --show-toplevel`: known dirs answer their root, others fail (the mod falls back to the dir).
   on('process.run', (_$: any, e: any) => {
     if (e.argv[1] === 'harness-path') {
@@ -52,19 +48,16 @@ function world(on: any, w: World = {}) {
     return { value: { exitCode: root ? 0 : 128, stdout: root ? `${root}\n` : '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as any
   })
   on('session.start', () => ({ cwd: CWD }) as any)
-  if (w.editFails) on('tool.call', { tool: 'Edit' }, () => ({ result: 'no match', isError: true }) as any)
   on('tool.call', () => ({ result: 'ok' }) as any)
   on('agent.spawn', (_$: any, e: any) => { spawned.push(e); return { agentId: 'ag1', model: e.model ?? 'm' } as any })
-  return { dhRuns, listed, spawned }
+  return { dhRuns, read, spawned }
 }
 
 const bash = ($: any, command: string) => $.tool.call({ tool: 'Bash', command } as any) as Promise<any>
 const text = (r: any) => String(r.deny ?? r.text ?? '')
-const clean = async ($: any) => { await bash($, 'go test ./...'); await bash($, 'cd /other && go test ./...') }
 
 test('1 AI mention in commit is denied by the panel; clean commit is not', async ($, on) => {
   world(on)
-  await clean($)
   const bad = await bash($, `git commit -m "x\n\n${AI}"`)
   expect(text(bad)).toContain('dev-harness')
   expect(text(bad)).toContain('menciona IA')
@@ -76,94 +69,45 @@ test('1 AI mention in commit is denied by the panel; clean commit is not', async
 for (const guard of ['off', '', 'fail', 'throw']) {
   test(`1b guard ${guard || 'absent'}: AI mention in commit and PR is not denied`, async ($, on) => {
     world(on, { guard })
-    await clean($)
     expect((await bash($, `git commit -m "x\n\n${AI}"`)).deny).toBe(undefined)
     expect((await bash($, `gh pr create --body "${AI}"`)).deny).toBe(undefined)
   })
+}
 
-  test(`1c guard ${guard || 'absent'}: an AI mention does not swallow the gate deny; a PR with a pending edit passes`, async ($, on) => {
-    world(on, { guard })
-    await clean($)
+test('2 commit after an edit is not denied, with or without gate commands in project.yaml', async ($, on) => {
+  const w: World = { yaml: 'commands:\n  test:\n    value: go test ./...\n' }
+  world(on, w)
+  for (const yaml of [w.yaml, undefined]) {
+    w.yaml = yaml
     await $.tool.call({ tool: 'Edit', file_path: 'src/a.go' } as any)
-    expect(text(await bash($, `git commit -m "x\n\n${AI}"`))).toContain('último gate verde')
-    expect((await bash($, `gh pr create --body "${AI}"`)).deny).toBe(undefined)
-    await clean($)
-  })
-}
-
-test('1d guard off: an AI mention does not swallow the drift deny', async ($, on) => {
-  world(on, { guard: 'off', cwd: '/g1d', harness: { '/g1d': JSON.stringify({ mode: 'global', dir: '/h/projects/g1d' }) }, tasks: { A: '| Status | concluída |\n| PRD | PRD-001 |' } })
-  await clean($)
-  const plain = text(await bash($, 'git commit -m "feat: x"'))
-  expect(text(await bash($, `git commit -m "x\n\n${AI}"`))).toBe(plain)
+    await $.tool.call({ tool: 'Write', file_path: 'src/b.go', content: 'x' } as any)
+    expect((await bash($, 'git commit -m "feat: x"')).deny).toBe(undefined)
+  }
 })
 
-test('2 edit then commit is denied naming gate commands; green gate re-allows', async ($, on) => {
-  world(on, { yaml: 'commands:\n  test:\n    value: go test ./...\n' })
-  await clean($)
-  await $.tool.call({ tool: 'Edit', file_path: 'src/a.go' } as any)
-  const d = await bash($, 'git commit -m "feat: x"')
-  expect(text(d)).toContain('go test ./...')
-  expect(text(d)).toContain('último gate verde')
-  await bash($, 'go test ./...')
-  const ok = await bash($, 'git commit -m "feat: x"')
-  expect(text(ok)).not.toContain('último gate verde')
-})
-
-for (const tool of ['Edit', 'Write']) {
-  test(`3 D5 ${tool} under .harness/ does not dirty the gate`, async ($, on) => {
-    world(on)
-    await clean($)
-    await $.tool.call({ tool, file_path: '.harness/tasks/X/TASK.md', content: 'x' } as any)
-    await $.tool.call({ tool, file_path: '/proj/.harness/tasks/X/TASK.md', content: 'x' } as any)
-    const r = await bash($, 'git commit -m "feat: x"')
-    expect(text(r)).not.toContain('último gate verde')
-  })
-}
-
-test('4a failed Edit does not dirty the gate', async ($, on) => {
-  world(on, { editFails: true })
-  await clean($)
-  await $.tool.call({ tool: 'Edit', file_path: 'src/a.go' } as any)
-  expect(text(await bash($, 'git commit -m "feat: x"'))).not.toContain('último gate verde')
-})
-
-test('4b Edit denied by runtime-guard (subagent on MEMORY.md) does not dirty the gate', async ($, on) => {
-  world(on)
-  await clean($)
-  const d: any = await $.tool.call({ tool: 'Edit', file_path: '.harness/MEMORY.md', agentId: 'sub' } as any)
-  expect(text(d)).toContain('só é escrito pelo Coordinator')
-  expect(text(await bash($, 'git commit -m "feat: x"'))).not.toContain('último gate verde')
+test('2b commit with PRD/ticket status drift is not denied', async ($, on) => {
+  world(on, { files: { [`${CWD}/.harness/tasks/T-1/TASK.md`]: '| Status | pronta |\n| PRD (RF-<n>) | PRD-001 |\n', [`${CWD}/docs/prd/PRD-001-x.md`]: '| Status | entregue em 2026-01-01 |\n' } })
+  expect((await bash($, 'git commit -m "feat: x"')).deny).toBe(undefined)
 })
 
 test('5 D2 deny text is pt-BR without a language line in project.yaml (ADR-011)', async ($, on) => {
   world(on, { yaml: 'name: x\n' })
-  await clean($)
   const msg = await bash($, `git commit -m "x\n\n${AI}"`)
   expect(text(msg)).toContain('menciona IA')
   expect(text(msg)).not.toContain('mentions AI')
 })
 test('5 D2 deny text is pt-BR with a legacy language: en line in project.yaml (ADR-011)', async ($, on) => {
   world(on, { yaml: 'language: en\n' })
-  await clean($)
   const msg = await bash($, `git commit -m "x\n\n${AI}"`)
   expect(text(msg)).toContain('menciona IA')
   expect(text(msg)).not.toContain('mentions AI')
 })
 test('5 D2 deny text is pt-BR with a legacy language: pt-br line in project.yaml (ADR-011)', async ($, on) => {
   world(on, { yaml: 'language: pt-br\n' })
-  await clean($)
   const msg = await bash($, `git commit -m "x\n\n${AI}"`)
   expect(text(msg)).toContain('menciona IA')
   expect(text(msg)).not.toContain('mentions AI')
 })
-test('5 D2 gate deny is pt-BR even when project.yaml still says language: en', async ($, on) => {
-  world(on, { yaml: 'language: en\n' })
-  await clean($)
-  await $.tool.call({ tool: 'Write', file_path: 'src/a.go', content: 'x' } as any)
-  expect(text(await bash($, 'git commit -m "feat: x"'))).toContain('último gate verde')
-})
-
 test('7 runtime-guard via composed module: spawn from subagent denied, main-session write allowed', async ($, on) => {
   world(on)
   const d: any = await $.agent.spawn({ prompt: 'x', parentAgentId: 'a1' } as any)
@@ -191,110 +135,10 @@ test('8 fail-open: fs read failure does not block a commit or Bash', async ($, o
   world(on, { fsFails: true })
   await $.tool.call({ tool: 'Edit', file_path: 'src/a.go' } as any)
   const r = await bash($, 'git commit -m "feat: x"')
-  // handler's readProject catches the fs failure; the call must still be answered, not thrown
+  // the call must still be answered, not thrown
   expect(r.isError === true && /boom/.test(text(r))).toBe(false)
   const ls = await bash($, 'ls')
   expect(ls.deny).toBe(undefined)
-})
-
-// Bug (0.18.1): the gate trap judged every commit by the session's edits, so a commit in another repository
-// was denied after an edit here, and `git -C <dir> commit` escaped the trap altogether.
-test('9a edit here, commit in another repo (cd) is not gated', async ($, on) => {
-  world(on)
-  await clean($)
-  await $.tool.call({ tool: 'Edit', file_path: 'src/a.go' } as any)
-  expect(text(await bash($, 'cd /other && git add -A && git commit -m "docs: x"'))).not.toContain('último gate verde')
-  expect(text(await bash($, 'git commit -m "feat: x"'))).toContain('último gate verde')
-  await clean($)
-})
-
-test('9b git -C: other repo passes, edited repo is gated', async ($, on) => {
-  world(on)
-  await clean($)
-  await $.tool.call({ tool: 'Edit', file_path: 'src/a.go' } as any)
-  expect(text(await bash($, 'git -C /other commit -m "docs: x"'))).not.toContain('último gate verde')
-  expect(text(await bash($, 'git -C /proj commit -m "feat: x"'))).toContain('último gate verde')
-  await clean($)
-})
-
-test('9c edit in another repo gates only that repo; its own gate clears it', async ($, on) => {
-  world(on)
-  await clean($)
-  await $.tool.call({ tool: 'Write', file_path: '/other/x.go', content: 'x' } as any)
-  expect(text(await bash($, 'git commit -m "feat: x"'))).not.toContain('último gate verde')
-  expect(text(await bash($, 'cd /other && git commit -m "feat: x"'))).toContain('último gate verde')
-  await bash($, 'go test ./...')
-  expect(text(await bash($, 'cd /other && git commit -m "feat: x"'))).toContain('último gate verde')
-  await bash($, 'cd /other && go test ./...')
-  expect(text(await bash($, 'cd /other && git commit -m "feat: x"'))).not.toContain('último gate verde')
-})
-
-test('9d commit from a subdirectory resolves the repo root through git', async ($, on) => {
-  world(on, { roots: { '/proj/sub': '/proj', '/proj': '/proj' } })
-  await clean($)
-  await $.tool.call({ tool: 'Edit', file_path: '/proj/a.go' } as any)
-  expect(text(await bash($, 'cd sub && git commit -m "feat: x"'))).toContain('último gate verde')
-  await clean($)
-})
-
-test('9e a gate followed by cd clears the gate\'s repo, not the later one', async ($, on) => {
-  world(on)
-  await clean($)
-  await $.tool.call({ tool: 'Edit', file_path: 'src/a.go' } as any)
-  await bash($, 'go test ./... && cd /other')
-  expect(text(await bash($, 'git commit -m "feat: x"'))).not.toContain('último gate verde')
-})
-
-// Card 380: the release read the gates of the session's project.yaml, the deny those of the commit's repo, so a
-// session opened outside the repo (every OpenBot bot) was told to run a gate that never cleared it. Own dirs per
-// test: the mod caches roots and harness answers per directory.
-const OWN = 'python3 tools/lint.py && (cd backend && go run ./cmd/runner lint-os)'
-const own = (g: string) => `commands:\n  lint:\n    value: ${g}\n`
-
-test('380a session outside the repo: the repo own gate run inside the repo clears the commit; a later edit gates again', async ($, on) => {
-  world(on, { cwd: '/ws1', files: { '/r380a/.harness/project.yaml': own(OWN) } })
-  await $.tool.call({ tool: 'Edit', file_path: '/r380a/src/a.go' } as any)
-  const d = text(await bash($, 'cd /r380a && git commit -m "feat: x"'))
-  expect(d).toContain('último gate verde')
-  expect(d).toContain(OWN)
-  await bash($, `cd /r380a && ${OWN}`)
-  expect(text(await bash($, 'cd /r380a && git commit -m "feat: x"'))).not.toContain('último gate verde')
-  await $.tool.call({ tool: 'Write', file_path: '/r380a/src/b.go', content: 'x' } as any)
-  expect(text(await bash($, 'cd /r380a && git commit -m "feat: x"'))).toContain('último gate verde')
-  await bash($, `cd /r380a && ${OWN}`)
-})
-
-test('380b the own gate of another repo does not clear this one, run there or here', async ($, on) => {
-  world(on, { cwd: '/ws2', files: { '/r380b/.harness/project.yaml': own('./check-b.sh'), '/r380c/.harness/project.yaml': own('./check-c.sh') } })
-  await $.tool.call({ tool: 'Edit', file_path: '/r380b/a.go' } as any)
-  await $.tool.call({ tool: 'Edit', file_path: '/r380c/a.go' } as any)
-  await bash($, 'cd /r380c && ./check-c.sh')
-  expect(text(await bash($, 'cd /r380c && git commit -m "feat: x"'))).not.toContain('último gate verde')
-  expect(text(await bash($, 'cd /r380b && git commit -m "feat: x"'))).toContain('último gate verde')
-  await bash($, 'cd /r380b && ./check-c.sh')
-  expect(text(await bash($, 'cd /r380b && git commit -m "feat: x"'))).toContain('último gate verde')
-  await bash($, './check-b.sh') // the session dir, outside the repo
-  expect(text(await bash($, 'cd /r380b && git commit -m "feat: x"'))).toContain('último gate verde')
-  await bash($, 'cd /r380b && ./check-b.sh')
-  expect(text(await bash($, 'cd /r380b && git commit -m "feat: x"'))).not.toContain('último gate verde')
-})
-
-test('380c session outside the repo: a generic gate run inside the repo still clears it', async ($, on) => {
-  world(on, { cwd: '/ws3', files: { '/r380d/.harness/project.yaml': own('./check-d.sh') } })
-  await $.tool.call({ tool: 'Edit', file_path: '/r380d/a.go' } as any)
-  await bash($, 'cd /r380d && npm run lint')
-  expect(text(await bash($, 'cd /r380d && git commit -m "feat: x"'))).not.toContain('último gate verde')
-})
-
-test('380d without project.yaml: as before, a generic gate clears and any other command does not', async ($, on) => {
-  world(on, { cwd: '/ws4' })
-  await $.tool.call({ tool: 'Edit', file_path: '/r380e/a.go' } as any)
-  await bash($, 'cd /r380e && ./verify.sh')
-  const d = text(await bash($, 'cd /r380e && git commit -m "feat: x"'))
-  expect(d).toContain('último gate verde')
-  expect(d).toContain('o quality gate do projeto')
-  await bash($, 'cd /r380e && go test ./...')
-  expect(text(await bash($, 'cd /r380e && git commit -m "feat: x"'))).not.toContain('último gate verde')
 })
 
 // PRD-014 R20: prompt.compose adds one session section naming the resolved harness.
@@ -303,7 +147,6 @@ const INPUT = { model: 'm', promptModel: 'm', surfaces: [], tools: [], outputSty
 const compose = async ($: any) => ((await $.prompt.compose(INPUT)) as any).sections as { id: string; text: string; scope: string }[]
 const hp = (mode: string, dir = '') => JSON.stringify({ mode, dir, defaults: {} })
 const mine = (s: { id: string }[]) => s.filter(x => x.id === 'dh:harness')
-const COMMIT = 'git ' + 'commit -m "feat: x"'
 
 test('R20 repo mode: section names the mode and dir, after the engine sections', async ($, on) => {
   world(on, { cwd: '/r1', harness: { '/r1': hp('repo', '/r1/.harness') } })
@@ -338,7 +181,7 @@ test('R20 none re-resolves every compose; the switch to repo applies without a r
 test('R20 repo/global is resolved once per directory', async ($, on) => {
   const w = world(on, { cwd: '/g2', harness: { '/g2': hp('global', '/h/projects/g2') } })
   for (let i = 0; i < 4; i++) await compose($)
-  await $.agent.spawn({ prompt: 'x', description: 'd' } as any) // the status refresh reads tasks/ through the same cache
+  await $.agent.spawn({ prompt: 'x', description: 'd' } as any) // the spawn reads through the same cache
   expect(w.dhRuns).toEqual(['/g2'])
 })
 
@@ -352,42 +195,8 @@ for (const [why, out] of [['exit != 0', 'fail'], ['invalid JSON', '{nope'], ['sp
   })
 }
 
-// PRD-014 R19: readers follow the resolved folder.
-test('R19 global: the commit drift check reads tickets from <home>/projects/<name>/tasks', async ($, on) => {
-  const G = '/h/projects/g3'
-  const w = world(on, { cwd: '/g3', harness: { '/g3': hp('global', G) }, tasks: { A: '| Status | concluída |', B: '| Status | open |' } })
-  await bash($, 'git commit -m "x"')
-  expect(w.listed).toContain(`${G}/tasks`)
-})
-
-test('R19 global: gate commands and language come from the global project.yaml', async ($, on) => {
-  const G = '/h/projects/g4'
-  world(on, { cwd: '/g4', harness: { '/g4': hp('global', G) }, files: { [`${G}/project.yaml`]: 'language: pt-br\ncommands:\n  test:\n    value: ./verify.sh\n' } })
-  await bash($, './verify.sh')
-  await $.tool.call({ tool: 'Edit', file_path: '/g4/src/a.go' } as any)
-  const d = text(await bash($, COMMIT))
-  expect(d).toContain('./verify.sh')
-  expect(d).toContain('último gate verde')
-  await bash($, './verify.sh')
-  expect(text(await bash($, COMMIT))).not.toContain('gate verde')
-})
-
-for (const tool of ['Edit', 'Write']) {
-  test(`R19 ${tool} under <home>/projects/<name>/ does not dirty the gate; elsewhere in <home> it does`, async ($, on) => {
-    world(on, { cwd: '/h', env: { DH_HOME: '/h' } })
-    await bash($, 'go test ./...')
-    await $.tool.call({ tool, file_path: '/h/projects/g/tasks/T-1/TASK.md', content: 'x' } as any)
-    await $.tool.call({ tool, file_path: '/h/projects/g/MEMORY.md', content: 'x' } as any)
-    expect(text(await bash($, COMMIT))).not.toContain('último gate verde')
-    await $.tool.call({ tool, file_path: '/h/notes.md', content: 'x' } as any)
-    expect(text(await bash($, COMMIT))).toContain('último gate verde')
-    await bash($, 'go test ./...')
-  })
-}
-
 test('R8 via the composed module: subagent on <home>/projects/x/MEMORY.md is denied, Coordinator and notes/ pass', async ($, on) => {
   world(on, { env: { DH_HOME: '/h' } })
-  await clean($)
   const d: any = await $.tool.call({ tool: 'Write', file_path: '/h/projects/x/MEMORY.md', content: 'x', agentId: 'sub' } as any)
   expect(text(d)).toContain('só é escrito pelo Coordinator')
   const ok: any = await $.tool.call({ tool: 'Edit', file_path: '/h/projects/x/EPOCHAL.md' } as any)
@@ -396,13 +205,12 @@ test('R8 via the composed module: subagent on <home>/projects/x/MEMORY.md is den
   expect(notes.deny).toBe(undefined)
 })
 
-// The harness is resolved from the repository root (git rev-parse), like the commit gate.
-test('R20/R19 a session in a subfolder of a global repo resolves the repo: mode global, tasks from the global dir', async ($, on) => {
-  const w = world(on, { cwd: '/g5/sub', roots: { '/g5/sub': '/g5' }, harness: { '/g5': hp('global', '/h/projects/g5') }, tasks: { A: '| Status | open |' } })
+// The harness is resolved from the repository root (git rev-parse).
+test('R20/R19 a session in a subfolder of a global repo resolves the repo: mode global, project.yaml from the global dir', async ($, on) => {
+  const w = world(on, { cwd: '/g5/sub', roots: { '/g5/sub': '/g5' }, harness: { '/g5': hp('global', '/h/projects/g5') } })
   expect(mine(await compose($))[0]!.text).toContain('mode global; harness dir "/h/projects/g5"')
-  await bash($, 'git commit -m "x"')
   expect(w.dhRuns).toEqual(['/g5'])
-  expect(w.listed).toContain('/h/projects/g5/tasks')
+  expect(w.read).toContain('/h/projects/g5/project.yaml')
 })
 
 test('R20 a non-git directory resolves as itself', async ($, on) => {
@@ -429,17 +237,16 @@ test('security: parseHarness rejects control characters and oversize dirs', () =
   expect(parseHarness(hp('repo', '\\single'))).toBe(undefined)
 })
 
-test('none below the git toplevel: the gate reads <cwd>/.harness/project.yaml when that folder exists (0.20.0 behavior)', async ($, on) => {
-  world(on, { cwd: '/m/pkg/app', roots: { '/m/pkg/app': '/m' }, harness: { '/m': hp('none') }, dirs: ['/m/pkg/app/.harness'], files: { '/m/pkg/app/.harness/project.yaml': 'commands:\n  test:\n    value: ./verify.sh\n' } })
-  await $.tool.call({ tool: 'Edit', file_path: '/m/pkg/app/src/a.go' } as any)
-  await bash($, './verify.sh')
-  expect(text(await bash($, 'git commit -m "x"'))).toBe('')
+test('none below the git toplevel: readers use <cwd>/.harness when that folder exists (0.20.0 behavior)', async ($, on) => {
+  const w = world(on, { cwd: '/m/pkg/app', roots: { '/m/pkg/app': '/m' }, harness: { '/m': hp('none') }, dirs: ['/m/pkg/app/.harness'] })
+  await compose($)
+  expect(w.read).toContain('/m/pkg/app/.harness/project.yaml')
 })
 
 test('none below the git toplevel without <cwd>/.harness: readers use <root>/.harness', async ($, on) => {
-  const w = world(on, { cwd: '/m2/pkg', roots: { '/m2/pkg': '/m2' }, harness: { '/m2': hp('none') }, tasks: { A: '| Status | open |' } })
-  await bash($, 'git commit -m "x"')
-  expect(w.listed).toContain('/m2/.harness/tasks')
+  const w = world(on, { cwd: '/m2/pkg', roots: { '/m2/pkg': '/m2' }, harness: { '/m2': hp('none') } })
+  await compose($)
+  expect(w.read).toContain('/m2/.harness/project.yaml')
 })
 
 // PRD-027: gh write / git push guard for kit subagents.

@@ -146,7 +146,7 @@ Como o `FACTS.md`, o §7 do `REPO-MAP.md` com a prova dos comandos, as linhas qu
 ## Desligar
 
 - Plugin: `claude plugin disable dh@dev-harness` (ou desinstale, como acima); o mod e as travas saem junto.
-- Não há chave por hook para o mod nem para a trava de commit: desligar é desabilitar o plugin inteiro.
+- Não há chave por hook para o mod: desligar é desabilitar o plugin inteiro.
 
 ## Se algo falhar
 

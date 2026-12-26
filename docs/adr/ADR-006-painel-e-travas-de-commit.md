@@ -7,7 +7,7 @@
 | Decisor | Daniel Lemos (dono) |
 | Origem | pedido do dono 2026-10-06 (T-1201); mod pessoal "painel" como especificação executável |
 | Reversibilidade | barata: remover `panel.ts`, `panel.test.ts` e `panel.engine.test.ts` e voltar `modules` do `hooks.json` para `runtime-guard.ts` |
-| Alterado por | PRD-022 (0.29.0 removeu a status line, o menu de mods, o Zen, o Mode e os avisos de contexto; a trava de commit fica), ADR-007 (D2: `language` da pasta resolvida; D5: escrita em `<home>/projects/*/` não marca o gate; PRD-014 R19) |
+| Alterado por | PRD-022 (0.29.0 removeu a status line, o menu de mods, o Zen, o Mode e os avisos de contexto; a trava de commit fica), ADR-007 (D2: `language` da pasta resolvida; D5: escrita em `<home>/projects/*/` não marca o gate; PRD-014 R19), emenda de 2026-12-26 (2.4.4: saem as travas de gate e de status; fica a de menção a IA) |
 
 ## 1. Contexto
 
@@ -38,3 +38,10 @@
 
 - A API de mods mudar ou sair do acesso antecipado.
 - A trava de gate negar commit sem motivo (falso positivo) em projeto real.
+
+## Emenda 2026-12-26 (2.4.4)
+
+- Decisão do dono: o mod não bloqueia commit por gate nem por status. Testar antes de commitar é instrução. Exceção ao congelamento.
+- Saem a peça (3) do §2, a desvio D5, a negação por deriva de status PRD/ticket (PRD-012, R19) e o `status-drift.ts`. O `dh validate` continua conferindo a deriva (`internal/kit/status_drift.go`).
+- Fica a trava de menção a IA em commit e PR, opcional (`ai_mention_guard`).
+- Motivo: repositório sem test nem lint não conseguia commitar depois de uma edição.
