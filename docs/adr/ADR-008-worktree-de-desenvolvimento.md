@@ -172,3 +172,7 @@ Trechos que estavam nas regras do `AGENTS.md` e contam como a regra chegou à fo
 
 - **Isolamento de CLI (caminhos do `.git` vivo):** «`worktrees/` e `refs/` como arquivos passam a ser cobertos, o ADR-008 registra o que encolheu».
 - **Pasta do worktree do kit:** origem «decisão do dono, 2026-11-16, PRD-033, emenda do ADR-008 D1»; «não existe mais a pasta irmã `<checkout>.worktrees`»; «Worktrees criados antes da 0.40.0, na pasta irmã, seguem aceitos pelo `/dh:resume` e pela oferta de limpeza».
+
+## Emenda 2026-12-26 (2.4.4)
+
+A trava de commit por gate saiu do mod, com o `isHarnessPath` do `gate.ts`; as menções a ela na análise das opções não valem mais como comportamento vigente. Detalhe na emenda de 2026-12-26 do ADR-006. O texto acima fica como registro histórico.

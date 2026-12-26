@@ -1,7 +1,7 @@
 import { expect, test, mock } from 'claude-code/testing'
 import { applyEvent } from './snapshot-writer'
 
-// Engine-level tests of the mod's snapshot writer and R20 commit trap.
+// Engine-level tests of the mod's snapshot writer.
 // The world is an in-memory filesystem under the plugin; mock.clock moves only when told.
 const CWD = '/proj'
 const DH = '/dh-home' // DH_HOME of every test: nothing touches a real ~/.harness
@@ -286,6 +286,42 @@ test('heartbeat refreshes rate_limits from usage and keeps them when usage fails
   await w.clock.advance(30_000)
   expect(snap(w).rate_limits).toEqual({ five_hour: 41 })
   expect(snap(w).updated_at).toBe('2026-10-07T10:00:30Z')
+})
+
+// Claude Code 2.1.323 dropped subagentStatusLine (settings.json no longer carries it): the mod alone records subagents in the snapshot.
+test('subagent start and stop reach the snapshot through the mod alone, without any statusline call', async ($, on) => {
+  const w = world(on)
+  await start($)
+  await spawn($, 'a1'); await settled()
+  await subStop($, 'a1'); await settled()
+  expect(snap(w).events.map((e: any) => [e.event, e.agent_id])).toEqual([['SubagentStart', 'a1'], ['SubagentStop', 'a1']])
+})
+
+// BUG-001: the cycle on engine events only (a Team account floors every classic.* hook).
+test('BUG-001 full cycle writes the snapshot with rate_limits and the expected activity transitions', async ($, on) => {
+  const w = world(on, { limits: [{ kind: 'five_hour', percentUsed: 12 }, { kind: 'seven_day', percentUsed: 34 }] })
+  await start($)
+  expect(snap(w)).toMatchObject({ schema: 2, session_id: SID, state: 'idle', activity: 'idle', cwd: CWD, model: { id: 'opus-x' }, rate_limits: { five_hour: 12, seven_day: 34 }, started_at: '2026-10-07T10:00:00Z' })
+  await prompt($); await settled()
+  expect(snap(w)).toMatchObject({ state: 'active', activity: 'working' })
+  await toolUse($); await settled()
+  expect(snap(w).activity).toBe('working')
+  await spawn($, 'a1'); await settled()
+  expect(snap(w).events).toMatchObject([{ event: 'SubagentStart', agent_type: 'builder', agent_id: 'a1' }])
+  await subStop($, 'a1'); await settled()
+  expect(snap(w).activity).toBe('working') // a subagent turn does not overwrite the main activity
+  expect(snap(w).events.map((e: any) => e.event)).toEqual(['SubagentStart', 'SubagentStop'])
+  await stop($)
+  expect(snap(w)).toMatchObject({ state: 'idle', activity: 'done' })
+  await subStop($, 'a2'); await settled()
+  expect(snap(w).activity).toBe('done')
+  await w.clock.advance(30_000)
+  expect(snap(w).updated_at).toBe('2026-10-07T10:00:30Z')
+  await end($)
+  expect(snap(w)).toMatchObject({ state: 'closed', activity: 'idle' })
+  const closed = snap(w)
+  await w.clock.advance(120_000)
+  expect(snap(w)).toEqual(closed)
 })
 
 test('BUG-001 guards are unchanged by the snapshot: Bash AI mention still denied, tool.call still recorded', async ($, on) => {

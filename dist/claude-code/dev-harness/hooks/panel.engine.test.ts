@@ -29,7 +29,16 @@ function world(on: any, w: World = {}) {
     throw new Error('ENOENT')
   })
   on('fs.exists', (_$: any, { path }: any) => {
-    return { value: !!w.dirs?.includes(path) } as any
+    return { value: !!w.dirs?.includes(path) || w.files?.[path] !== undefined } as any
+  })
+  on('fs.list', (_$: any, { path }: any) => {
+    const kids = new Map<string, string>()
+    for (const f of Object.keys(w.files ?? {})) {
+      if (!f.startsWith(`${path}/`)) continue
+      const [name, ...rest] = f.slice(path.length + 1).split('/')
+      kids.set(name!, rest.length ? 'dir' : 'file')
+    }
+    return { value: [...kids].map(([name, kind]) => ({ name, kind, size: 0, mtimeMs: 0 })) } as any
   })
   // `git -C <dir> rev-parse --show-toplevel`: known dirs answer their root, others fail (the mod falls back to the dir).
   on('process.run', (_$: any, e: any) => {
