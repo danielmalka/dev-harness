@@ -136,6 +136,16 @@ test('7b curator: a docs-guide spawned with FACTS.md in the write set writes FAC
   expect(text(denied)).toContain('.harness/FACTS.md só é escrito pelo Coordinator')
 })
 
+test('7c the recognized curator runs a shell command: neither denied nor asked', async ($, on) => {
+  world(on)
+  const check = checker(on)
+  await $.agent.spawn({ prompt: 'Arquivos permitidos: .harness/FACTS.md', description: 'curadoria', subagentType: 'dh:docs-guide', model: 'sonnet' } as any)
+  for (const tool of ['Bash', 'PowerShell', 'Monitor']) {
+    expect((await $.tool.call({ tool, command: 'cat -n src/log.go', agentId: 'ag1' } as any) as any).deny).toBe(undefined)
+    expect((await check($, 'cat -n src/log.go', 'ag1', tool)).decision).toBe('allow')
+  }
+})
+
 test('8 fail-open: fs read failure does not block a commit or Bash', async ($, on) => {
   world(on, { fsFails: true })
   await $.tool.call({ tool: 'Edit', file_path: 'src/a.go' } as any)

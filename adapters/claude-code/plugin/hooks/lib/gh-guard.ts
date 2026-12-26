@@ -1,6 +1,6 @@
 // PRD-027 2.3: a short rule on the command text, no parser. No I/O. Card 371 A1 (2026-12-05) adds the read pipeline below.
 // ponytail: accepted false positives and bypasses are listed in PRD 2.3 and 2.4. Ceiling: any text that names
-// `gh` or a git write word is denied unless it is a plain gh read or a plain grep; the main session runs the rest.
+// `gh` or a git write word counts as a remote write unless it is a plain gh read or a plain grep; a kit subagent asks the owner for it.
 import { mapQuoted, stripText } from './clone-text.ts'
 
 // Word boundaries (PRD 2.3): a word starts at the start or after a char that is not a letter, digit or `_`.

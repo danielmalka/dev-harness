@@ -187,7 +187,7 @@ test('R7 warn: agentId, harness paths (repo and global) and Bash do not warn', a
   for (const p of ['.harness/project.yaml', '.harness/local.yaml', '.harness/tasks/T-1/TASK.md', '.harness/MEMORY.md', '/proj/.harness/RISKS.md', '/h/projects/x/project.yaml', '/h/projects/x/tasks/T-1/TASK.md', '/h/projects/x/MEMORY.md'])
     for (const tool of ['Edit', 'Write']) expect(await W({ tool, file_path: p, ...big }, () => false)).toBe(undefined)
   expect(await W({ tool: 'Bash', file_path: 'src/a.ts', command: 'x', ...big }, () => false)).toBe(undefined)
-  expect(matchers['tool.call']).toEqual(['Write', 'Edit']) // the warn path only hooks Write and Edit; the shell hooks only deny the curator
+  expect(matchers['tool.call']).toEqual(['Write', 'Edit']) // no shell tool is hooked at tool.call
 })
 test('R7 warn: only this project harness dir is exempt, a foreign .harness warns', async () => {
   const big = { old_string: L(9), new_string: L(9), content: L(9) }

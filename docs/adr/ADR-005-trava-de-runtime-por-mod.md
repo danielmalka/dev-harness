@@ -62,4 +62,4 @@
 
 ## Emenda (2026-12-26, 2.4.5)
 
-A negação de `agent.spawn` feito por subagente ("só o Coordenador despacha") saiu do mod; a regra vale como instrução em texto. Um curador do `FACTS.md` só é reconhecido em despacho da sessão principal. A trava de escrita dos registros continua. Decisão do dono, exceção ao congelamento.
+A negação de `agent.spawn` feito por subagente ("só o Coordenador despacha") saiu do mod; a regra vale como instrução em texto. Um curador do `FACTS.md` só é reconhecido em despacho da sessão principal. A negação de `gh` de escrita e `git push` por subagente (PRD-027) virou pergunta (`ask`), e a do shell do curador saiu. A trava de escrita dos registros continua. Decisão do dono, exceção ao congelamento.

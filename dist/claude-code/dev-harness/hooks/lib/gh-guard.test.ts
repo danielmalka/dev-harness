@@ -1,8 +1,8 @@
 import { expect, test } from 'claude-code/testing'
 import { cloneAsk, ghAsked, ghWriteVerb } from './gh-guard.ts'
 
-// PRD-027 R2. Denied: any string verb.
-const denied = [
+// PRD-027 R2. Remote writes: any string verb.
+const writes = [
   // base set
   'gh pr merge 1 --squash', 'gh pr merge --help', 'cd x && git push', 'GH_TOKEN=t gh pr comment 1 -b hi',
   'gh api -X POST repos/o/r/issues/1/comments', 'gh api repos/o/r/issues/1/comments -f body=hi',
@@ -50,7 +50,7 @@ const denied = [
   // BUG-053 fix-r1 F1: the write word anywhere in the git segment; xargs-fed git; accepted segment false positives
   'git -C "/tmp/a b" push', 'git -c "user.name=a b" push', 'echo push | xargs git', "git $'push'", 'git {push,}',
   'git --attr-source HEAD push', 'git log --grep push', 'git commit -m "push the fix"', 'git 2>&1 push',
-  // owner decision 2026-11-04: `git` plus a write word anywhere is denied; the p4 false positive is accepted
+  // owner decision 2026-11-04: `git` plus a write word anywhere is a write; the p4 false positive is accepted
   "sed 's/p4/x/' f | git commit-tree", 'git log --oneline | grep p4', 'git status && echo p4', 'grep -n "git" f | sed "s/p4/x/"',
   // F3: a bare glob token stays out of the read form
   'gh api repos/o/r/issues ?F title=x', 'gh api ?x repos/o/r', 'gh repo view --repo o/r?ref=main',
@@ -73,7 +73,7 @@ const denied = [
   "gh 'api' repos/x", "'gh' api repos/x", "gh api repos/x -H 'Accept: x' --jq", "gh -R 'o/r' pr view 1",
   "gh pr merge 1 --jq '.a'", "gh pr view 1 'x'", "gh pr view 1 --json 'a b'", "gh pr view 1 --jq '.a' ; id", "gh pr create --title 'x'",
   "gh release create v1 --notes 'x'", "gh repo view o/r --jq '.a' ; git push", `gh api repos/x --jq '.a' ; echo "git push"`,
-  // card 371 A1: a write stays denied after a pipe, `&&`, `;` or `||`, with any quoting, method or filter trick
+  // card 371 A1: a write stays a write after a pipe, `&&`, `;` or `||`, with any quoting, method or filter trick
   'gh pr list | sh', 'gh api x --jq "$(gh pr merge 1)"', 'gh api -X DELETE repos/o/r', 'gh api -f a=b repos/o/r', 'cd x; gh pr merge 1',
   "gh api 'https://evil.example/x'", 'gh pr list | gh pr merge 1', 'gh pr list | xargs gh pr merge', 'gh pr list && gh pr merge 1',
   'gh pr list; gh pr merge 1', 'cd x && gh pr view 1 && gh pr merge 1', 'cd x && gh pr view 1 | git push', 'gh pr view 1 | head; git push',
@@ -135,8 +135,8 @@ const allowed = [
   'gh pr list | tail -n 3', 'gh pr list | cut -c1-10 | sort -u', "gh pr view 1 --jq '.git.push'",
 ]
 
-test('ghWriteVerb: denied commands return a verb', () => {
-  for (const cmd of denied) expect([cmd, typeof ghWriteVerb(cmd)]).toEqual([cmd, 'string'])
+test('ghWriteVerb: write commands return a verb', () => {
+  for (const cmd of writes) expect([cmd, typeof ghWriteVerb(cmd)]).toEqual([cmd, 'string'])
 })
 
 test('ghWriteVerb: allowed commands return undefined', () => {
@@ -263,7 +263,7 @@ test('cloneAsk net runs in linear time on long adversarial input', { timeoutMs: 
 })
 
 // Card 371 A1: the 26 commands of the study (estudo.html §03), as a kit subagent and as the main session.
-// `cd /x; grep …` and the python heredoc stay denied: A2 keeps those accepted false positives (owner, 2026-12-05).
+// `cd /x; grep …` and the python heredoc stay writes: A2 keeps those accepted false positives (owner, 2026-12-05).
 const study: [string, string, string][] = [
   ['gh pr view 85 --json state,mergedAt', 'passa', 'passa'], ['gh api repos/o/r/pulls/85', 'passa', 'passa'],
   ['gh api repos/o/r/commits?per_page=1', 'passa', 'passa'], ['gh pr checks 85 --watch', 'passa', 'passa'], ['gh search code foo', 'passa', 'passa'],
@@ -297,7 +297,7 @@ test('cloneAsk: a repeated gh repo fork runs in linear time and still asks with 
 })
 
 // Card 371 (LOW accepted in card 368, resolved in 0.63.0): an endpoint built at run time, or a release archive,
-// asks in the main session too (kit subagents are already denied these forms).
+// asks in the main session too (kit subagents are already asked about these forms).
 const runtime = 'repositório remoto (endpoint montado em tempo de execução)'
 test('cloneAsk: a gh api endpoint built at run time and a release archive ask', () => {
   for (const cmd of ['T=tarball; gh api repos/o/r/$T', "gh api repos/o/r/tar$'ball'", 'gh api "$E"', 'gh api $(cat e)', 'gh api `cat e`',
