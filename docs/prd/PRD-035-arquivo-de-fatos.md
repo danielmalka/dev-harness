@@ -313,3 +313,7 @@ A F4 completou o que o PRD não fechava assim. Cada escolha vale na regra que el
 - D10 A implementação pode começar: a migração pt-BR terminou na 0.46.0 (`b7bd4ae`).
 - D11 Q1 fechada: o dono aprova a eval paga na F5, depois da F4 e antes de declarar o recurso pronto ("Pode testar a avaliação paga, mas acho que vai dar bom o uso do facts"). O desenho está em R31 a R37.
 - D12 (origem: decisão do dono, 2026-11-18) A prova com eval paga da F5 (parte G, R31 a R37, D11) foi dispensada pelo dono. O recurso do arquivo de fatos é declarado entregue com as fatias F1 a F4 (v0.47.0 a v0.50.0) e as verificações em sessão real de cada fatia (F1 a F4 passaram por revisão e verificação independentes). A parte G fica registrada como não executada: o efeito do `FACTS.md` no resultado e no custo dos agentes não foi medido, e a regra de escrita segue revisável depois do primeiro uso real (D4). A preparação da eval (3 casos com e sem `FACTS.md`, o runner e a estimativa de custo) ficou na branch `feat/facts-f5`, parada e fora da `main`; ela só volta se o dono pedir a medição. O card do PRD no `docs/roadmap.html` foi para "Entregue" com a nota de que a eval foi dispensada.
+
+## Emenda (2026-12-26, 2.4.5)
+
+A negação de shell ao curador saiu; ele continua instruído a ler com `Read`. A escrita do `FACTS.md` continua restrita ao curador em `sonnet` ou mais forte. Decisão do dono, exceção ao congelamento.

@@ -45,7 +45,7 @@ Relatos de uma análise anterior, não reproduzidos aqui:
 - R4 Ao receber uma tag `v*`, o workflow de release deve rodar os testes nos três sistemas antes de publicar. Se um sistema falhar, o workflow não deve publicar nada.
 - R5 A release deve conter os 5 binários do ADR-001 (linux amd64 e arm64, darwin amd64 e arm64, windows amd64) e o `SHA256SUMS`. Os binários devem ser os commitados no commit da tag.
 - R6 O `README.md` deve dar, para Linux, macOS e Windows, até 5 linhas de instalação do `dh` no `PATH`. O `docs/tutorial.html` deve ficar em dia.
-- R7 O mod deve negar menção a IA em commit e PR somente quando o usuário ligar a opção na configuração global (`dh config set`). Sem a opção, o mod não deve negar.
+- R7 O mod deve perguntar ao dono (`ask`; até a 2.4.4, negar) sobre menção a IA em commit e PR somente quando o usuário ligar a opção na configuração global (`dh config set`). Sem a opção, o mod não deve perguntar nem negar.
 - R8 As demais checagens de commit (gate pendente e drift) não devem mudar com a opção de R7.
 - R9 A entrega não deve criar trava nova no mod.
 - R10 O PR deve atualizar o `docs/contrato.md` com a chave nova de R7.
@@ -69,8 +69,8 @@ Fora de escopo: CLIs do npm (`.cmd`) no Windows, assinatura de binários e geren
 - Quando um PR abre, então o CI mostra o resultado dos três sistemas (R2, R3). [requirement]
 - Quando uma tag `v*` chega e os testes passam, então a release tem os 6 arquivos de R5 (R4). [requirement]
 - Quando um colega segue a instrução do sistema dele, então `dh doctor` roda no terminal (R6). [requirement]
-- Quando um colega sem a opção commita com menção a IA, então o mod não nega (R7). [requirement]
-- Quando o dono liga a opção, então o mod nega como hoje (R7). [requirement]
+- Quando um colega sem a opção commita com menção a IA, então o mod não pergunta nem nega (R7). [requirement]
+- Quando o dono liga a opção, então o mod pergunta ao dono (R7; emenda de 2026-12-26). [requirement]
 - Quando a entrega termina, então existe um PR aberto e não há merge, tag nem release (R11). [requirement]
 
 ### Tickets sugeridos
@@ -92,3 +92,7 @@ Cada ponto pendente tem uma premissa adotada. O PRD segue com ela até o dono de
 - Risco: ninguém rodou a suíte em macOS, e ela pode falhar no primeiro CI. Mitigação: o ticket 2 vem cedo, antes de janeiro.
 - Risco: o macOS pode barrar um binário baixado pelo navegador (quarentena); hipótese não testada. Mitigação: a instrução de R6 diz como liberar, se o ticket 5 confirmar o bloqueio.
 - Risco: a release automática e a criação manual podem disputar a mesma tag. Mitigação: depois da entrega, ninguém cria a release à mão.
+
+## Emenda (2026-12-26, 2.4.5)
+
+A negação de commit e PR com menção a IA virou pergunta (`ask`), ainda opt-in. Decisão do dono, exceção ao congelamento.

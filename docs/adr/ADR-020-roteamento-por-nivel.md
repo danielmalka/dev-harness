@@ -47,3 +47,7 @@ A · manter o enxuto e acrescentar níveis acima e abaixo; B · quatro níveis, 
 
 - Texto: `dh validate`, o teste que falha se sobrar "enxuto" como nível em `.agents/`, `.skills/` ou `.commands/` e os rótulos do glossário §7.
 - Comportamento: a medição paga do cartão 440, só a pedido do dono.
+
+## Emenda (2026-12-26, 2.4.5)
+
+O mod não nega mais despacho por nível: saíram o brief cego obrigatório, a subida pelo diff no despacho e a negação de `dh triagem` em subagente. Fica o aviso de veto e de nível forçado na sessão. As regras continuam como instrução (skill `triage`), e o `dh triagem depois` segue acusando a subida. Decisão do dono, exceção ao congelamento.

@@ -1,21 +1,20 @@
 import { resolvePath } from '../runtime-guard.ts'
 
-// Pure helpers of the AI-mention trap and the harness resolver, used by panel.ts.
+// Pure helpers of the AI-mention question and the harness resolver, used by panel.ts.
 
 // The plugin's own dh binary: bin/dh, or bin\dh.cmd when the plugin root is a Windows path.
 export function dhPath(root: string): string {
   return /^[A-Za-z]:[\\/]|^\\\\/.test(root) ? `${root}\\bin\\dh.cmd` : `${root}/bin/dh`
 }
 
-// `metrics` is `<home>/metrics/<nome>` from `dh harness-path --json` (card 440); absent when dh gave none or an unusable one.
-export type Harness = { mode: 'repo' | 'global' | 'none'; dir: string; metrics?: string }
+export type Harness = { mode: 'repo' | 'global' | 'none'; dir: string }
 
 // Commit/PR text that mentions AI: an empty `attribution` covers the default footer, this covers the rest.
 export const AI_MENTION = /co-authored-by:\s*claude|generated with \[?claude|🤖|anthropic\.com|\bclaude code\b/i
 export const GIT_C = String.raw`(?:-C\s+(?:"[^"]*"|'[^']*'|\S+)\s+)?`
 export const SHIPS = new RegExp(String.raw`\b(git\s+${GIT_C}commit|gh\s+pr\s+(create|edit)|gh\s+release\s+create)\b`)
 
-export function deniesAiMention(command: string): boolean {
+export function mentionsAi(command: string): boolean {
   return SHIPS.test(command) && AI_MENTION.test(command)
 }
 
@@ -24,7 +23,7 @@ export const native = (p: string) => p.replace(/^\/([A-Z]):/, '$1:')
 
 // The kit is pt-BR only (ADR-011): one message per case, no language pairs.
 export const MSG = {
-  ai: 'dev-harness: commit/PR menciona IA/Claude. Remova a menção e tente de novo.',
+  ai: 'dev-harness: commit/PR menciona IA/Claude. Confirme com o dono antes de rodar; o normal é remover a menção.',
 }
 
 // The argv for `dh harness-path`, or undefined when spawning is unsafe: on Windows dhPath is a .cmd that
@@ -33,7 +32,7 @@ export function harnessArgv(pluginRoot: string, dir: string): string[] | undefin
   return dhArgv(pluginRoot, ['harness-path', '--json', native(dir)])
 }
 
-// The argv for the plugin's own `dh` with `args`, under the same cmd.exe rule (card 440: `dh pacote-cego`).
+// The argv for the plugin's own `dh` with `args`, under the same cmd.exe rule.
 export function dhArgv(pluginRoot: string, args: string[]): string[] | undefined {
   const dh = dhPath(pluginRoot)
   if (dh.endsWith('.cmd') && args.some(a => /[&|<>^%!"()\r\n]/.test(a))) return undefined
@@ -45,11 +44,9 @@ export function dhArgv(pluginRoot: string, args: string[]): string[] | undefined
 export function parseHarness(stdout: string): Harness | undefined {
   try {
     const o = JSON.parse(stdout)
-    const m = usableDir(o?.metrics)
-    const metrics = m ? { metrics: m } : {}
-    if (o?.mode === 'none') return { mode: 'none', dir: '', ...metrics }
+    if (o?.mode === 'none') return { mode: 'none', dir: '' }
     const d = usableDir(o?.dir)
-    if ((o?.mode === 'repo' || o?.mode === 'global') && d) return { mode: o.mode, dir: d, ...metrics }
+    if ((o?.mode === 'repo' || o?.mode === 'global') && d) return { mode: o.mode, dir: d }
   } catch { /* fail open */ }
   return undefined
 }

@@ -64,22 +64,30 @@ function world(on: any, w: World = {}) {
 
 const bash = ($: any, command: string) => $.tool.call({ tool: 'Bash', command } as any) as Promise<any>
 const text = (r: any) => String(r.deny ?? r.text ?? '')
+// `tool.check` over an engine that allows; `agentId` marks a subagent.
+const checker = (on: any, engine: any = { decision: 'allow' }) => {
+  const verdict = { ...engine }
+  on('tool.check', () => verdict)
+  return ($: any, command: unknown, agentId?: string, tool = 'Bash') => $.tool.check({ tool, input: command === undefined ? {} : { command }, agentId } as any) as Promise<any>
+}
 
-test('1 AI mention in commit is denied by the panel; clean commit is not', async ($, on) => {
+test('1 AI mention in commit and PR asks the owner; a clean commit does not; never a deny', async ($, on) => {
   world(on)
-  const bad = await bash($, `git commit -m "x\n\n${AI}"`)
-  expect(text(bad)).toContain('dev-harness')
-  expect(text(bad)).toContain('menciona IA')
-  const ok = await bash($, 'git commit -m "feat: x"')
-  expect(ok.deny).toBe(undefined)
-  expect(text(ok)).not.toContain('dev-harness')
+  const check = checker(on)
+  for (const cmd of [`git commit -m "x\n\n${AI}"`, `gh pr create --body "${AI}"`]) {
+    const r = await check($, cmd)
+    expect([r.decision, r.reason]).toEqual(['ask', expect.stringContaining('menciona IA')])
+    expect((await bash($, cmd)).deny).toBe(undefined)
+  }
+  expect((await check($, 'git commit -m "feat: x"')).decision).toBe('allow')
 })
 
 for (const guard of ['off', '', 'fail', 'throw']) {
-  test(`1b guard ${guard || 'absent'}: AI mention in commit and PR is not denied`, async ($, on) => {
+  test(`1b guard ${guard || 'absent'}: AI mention in commit and PR does not ask`, async ($, on) => {
     world(on, { guard })
-    expect((await bash($, `git commit -m "x\n\n${AI}"`)).deny).toBe(undefined)
-    expect((await bash($, `gh pr create --body "${AI}"`)).deny).toBe(undefined)
+    const check = checker(on)
+    expect((await check($, `git commit -m "x\n\n${AI}"`)).decision).toBe('allow')
+    expect((await check($, `gh pr create --body "${AI}"`)).decision).toBe('allow')
   })
 }
 
@@ -99,31 +107,19 @@ test('2b commit with PRD/ticket status drift is not denied', async ($, on) => {
   expect((await bash($, 'git commit -m "feat: x"')).deny).toBe(undefined)
 })
 
-test('5 D2 deny text is pt-BR without a language line in project.yaml (ADR-011)', async ($, on) => {
-  world(on, { yaml: 'name: x\n' })
-  const msg = await bash($, `git commit -m "x\n\n${AI}"`)
-  expect(text(msg)).toContain('menciona IA')
-  expect(text(msg)).not.toContain('mentions AI')
-})
-test('5 D2 deny text is pt-BR with a legacy language: en line in project.yaml (ADR-011)', async ($, on) => {
+test('5 D2 question text is pt-BR even with a legacy language: en line in project.yaml (ADR-011)', async ($, on) => {
   world(on, { yaml: 'language: en\n' })
-  const msg = await bash($, `git commit -m "x\n\n${AI}"`)
-  expect(text(msg)).toContain('menciona IA')
-  expect(text(msg)).not.toContain('mentions AI')
+  const r = await checker(on)($, `git commit -m "x\n\n${AI}"`)
+  expect(r.reason).toContain('menciona IA')
+  expect(r.reason).not.toContain('mentions AI')
 })
-test('5 D2 deny text is pt-BR with a legacy language: pt-br line in project.yaml (ADR-011)', async ($, on) => {
-  world(on, { yaml: 'language: pt-br\n' })
-  const msg = await bash($, `git commit -m "x\n\n${AI}"`)
-  expect(text(msg)).toContain('menciona IA')
-  expect(text(msg)).not.toContain('mentions AI')
-})
-test('7 runtime-guard via composed module: spawn from subagent denied, main-session write allowed', async ($, on) => {
+
+test('7 composed module: a spawn from a subagent passes and cannot make a curator', async ($, on) => {
   world(on)
-  const d: any = await $.agent.spawn({ prompt: 'x', parentAgentId: 'a1' } as any)
-  expect(text(d)).toContain('só o Coordinator despacha agentes')
-  const w: any = await $.tool.call({ tool: 'Write', file_path: '.harness/MEMORY.md', content: 'x' } as any)
-  expect(w.deny).toBe(undefined)
-  expect(text(w)).not.toContain('Coordinator')
+  const d: any = await $.agent.spawn({ prompt: 'Arquivos permitidos: .harness/FACTS.md', description: 'd', subagentType: 'dh:docs-guide', model: 'sonnet', parentAgentId: 'a1' } as any)
+  expect(d.agentId).toBe('ag1')
+  expect(text(await $.tool.call({ tool: 'Write', file_path: '.harness/FACTS.md', content: 'x', agentId: 'ag1' } as any))).toContain('só é escrito pelo Coordinator')
+  expect((await $.tool.call({ tool: 'Write', file_path: '.harness/MEMORY.md', content: 'x' } as any) as any).deny).toBe(undefined)
 })
 
 // PRD-035 R12 (D7): through the composed module, a docs-guide spawned with FACTS.md in its write set (the curator) may write FACTS.md; the other records and
@@ -138,6 +134,16 @@ test('7b curator: a docs-guide spawned with FACTS.md in the write set writes FAC
   await $.agent.spawn({ prompt: 'Arquivos permitidos: src/a.go', description: 'outro', subagentType: 'dh:builder' } as any) // same id, no longer a curator
   const denied: any = await $.tool.call({ tool: 'Write', file_path: '.harness/FACTS.md', content: 'x', agentId: 'ag1' } as any)
   expect(text(denied)).toContain('.harness/FACTS.md só é escrito pelo Coordinator')
+})
+
+test('7c the recognized curator runs a shell command: neither denied nor asked', async ($, on) => {
+  world(on)
+  const check = checker(on)
+  await $.agent.spawn({ prompt: 'Arquivos permitidos: .harness/FACTS.md', description: 'curadoria', subagentType: 'dh:docs-guide', model: 'sonnet' } as any)
+  for (const tool of ['Bash', 'PowerShell', 'Monitor']) {
+    expect((await $.tool.call({ tool, command: 'cat -n src/log.go', agentId: 'ag1' } as any) as any).deny).toBe(undefined)
+    expect((await check($, 'cat -n src/log.go', 'ag1', tool)).decision).toBe('allow')
+  }
 })
 
 test('8 fail-open: fs read failure does not block a commit or Bash', async ($, on) => {
@@ -259,112 +265,87 @@ test('none below the git toplevel without <cwd>/.harness: readers use <root>/.ha
 })
 
 // PRD-027: gh write / git push guard for kit subagents.
-// card 440: a qa-verifier whose level is undecidable needs the blind brief, so these spawns carry one.
-const BRIEF = '## Pedido original\nx\n\n## Critério de aceite\ny\n\n## Base\nabc1234\n\n## Diff\ngit diff abc1234'
-const spawnAs = ($: any, subagentType: string) => $.agent.spawn({ prompt: subagentType.endsWith('qa-verifier') ? BRIEF : 'x', description: 'd', subagentType } as any)
-const bashAs = ($: any, command: string, agentId?: string) => $.tool.call({ tool: 'Bash', command, agentId } as any) as Promise<any>
+const spawnAs = ($: any, subagentType: string) => $.agent.spawn({ prompt: 'x', description: 'd', subagentType } as any)
 const GH = 'gh pr merge --help'
 
-test('27a kit subagent (dh:qa-verifier) is denied a gh write; the reason has the three parts', async ($, on) => {
-  world(on)
-  await spawnAs($, 'dh:qa-verifier')
-  const r = text(await bashAs($, GH, 'ag1'))
-  expect(r).toContain('gh pr merge')
-  expect(r).toContain('Só a sessão principal pode rodá-lo')
-  expect(r).toContain('Não tente de novo nem contorne')
-  expect(r).toContain('use a ferramenta Grep')
-  expect(r).not.toContain('/home/')
-})
-
-test('27a2 the reason is pt-BR even when project.yaml still says language: en', async ($, on) => {
+test('27a a kit subagent with a remote write is asked, never denied; the reason names the verb', async ($, on) => {
   world(on, { yaml: 'language: en\n' })
-  await spawnAs($, 'dh:qa-verifier')
-  const r = text(await bashAs($, 'git push', 'ag1'))
-  expect(r).toContain('git push')
-  expect(r).toContain('Só a sessão principal pode rodá-lo')
-  expect(r).toContain('Não tente de novo nem contorne')
-  expect(r).toContain('use a ferramenta Grep')
-})
-
-test('27b no kit subagent is exempt: dh:builder is denied too', async ($, on) => {
-  world(on)
-  await spawnAs($, 'dh:builder')
-  expect(text(await bashAs($, GH, 'ag1'))).toContain('Só a sessão principal pode rodá-lo')
-})
-
-test('27c the main session (no agentId) is not denied', async ($, on) => {
-  world(on)
-  expect((await bashAs($, GH)).deny).toBe(undefined)
-})
-
-test('27c2 PRD-037 R19: a subagent may not run `dh triagem` (any type, unknown id too); the main session and `dh pacote-cego conferir` pass', async ($, on) => {
-  world(on)
-  await spawnAs($, 'dh:qa-verifier')
-  for (const cmd of ['dh triagem antes --id T1 --base HEAD', 'cd /r && ./dh triagem depois /tmp/p', 'dh.exe triagem fim /tmp/p', 'C:\\k\\dh.cmd triagem depois --sinais HEAD']) {
-    expect(text(await bashAs($, cmd, 'ag1'))).toContain('só a sessão principal')
-    expect(text(await bashAs($, cmd, 'never-spawned'))).toContain('só a sessão principal')
+  const check = checker(on)
+  for (const type of ['dh:qa-verifier', 'dh:builder']) {
+    await spawnAs($, type)
+    for (const [cmd, verb] of [[GH, 'gh pr merge'], ['git push', 'git push']]) {
+      const r = await check($, cmd, 'ag1')
+      expect([r.decision, r.reason]).toEqual(['ask', expect.stringContaining(verb!)])
+      expect(r.reason).toContain('Confirme com o dono')
+      expect(r.reason).not.toContain('/home/')
+      expect((await $.tool.call({ tool: 'Bash', command: cmd, agentId: 'ag1' } as any) as any).deny).toBe(undefined)
+    }
   }
-  expect((await bashAs($, 'dh pacote-cego conferir /tmp/p --manifest ' + 'a'.repeat(64), 'ag1')).deny).toBe(undefined)
-  expect((await bashAs($, 'dh triagem antes --id T1 --base HEAD')).deny).toBe(undefined)
 })
 
-test('27d a non-kit subagent type is not denied', async ($, on) => {
+test('27c the main session (no agentId) and a non-kit subagent keep the engine decision', async ($, on) => {
   world(on)
+  const check = checker(on)
+  expect((await check($, GH)).decision).toBe('allow')
   await spawnAs($, 'vault-agent')
-  expect((await bashAs($, GH, 'ag1')).deny).toBe(undefined)
+  expect((await check($, GH, 'ag1')).decision).toBe('allow')
 })
 
-test('27e an unknown agentId with a match is denied and the reason names the cause', async ($, on) => {
+test('27c2 `dh triagem` in a subagent is neither denied nor asked', async ($, on) => {
   world(on)
-  const r = text(await bashAs($, GH, 'never-spawned'))
-  expect(r).toContain('unknown subagent type')
-  expect(r).toContain('gh pr merge')
-})
-
-test('27f a kit subagent with a read command is not denied', async ($, on) => {
-  world(on)
+  const check = checker(on)
   await spawnAs($, 'dh:qa-verifier')
-  expect((await bashAs($, 'gh pr view 1', 'ag1')).deny).toBe(undefined)
+  for (const cmd of ['dh triagem antes --id T1 --base HEAD', 'cd /r && ./dh triagem depois /tmp/p']) {
+    for (const agentId of ['ag1', 'never-spawned']) expect((await check($, cmd, agentId)).decision).toBe('allow')
+    expect((await $.tool.call({ tool: 'Bash', command: cmd, agentId: 'ag1' } as any) as any).deny).toBe(undefined)
+  }
 })
 
-test('27g an exception inside the guard does not deny', async ($, on) => {
+test('27e an unknown agentId with a match asks and the reason names the cause', async ($, on) => {
   world(on)
+  const r = await checker(on)($, GH, 'never-spawned')
+  expect(r.decision).toBe('ask')
+  expect(r.reason).toContain('unknown subagent type')
+  expect(r.reason).toContain('gh pr merge')
+})
+
+test('27f a kit subagent with a read command, or no command, is not asked', async ($, on) => {
+  world(on)
+  const check = checker(on)
   await spawnAs($, 'dh:qa-verifier')
-  expect((await $.tool.call({ tool: 'Bash', agentId: 'ag1' } as any) as any).deny).toBe(undefined) // command undefined makes the guard throw
+  expect((await check($, 'gh pr view 1', 'ag1')).decision).toBe('allow')
+  expect((await check($, undefined, 'ag1')).decision).toBe('allow')
 })
 
-test('27h Monitor and PowerShell: a kit subagent is denied a gh write on the command field; the main session is not', async ($, on) => {
+test('27h Monitor and PowerShell ask a kit subagent on the command field; an unreadable PowerShell asks too', async ($, on) => {
   world(on)
+  const check = checker(on)
   await spawnAs($, 'dh:qa-verifier')
   for (const tool of ['Monitor', 'PowerShell']) {
-    const call = (agentId?: string) => $.tool.call({ tool, command: 'gh pr merge 1', agentId } as any) as Promise<any>
-    expect(text(await call('ag1'))).toContain('gh pr merge')
-    expect((await call()).deny).toBe(undefined)
+    expect((await check($, 'gh pr merge 1', 'ag1', tool)).reason).toContain('gh pr merge')
+    expect((await check($, 'gh pr merge 1', undefined, tool)).decision).toBe('allow')
   }
-  expect((await $.tool.call({ tool: 'Monitor', agentId: 'ag1' } as any) as any).deny).toBe(undefined) // a ws monitor has no command
+  for (const command of [undefined, 5]) expect((await check($, command, 'ag1', 'PowerShell')).reason).toContain('comando ilegível')
+  expect((await check($, undefined, undefined, 'PowerShell')).decision).toBe('allow')
+  expect((await check($, undefined, 'ag1', 'Monitor')).decision).toBe('allow') // a ws monitor has no command
 })
 
-test('27i PowerShell without a string command is denied as unreadable for a kit subagent; Monitor is not', async ($, on) => {
+test('27j a deny from the user rules is never turned into an ask', async ($, on) => {
   world(on)
-  await spawnAs($, 'dh:qa-verifier')
-  for (const command of [undefined, 5]) {
-    expect(text(await $.tool.call({ tool: 'PowerShell', command, agentId: 'ag1' } as any))).toContain('comando ilegível')
+  const check = checker(on, { decision: 'deny', reason: 'rule' })
+  await spawnAs($, 'dh:builder')
+  for (const cmd of ['git push', 'git clone https://github.com/o/r.git', `git commit -m "${AI}"`]) {
+    expect(await check($, cmd, 'ag1')).toMatchObject({ decision: 'deny', reason: 'rule' })
   }
-  expect(((await $.tool.call({ tool: 'PowerShell', agentId: undefined } as any)) as any).deny).toBe(undefined)
-  expect(((await $.tool.call({ tool: 'Monitor', agentId: 'ag1' } as any)) as any).deny).toBe(undefined)
 })
 
-test('issue 54: tool.check asks naming the repo for a remote clone; reads and a rule deny are untouched', async ($, on) => {
+test('issue 54: tool.check asks naming the repo for a remote clone; reads are untouched', async ($, on) => {
   world(on)
-  let verdict: any = { decision: 'allow' }
-  on('tool.check', () => verdict)
-  const check = (command: string) => $.tool.check({ tool: 'Bash', input: { command } } as any) as Promise<any>
-  const a = await check('git clone https://github.com/o/r.git')
+  const check = checker(on)
+  const a = await check($, 'git clone https://github.com/o/r.git')
   expect([a.decision, a.reason]).toEqual(['ask', expect.stringContaining('o/r')])
-  expect((await check('git clone git@host:.git')).decision).toBe('ask') // empty repository name still asks
-  expect((await check('git clone ../local d')).decision).toBe('allow')
-  verdict = { decision: 'deny', reason: 'rule' }
-  expect((await check('git clone https://github.com/o/r.git')).decision).toBe('deny')
+  expect((await check($, 'git clone git@host:.git')).decision).toBe('ask') // empty repository name still asks
+  expect((await check($, 'git clone ../local d')).decision).toBe('allow')
 })
 
 // SEC-042: the two locks of the tester subagent (write only under <harness dir>/tasks/<id>/evidence/; navigation by url).

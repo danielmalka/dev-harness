@@ -45,3 +45,7 @@
 - Saem a peça (3) do §2, a desvio D5, a negação por deriva de status PRD/ticket (PRD-012, R19) e o `status-drift.ts`. O `dh validate` continua conferindo a deriva (`internal/kit/status_drift.go`).
 - Fica a trava de menção a IA em commit e PR, opcional (`ai_mention_guard`).
 - Motivo: repositório sem test nem lint não conseguia commitar depois de uma edição.
+
+## Emenda (2026-12-26, 2.4.5)
+
+A negação de commit e PR com menção a IA virou pergunta (`ask` em `tool.check`), ainda opt-in por `ai_mention_guard`. Um `deny` das regras do usuário continua `deny`. Decisão do dono, exceção ao congelamento.

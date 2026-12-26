@@ -59,3 +59,7 @@
 ## Emenda de 2026-12-24 (KIT-E5)
 
 - O agente `release-manager` saiu do kit; com ele acaba a exceção da emenda do PRD-027 para `dh:release-manager`. A trava vale para todo subagente `dh:*`, sem exceção (e continua falhando fechada com tipo desconhecido); a sessão principal e os subagentes de fora do kit passam, como antes. O texto acima fica como registro do que valeu até a v2.3.0.
+
+## Emenda (2026-12-26, 2.4.5)
+
+A negação de `agent.spawn` feito por subagente ("só o Coordenador despacha") saiu do mod; a regra vale como instrução em texto. Um curador do `FACTS.md` só é reconhecido em despacho da sessão principal. A negação de `gh` de escrita e `git push` por subagente (PRD-027) virou pergunta (`ask`), e a do shell do curador saiu. A trava de escrita dos registros continua. Decisão do dono, exceção ao congelamento.

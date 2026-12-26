@@ -210,3 +210,7 @@ Escrito em 2026-12-14 pelo `docs-guide`, a partir do histórico git (`8e5f1f4..5
 
 - **Docs:** `.agents/coordinator.md`, `builder.md`, `qa-verifier.md`; `.skills/triage`, `regression-testing`, `context-handoff`; `.commands/auto.md`, `build.md`, `resume.md`; `docs/tutorial.html`, `docs/contrato.md`, `docs/glossario.md`; `AGENTS.md`; ADR-020, ADR-021, ADR-022; CHANGELOG 1.7.0 a 1.10.0.
 - **Fora de escopo:** a eval A/B paga depois da D (sem ordem do dono); as frentes 3, 6 e 7 do relatório; `autoCompactWindow` e o mod de faixa de progresso (fora do kit); a prova de que `origin.kind` do evento do mod vale `peer`; reavaliar todos os evals.
+
+## Emenda (2026-12-26, 2.4.5)
+
+A negação de `dh triagem` em subagente (R19) e a trava pós-diff do mod saíram; valem como instrução em texto. Decisão do dono, exceção ao congelamento.

@@ -59,3 +59,7 @@ A · instrução mais forte no brief; B · pacote em disco montado por máquina,
 - Mod: `blindpack.engine.test.ts` (linha a mais, diff resumido ou prosa, critério editado, snapshot ausente, exceção, `builderVisto`, fluxo sem `builder`, diff acima do teto com a base do `base.txt`, lista da sessão depois de um "ok", segundo `builder`).
 - Comportamento: o piloto do cartão 440 (cerca de US$ 1), só a pedido do dono.
 - Revisitar quando aparecer vazamento pelas instruções do projeto, pela leitura do disco (aí o mod tranca as leituras, decisão 4) ou quando o engine provar que reescreve `prompt` no `agent.spawn` (aí a opção C fica viável).
+
+## Emenda (2026-12-26, 2.4.5)
+
+O mod não confere mais o pacote: saíram a negação no despacho, o snapshot do `ANTES`, a trava pós-diff e o registro dos pedidos do dono. O Coordenador usa `--pedido-stdin`, e o selo no Claude Code é o das outras CLIs: `verificado (garantia: conferência do dh; origem do pedido declarada)` quando o `qa-verifier` rodou `dh pacote-cego conferir`. O binário `dh` não mudou; `guardar-pedido` e `limpar-sessao` seguem públicos, sem chamador no kit. Decisão do dono, exceção ao congelamento.

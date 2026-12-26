@@ -1,5 +1,5 @@
 import { test, expect } from 'claude-code/testing'
-import { denyCuratorShell, forceCuratorModel, guardFile, homeFrom, isCuratorSpawn, noteSpawn, protectedHit, register, strongModel, warnThenNext } from './runtime-guard.ts'
+import { forceCuratorModel, guardFile, homeFrom, isCuratorSpawn, noteSpawn, protectedHit, register, strongModel, warnThenNext } from './runtime-guard.ts'
 import { warnWrite } from './lib/warn.ts'
 
 // Capture the plugin's handlers with a fake `on`, so agentId / parentAgentId (which the
@@ -20,18 +20,13 @@ const fake = (env: Record<string, string> = {}, cwd = '/proj') => ({ env: { get:
 const file = (tool: string, e: any, $: any = {}) => Promise.all(handlers['tool.call'].filter((_h, i) => matchers['tool.call'][i] === undefined || matchers['tool.call'][i] === tool).map(h => h($, { tool, ...e }, next)))
 const FILES = ['MEMORY.md', 'EPOCHAL.md', 'RISKS.md', 'FACTS.md']
 
-test('registers agent.spawn, Write+Edit and the curator shell-deny tool.call hooks', () => {
+test('registers agent.spawn and the Write+Edit tool.call hooks only', () => {
   expect(handlers['agent.spawn'].length).toBe(1)
-  expect(matchers['tool.call']).toEqual(['Write', 'Edit', 'Bash', 'PowerShell', 'Monitor'])
+  expect(matchers['tool.call']).toEqual(['Write', 'Edit'])
 })
 
-// R3
-test('R3 spawn with parentAgentId is denied', () => {
-  const r = spawn({ parentAgentId: 'a1' })
-  expect(r.deny).toContain('só o Coordinator despacha agentes')
-})
-test('R3 spawn without parentAgentId passes', () => {
-  expect(spawn({})).toBe(NEXT)
+test('no spawn is denied, from the main session or from a subagent', () => {
+  for (const e of [{}, { parentAgentId: 'a1' }]) expect(spawn(e)).toBe(NEXT)
 })
 
 // R4: each file x path style x tool, in a subagent
@@ -192,7 +187,7 @@ test('R7 warn: agentId, harness paths (repo and global) and Bash do not warn', a
   for (const p of ['.harness/project.yaml', '.harness/local.yaml', '.harness/tasks/T-1/TASK.md', '.harness/MEMORY.md', '/proj/.harness/RISKS.md', '/h/projects/x/project.yaml', '/h/projects/x/tasks/T-1/TASK.md', '/h/projects/x/MEMORY.md'])
     for (const tool of ['Edit', 'Write']) expect(await W({ tool, file_path: p, ...big }, () => false)).toBe(undefined)
   expect(await W({ tool: 'Bash', file_path: 'src/a.ts', command: 'x', ...big }, () => false)).toBe(undefined)
-  expect(matchers['tool.call'].slice(0, 2)).toEqual(['Write', 'Edit']) // the warn path only hooks Write and Edit; the shell hooks only deny the curator
+  expect(matchers['tool.call']).toEqual(['Write', 'Edit']) // no shell tool is hooked at tool.call
 })
 test('R7 warn: only this project harness dir is exempt, a foreign .harness warns', async () => {
   const big = { old_string: L(9), new_string: L(9), content: L(9) }
@@ -285,8 +280,9 @@ test('R12 through the registered spawn handler: the engine answer carries the ag
   expect(spawnAs(ev, pending)).toBe(pending)
   await pending
   for (const r of await file('Edit', { file_path: '.harness/FACTS.md', agentId: 'cur-5' })) expect(r).toBe(NEXT)
-  // a denied spawn (from a subagent) never reaches the engine and notes nothing
-  expect(spawnAs({ ...ev, parentAgentId: 'a1' }, { agentId: 'cur-6' }).deny).toContain('só o Coordinator despacha')
+  // a spawn from a subagent reaches the engine but never makes a curator
+  const nested = { agentId: 'cur-6', model: 'claude-sonnet-5-5' }
+  expect(spawnAs({ ...ev, parentAgentId: 'a1' }, nested)).toBe(nested)
   for (const r of await file('Edit', { file_path: '.harness/FACTS.md', agentId: 'cur-6' })) expect(r.deny).toContain('.harness/FACTS.md')
   // a rejected promise is not an unhandled rejection
   const rejected = Promise.reject(new Error('boom'))
@@ -380,32 +376,6 @@ test('F3 a curator-shaped agent that came back on a weak model is not the curato
   // and a later spawn of the same id on a strong model clears it
   noteSpawn(ev, 'weak-1', 'claude-sonnet-5-5')
   for (const r of await file('Write', { file_path: '.harness/FACTS.md', agentId: 'weak-1' })) expect(r).toBe(NEXT)
-})
-
-// Verification of F3, shell: the recognized curator has no Bash, PowerShell or Monitor for as long as it lives; Read and Grep are not touched; a docs-guide without
-// the line keeps its shell.
-test('F3 denyCuratorShell: Bash, PowerShell and Monitor are denied to the curator with a message that points to Read and Grep', async () => {
-  noteSpawn({ subagentType: 'dh:docs-guide', prompt: CURATOR_PROMPT, model: 'sonnet' }, 'cur-sh1')
-  noteSpawn({ subagentType: 'dh:docs-guide', prompt: 'Arquivos permitidos: docs/x.md', model: 'sonnet' }, 'plain-sh1')
-  noteSpawn({ subagentType: 'dh:builder', prompt: CURATOR_PROMPT, model: 'sonnet' }, 'build-sh1')
-  for (const tool of ['Bash', 'PowerShell', 'Monitor']) {
-    for (const r of await file(tool, { command: 'cat -n src/log.go', agentId: 'cur-sh1' })) {
-      expect(r.deny).toContain('não roda comandos')
-      expect(r.deny).toContain('use Read (e Glob ou Grep, se estiverem disponíveis)')
-      expect(r.deny).toContain('ler com Read a linha do caminho:linha basta')
-    }
-    for (const id of ['plain-sh1', 'build-sh1', 'unknown-sh1']) for (const r of await file(tool, { command: 'cat -n src/log.go', agentId: id })) expect(r).toBe(NEXT)
-    for (const r of await file(tool, { command: 'git status' })) expect(r).toBe(NEXT) // the main session has no agentId
-  }
-  // Read and Grep are not shell tools: no handler intercepts them
-  for (const tool of ['Read', 'Grep', 'Glob', 'Skill']) expect((await file(tool, { file_path: 'src/log.go', agentId: 'cur-sh1' })).length).toBe(0)
-  // the curator still writes FACTS.md
-  for (const r of await file('Write', { file_path: '.harness/FACTS.md', agentId: 'cur-sh1' })) expect(r).toBe(NEXT)
-  expect(denyCuratorShell({ agentId: 'cur-sh1' })?.deny).toContain('use Read (e Glob ou Grep, se estiverem disponíveis)')
-  for (const bad of [undefined, null, {}, 7, { agentId: 7 }]) expect(denyCuratorShell(bad as any)).toBe(undefined)
-  // a reused id loses it
-  noteSpawn({ subagentType: 'dh:builder', prompt: 'x' }, 'cur-sh1')
-  for (const r of await file('Bash', { command: 'ls', agentId: 'cur-sh1' })) expect(r).toBe(NEXT)
 })
 
 // Card 440 (aceite 17): `<home>/metrics/<nome>/TRIAGE.md` is written only by the Coordinator; a repo's `.harness/TRIAGE.md` is not protected.

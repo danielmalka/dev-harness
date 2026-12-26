@@ -265,3 +265,7 @@ Ordem: T-2701 e T-2702 podem rodar em paralelo (os conjuntos de escrita são dis
   - T-2704, `teste (unitário e integração)`, `approved`: M1 passou; rodada 8 do QA aprovada (`PASS`).
 - **Docs:** `docs/adr/ADR-005-trava-de-runtime-por-mod.md`, `.agents/release-manager.md`, `.commands/review.md`, `.skills/external-clis/SKILL.md` e `references/opencode.md`, `clone-isolation.md`, `live-tree-freeze.md`, `agy.md`, `claude.md`, `gotchas.md`, `docs/tutorial.html`, `docs/en/tutorial.html`, `docs/roadmap.html`, `docs/en/roadmap.html`, `CHANGELOG.md`, `AGENTS.md` (linha "Trava de `gh`").
 - **Fora do escopo:** os itens da seção 5, e os contornos aceitos de 2.4. A rodada 7 da revisão de segurança achou mais um: uma barra invertida seguida de nova linha dentro de um nome de comando. O dono o aceitou como risco residual em 2026-10-22 (opção "a"); sua mitigação de uma linha é candidata a um release posterior.
+
+## Emenda (2026-12-26, 2.4.5)
+
+A negação de `gh` de escrita e `git push` por subagente do kit ou desconhecido virou pergunta (`ask` em `tool.check`) com o verbo. A sessão principal e subagentes fora do kit seguem como antes. Decisão do dono, exceção ao congelamento.

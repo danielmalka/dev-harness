@@ -1,19 +1,15 @@
 import type { EngineInterface, Register } from 'claude-code'
-import { denyCuratorShell, denySpawn, forceCuratorModel, guardFile, homeFrom, noteSpawn, resolvePath, warnThenNext } from './runtime-guard.ts'
+import { forceCuratorModel, guardFile, homeFrom, noteSpawn, resolvePath, warnThenNext } from './runtime-guard.ts'
 import { applyEvent, iso, limitsFrom, type Ev, type Limits, type Snap } from './snapshot-writer.ts'
 import {
-  deniesAiMention, dhArgv, type Harness, harnessArgv, HARNESS_SECTION, harnessText, MSG, native, parseHarness,
+  dhArgv, type Harness, harnessArgv, HARNESS_SECTION, harnessText, mentionsAi, MSG, native, parseHarness,
 } from './lib/gate.ts'
-import { ASK_MSG, GH_MSG, cloneAsk, ghDenied } from './lib/gh-guard.ts'
+import { ASK_MSG, GH_ASK_MSG, cloneAsk, ghAsked } from './lib/gh-guard.ts'
 import { isTesterType, navVerdict, outputPathDenied, skillVerdict, testerWriteDenied, UNVERIFIED_MSG } from './lib/tester-guard.ts'
-import { triagemDenied } from './lib/triagem-guard.ts'
-import { lastTriageRow, readTriageSetting } from './lib/triage.ts'
-import {
-  triageClosed, triageError, triageNote, triageSave, triageSection, triageSessionStart, triageSpawn, triageSubmit, type DhRun, type TriageIo,
-} from './lib/triage-wire.ts'
-export { deniesAiMention, harnessArgv, HARNESS_SECTION, harnessText, native, parseHarness, resolvePath }
+import { composeTriageSection, detectVetoes, type Force, isOwnerPrompt, parseForce, readTriageSetting, type Veto } from './lib/triage.ts'
+export { mentionsAi, harnessArgv, HARNESS_SECTION, harnessText, native, parseHarness, resolvePath }
 
-// PRD-027 R4: agentId -> subagentType from agent.spawn; the gh/git push guard reads it.
+// PRD-027 R4: agentId -> subagentType from agent.spawn; the gh/git push question and the tester lock read it.
 const agentTypes = new Map<string, string>()
 
 // Repository root of `dir` from git; `dir` itself when git does not answer.
@@ -132,75 +128,44 @@ async function composeSection($: EngineInterface): Promise<{ id: string; text: s
   return h ? { id: HARNESS_SECTION, text: harnessText(h), scope: 'session' } : undefined
 }
 
-async function readTriage($: EngineInterface, root?: string): Promise<'on' | 'off'> {
+// Card 440: the last request of the owner, only for the triage hint of prompt.compose (module state; a mod reload resets it).
+let request: { vetoes: Veto[]; force?: Force } = { vetoes: [] }
+
+async function triageSection($: EngineInterface): Promise<{ id: string; text: string; scope: 'session' } | undefined> {
   try {
-    return readTriageSetting(await $.fs.read(`${await harnessDir($, root ?? await $.session.cwd())}/project.yaml`) as string)
-  } catch {
-    return 'on'
-  }
+    if (readTriageSetting(await $.fs.read(`${await harnessDir($, await $.session.cwd())}/project.yaml`) as string) === 'off') return undefined
+  } catch {} // no project.yaml = on
+  const text = composeTriageSection(request.vetoes, request.force)
+  return text ? { id: 'dh:triage', text, scope: 'session' } : undefined
 }
 
-// Card 440 phase 1: the private folder of the session (the owner's prompts and the blind packs), under the system temp folder,
-// or undefined without a usable session id. `dh pacote-cego guardar-pedido` creates it 700 and refuses it inside the repo.
-async function sessionDirOf($: EngineInterface, sid?: string): Promise<string | undefined> {
-  const id = sid ?? await $.session.id().catch(() => undefined)
-  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) return undefined
-  const tmp = String((await $.env.get('TMPDIR')) || (await $.env.get('TMP')) || (await $.env.get('TEMP')) || '/tmp').replace(/\\/g, '/').replace(/\/+$/, '')
-  return /^(\/|[A-Za-z]:\/)/.test(tmp) ? `${native(tmp)}/dh-pacote-cego/sessao-${id}` : undefined
-}
-
-// The plugin's own `dh` (never the PATH one), in `cwd`; a refused argv or a spawn failure is exit -1.
-const dhRun = ($: EngineInterface, cwd: string, timeoutMs = 5_000): DhRun => async (args, stdin) => {
-  const argv = dhArgv($.plugin.root, args)
-  if (!argv) return { code: -1, out: '', err: 'argv recusado' }
-  const r = await $.process.run(argv, { cwd, timeoutMs, ...(stdin === undefined ? {} : { stdin }) })
-  return { code: r.exitCode ?? -1, out: r.stdout, err: r.stderr }
-}
-
-// session.end: the whole private folder goes (prompts and packs), within the 1.5s budget.
-async function cleanSession($: EngineInterface, sid?: string): Promise<void> {
-  const dir = await sessionDirOf($, sid)
-  if (dir) await dhRun($, '/', 1_000)(['pacote-cego', 'limpar-sessao', dir])
-}
-
-// Card 440: what the triage lock reads, as closures (`$` does not cross an import). The harness, the TRIAGE.md and the diff
-// are those of the verifier's cwd, else the session's; every read fails open.
-async function triageIo($: EngineInterface, cwd?: string): Promise<TriageIo> {
-  const { root, h } = await harnessOf($, cwd ?? await $.session.cwd())
-  const rootDir = native(root)
-  return {
-    root: rootDir,
-    dh: dhRun($, rootDir),
-    sessionDir: await sessionDirOf($),
-    setting: async () => readTriage($, rootDir),
-    row: async () => {
-      if (!h?.metrics) return undefined
-      try { return lastTriageRow(await $.fs.read(`${h.metrics}/TRIAGE.md`) as string) } catch { return undefined } // no file yet = undecidable
-    },
-    read: async p => { try { return await $.fs.read(p) as string } catch { return undefined } }, // unreadable = undefined, which the pack checks treat as a mismatch, never fail-open
-  }
-}
-
-// PRD-027: the gh/git push deny for a shell-command call of any tool (Bash, Monitor, PowerShell).
-async function guardGh($: EngineInterface, command: string, agentId?: string, unreadable = false, powershell = false): Promise<string | undefined> {
-  const gh = ghDenied(command, agentId, agentId ? agentTypes.get(agentId) : undefined, unreadable, powershell)
-  return gh ? GH_MSG(gh.verb, gh.unknown) : triagemDenied(command, agentId) // PRD-037 R19
-}
-
-// The AI-mention deny is opt-in (`ai_mention_guard` in <home>/config.yaml); a dh that does not answer means no deny.
-async function aiGuardOn($: EngineInterface, cwd: string): Promise<boolean> {
+// The AI-mention question is opt-in (`ai_mention_guard` in <home>/config.yaml); a dh that does not answer means no question.
+async function aiGuardOn($: EngineInterface): Promise<boolean> {
   try {
-    const r = await dhRun($, cwd)(['config', '--json'])
-    return r.code === 0 && JSON.parse(r.out).ai_mention_guard === 'on'
+    const argv = dhArgv($.plugin.root, ['config', '--json'])
+    if (!argv) return false
+    const r = await $.process.run(argv, { cwd: await $.session.cwd(), timeoutMs: 5_000 })
+    return r.exitCode === 0 && JSON.parse(r.stdout).ai_mention_guard === 'on'
   } catch {
     return false
   }
 }
 
-async function guardBash($: EngineInterface, command: string, agentId?: string): Promise<string | undefined> {
-  const ghMsg = await guardGh($, command, agentId)
-  if (ghMsg) return ghMsg
-  return deniesAiMention(command) && await aiGuardOn($, await $.session.cwd()) ? MSG.ai : undefined
+// What a shell call (Bash, Monitor, PowerShell) has to ask the owner, or undefined. A PowerShell call without a readable
+// command is asked for a kit subagent; a Monitor without one is not a shell command.
+async function shellAsk($: EngineInterface, tool: string, e: any): Promise<string | undefined> {
+  const cmd = e.input?.command
+  const readable = typeof cmd === 'string'
+  const ps = tool === 'PowerShell'
+  const why: string[] = []
+  const gh = readable || ps ? ghAsked(readable ? cmd : '', e.agentId, e.agentId ? agentTypes.get(e.agentId) : undefined, !readable, ps) : undefined
+  if (gh) why.push(GH_ASK_MSG(gh.verb, gh.unknown))
+  if (readable) {
+    const repo = cloneAsk(cmd, ps) // issue #54: any agent and the main session
+    if (repo !== undefined) why.push(ASK_MSG(repo))
+    if (tool === 'Bash' && mentionsAi(cmd) && await aiGuardOn($)) why.push(MSG.ai)
+  }
+  return why.join('\n') || undefined
 }
 
 // BUG-001 snapshot writer (engine events, no classic.*): per-session file, serialized writes.
@@ -346,11 +311,10 @@ const failOpen = ($: EngineInterface, e: any, next: any) => next(e)
 
 // hooks.json `modules` accepts one entry per plugin and a duplicate on(event) is refused,
 // so panel.ts is the entry and chains the runtime-guard checks (ADR-005) ahead of its own.
-// The loader refuses $ passed across an import: denySpawn gets `{}`, guardFile gets <home> as a string.
+// The loader refuses $ passed across an import: guardFile gets <home> as a string.
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const r = await next(e)
-    if (e.source === 'startup') triageSessionStart() // card 440; dead session folders go at the first `guardar-pedido` of a new session
     await recordStart($, e)
     return r
   })
@@ -361,22 +325,16 @@ export const register: Register = on => {
     return r
   })
 
-  on('agent.spawn', ($, e, next) => denySpawn({}, e, async (x0: typeof e) => {
-    const x = forceCuratorModel(x0) // verification of F3: a curator dispatch that does not ask for sonnet or above runs on sonnet
-    // card 440: the decision is taken before the call, since an accepted reviewer pointer turns builderVisto off
-    const closed = triageClosed(x.subagentType, x.prompt)
-    const why = await triageSpawn(x.subagentType, x.prompt, () => triageIo($, x.cwd)).catch(err => closed ? triageError(err) : undefined)
-    if (why) return { deny: why }
+  on('agent.spawn', async ($, e, next) => {
+    const x = forceCuratorModel(e) // verification of F3: a curator dispatch that does not ask for sonnet or above runs on sonnet
     const r = await next(x)
-    if (r.agentId) { triageNote(x.subagentType); agentTypes.set(r.agentId, String(x.subagentType)); noteSpawn(x, r.agentId, r.model); recordSpawn($, x.subagentType, r.agentId) }
+    if (r.agentId) { agentTypes.set(r.agentId, String(x.subagentType)); noteSpawn(x, r.agentId, r.model); recordSpawn($, x.subagentType, r.agentId) }
     return r
-  })).catch(failOpen)
+  }).catch(failOpen)
 
   on('prompt.submit', async ($, e, next) => {
     recordPrompt($)
-    triageSubmit(e.text, e.origin?.kind, await $.clock.now()) // card 440
-    // host limit, unproven: `prompt.submit` may not fire under `claude -p`; then no list exists and `--pedido-stdin` packs are accepted
-    await triageSave(e.text, e.origin?.kind, () => triageIo($)).catch(err => console.error('dev-harness: triageSave failed:', err))
+    if (isOwnerPrompt(e.text, e.origin?.kind)) request = { vetoes: detectVetoes(e.text), force: parseForce(e.text) }
     return next(e)
   }).catch(failOpen)
 
@@ -391,7 +349,7 @@ export const register: Register = on => {
   }).catch(failOpen)
 
   on('session.end', async ($, e, next) => {
-    await Promise.all([recordEnd($, e), cleanSession($, e.sessionId).catch(() => undefined)])
+    await recordEnd($, e)
     return next(e)
   }).catch(failOpen)
 
@@ -402,31 +360,18 @@ export const register: Register = on => {
   on('prompt.compose', async ($, e, next) => {
     const r = await next(e)
     const section = await composeSection($).catch(() => undefined)
-    const triage = await triageSection(() => readTriage($), () => sessionDirOf($)).catch(() => undefined)
+    const triage = await triageSection($).catch(() => undefined)
     const more = [section, triage].filter(x => x !== undefined)
     return more.length ? { sections: [...r.sections, ...more] } : r
   }).catch(failOpen)
 
-  // PRD-027 R3: the other tools that take a shell command get the gh guard only, on their command field.
-  for (const tool of ['Monitor', 'PowerShell']) {
-    on('tool.call', { tool } as any, async ($, e: any, next) => {
-      const shell = denyCuratorShell(e) // verification of F3: the curator has no shell
-      if (shell) return shell
-      const ok = typeof e.command === 'string'
-      // a PowerShell call without a readable command is denied for a kit subagent; a Monitor without one is not a shell command
-      const denied = ok || tool === 'PowerShell' ? await guardGh($, ok ? e.command : '', e.agentId, !ok, tool === 'PowerShell').catch(() => undefined) : undefined
-      return denied ? { deny: denied } : next(e)
-    }).catch(failOpen)
-  }
-
-  // Issue #54: a remote clone or download asks the owner, for every agent type and the main session. The deny
-  // above runs first at tool.call, so a command it refuses never gets here; an existing deny from the rules stays.
+  // PRD-027 and issue #54: a shell command that writes remotely (kit or unknown subagent), downloads a remote repository or
+  // mentions AI (opt-in) asks the owner. Never a deny, and a deny from the user's rules stays.
   for (const tool of ['Bash', 'Monitor', 'PowerShell']) {
     on('tool.check', { tool } as any, async ($, e: any, next) => {
       const r = await next(e)
-      const cmd = e.input?.command
-      const repo = r.decision === 'deny' || typeof cmd !== 'string' ? undefined : cloneAsk(cmd, tool === 'PowerShell')
-      return repo !== undefined ? { ...r, decision: 'ask' as const, reason: ASK_MSG(repo) } : r
+      const why = r.decision === 'deny' ? undefined : await shellAsk($, tool, e)
+      return why ? { ...r, decision: 'ask' as const, reason: why } : r
     }).catch(failOpen)
   }
 
@@ -454,10 +399,4 @@ export const register: Register = on => {
     }
   }).catch(failOpen)
 
-  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
-    const shell = denyCuratorShell(e) // verification of F3: the curator has no shell
-    if (shell) return shell
-    const denied = await guardBash($, e.command, e.agentId).catch(() => undefined)
-    return denied ? { deny: denied } : next(e)
-  }).catch(failOpen)
 }

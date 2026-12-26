@@ -1,18 +1,10 @@
-import { expect, mock, test } from 'claude-code/testing'
+import { expect, test } from 'claude-code/testing'
 import { warnWrite } from './lib/warn'
-import { composeTriageSection, detectVetoes, lastTriageRow, levelInForce, freshTriage, lockFromSignals, parseForce, readTriageSetting, validateBlindBrief, briefBase } from './lib/triage'
-import { parseHarness } from './lib/gate'
+import { composeTriageSection, detectVetoes, parseForce, readTriageSetting } from './lib/triage'
 
-// Card 440 (ADR-020): the triage lock of the mod. Pure helpers first, then the engine world (prompt.submit, prompt.compose,
-// agent.spawn) with a fake git. Module state is shared across tests: each test starts with its own prompt.submit.
-const T0 = Date.parse('2026-12-11T19:00:00Z')
+// Card 440 (ADR-020): the triage hint of the mod. Pure helpers first, then the engine world (prompt.submit, prompt.compose,
+// agent.spawn). Module state is shared across tests: each test starts with its own prompt.submit.
 const CWD = '/tp'
-const HOME = '/h/metrics/tp/TRIAGE.md'
-const HEADER = '| data | id da tarefa | nível proposto | nível final | motivo ou veto | sinais | forçado pelo dono | subida pós-diff | resultado do verificador | modelo da sessão | hash do brief | reaberto |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n'
-// The example row of the skill `triage` (.skills/triage/SKILL.md, section "Registro TRIAGE.md"), verbatim.
-const SKILL_ROW = '| 2026-12-11T19:04:00Z | T-12 | simples | — | sem veto; 2 arquivos de produção, 15 linhas | 2 arquivos, 15 linhas, 1 chamador | não | — | — | sonnet | — | — |'
-const row = (stamp: string, proposed: string, final = '—') => `| ${stamp} | T-1 | ${proposed} | ${final} | m | s | não | — | — | sonnet | — | — |`
-const BRIEF = '## Pedido original\nrenomear x\n\n## Critério de aceite\nx vira y\n\n## Base\nabc1234\n\n## Diff\ngit diff abc1234'
 
 // ---- pure helpers ----
 
@@ -50,154 +42,35 @@ test('T4 the section text: forbids simples on a veto, warns on a forced simples,
   expect(composeTriageSection([])).toBe(undefined)
 })
 
-test('T5 the TRIAGE.md row: the skill example parses; level = final when not a dash, else proposed', () => {
-  expect(lastTriageRow(HEADER + SKILL_ROW + '\n')).toEqual({ at: Date.parse('2026-12-11T19:04:00Z'), level: 'simples' })
-  expect(lastTriageRow(HEADER + row('2026-12-11T19:04:00Z', 'simples', 'completo'))?.level).toBe('completo')
-  expect(lastTriageRow(HEADER + row('2026-12-11T19:04:00Z', 'investigação'))?.level).toBe('investigacao')
-})
-
-test('T6 the last row is the truth; header-only, bad stamp, 11 cells, unknown level and prose are undecidable', () => {
-  expect(lastTriageRow(HEADER + row('2026-12-11T19:01:00Z', 'completo') + '\n' + row('2026-12-11T19:02:00Z', 'simples'))?.level).toBe('simples')
-  expect(lastTriageRow(HEADER)).toBe(undefined)
-  expect(lastTriageRow('')).toBe(undefined)
-  expect(lastTriageRow(HEADER + row('2026-12-11 19:01', 'simples'))).toBe(undefined)
-  expect(lastTriageRow(HEADER + row('2026-13-45T19:01:00Z', 'simples'))).toBe(undefined)
-  expect(lastTriageRow(HEADER + row('2026-12-11T19:01:00Z', 'enxuto'))).toBe(undefined)
-  expect(lastTriageRow(HEADER + '| 2026-12-11T19:01:00Z | T-1 | simples |')).toBe(undefined)
-  expect(lastTriageRow(HEADER + row('2026-12-11T19:01:00Z', 'completo') + '\nnota solta')).toEqual({ at: Date.parse('2026-12-11T19:01:00Z'), level: 'completo' })
-})
-
-test('T7 levelInForce order: off, force completo, rise, planner/architect/reviewer, force simples, veto, row, presumed', () => {
-  const s = () => freshTriage()
-  const at = Date.parse('2026-12-11T19:04:00Z')
-  expect(levelInForce({ ...s(), setting: 'off' }).level).toBe('completo')
-  expect(levelInForce({ ...s(), force: 'completo' }).level).toBe('completo')
-  expect(levelInForce({ ...s(), vetoes: ['V1'] }).level).toBe('completo')
-  expect(levelInForce({ ...s(), force: 'simples', vetoes: ['V1'] })).toEqual({ level: 'simples', presumed: false, accepted: ['V1'] })
-  expect(levelInForce({ ...s(), submittedAt: T0 }, { at, level: 'completo' }).level).toBe('completo')
-  expect(levelInForce({ ...s(), submittedAt: T0 }, { at, level: 'simples' })).toEqual({ level: 'simples', presumed: false, accepted: [] })
-  expect(levelInForce({ ...s(), submittedAt: T0 }, { at, level: 'perguntar' })).toEqual({ level: 'simples', presumed: true, accepted: [] })
-  expect(levelInForce(s())).toEqual({ level: 'simples', presumed: true, accepted: [] })
-})
-
-test('T8 an old simples row does not count (the stamp is compared by second); a completo row holds at any age', () => {
-  const s = { ...freshTriage(), submittedAt: T0 + 500 }
-  expect(levelInForce(s, { at: T0 - 1000, level: 'simples' }).presumed).toBe(true)
-  expect(levelInForce(s, { at: T0 - 1000, level: 'completo' })).toEqual({ level: 'completo', presumed: false, accepted: [] })
-  expect(levelInForce(s, { at: T0, level: 'completo' })).toEqual({ level: 'completo', presumed: false, accepted: [] })
-})
-
-test('T9 P8: rise and dispatched planner/architect/reviewer beat a forced simples; the level never descends', () => {
-  const forced = { ...freshTriage(), force: 'simples' as const, vetoes: ['V1' as const] }
-  expect(levelInForce({ ...forced, lockRose: true }).level).toBe('completo')
-  for (const a of ['implementation-planner', 'architect', 'reviewer']) expect(levelInForce({ ...forced, dispatched: new Set([a]) }).level).toBe('completo')
-  expect(levelInForce({ ...forced, dispatched: new Set(['builder', 'qa-verifier']) }).level).toBe('simples')
-})
-
-test('T10 the blind brief: four headings in order, each with a body, no builder account', () => {
-  expect(validateBlindBrief(BRIEF)).toBe(undefined)
-  expect(validateBlindBrief('x')).toContain('## Pedido original')
-  expect(validateBlindBrief(BRIEF.replace('## Base\nabc1234\n\n', ''))).toContain('## Base')
-  expect(validateBlindBrief(BRIEF.replace('x vira y', ''))).toContain('vazia')
-  expect(validateBlindBrief('## Critério de aceite\ny\n## Pedido original\nx\n## Base\nb\n## Diff\nd')).toContain('fora de ordem')
-  expect(validateBlindBrief(BRIEF + '\n\nO builder disse que passou')).toContain('relato')
-  expect(validateBlindBrief(BRIEF + '\n\n## Plano\nfaça assim')).toContain('relato')
-  expect(briefBase(BRIEF)).toBe('abc1234')
-  expect(briefBase(BRIEF.replace('abc1234', '--output=/x'))).toBe(undefined)
-})
-
-test('T10b a Base that is not a plain ref is an invalid brief, and the reason states the expected format', () => {
-  for (const bad of ['commit abc1234', '--output=/x', 'a b']) {
-    const why = validateBlindBrief(BRIEF.replace('abc1234\n\n## Diff', `${bad}\n\n## Diff`).replace('git diff abc1234', 'git diff x'))
-    expect(why).toContain('referência simples do git')
-    expect(why).toContain(bad)
-  }
-  for (const good of ['main', 'HEAD~1', 'origin/main', 'v1.2.0']) expect(validateBlindBrief(BRIEF.replace('abc1234\n\n## Diff', `${good}\n\n## Diff`))).toBe(undefined)
-})
-
-// PRD-037 D: the lists are Go's (`dh triagem depois --sinais`, cmd/dh/triagem_diff.go, table in TestSizeAndVetoParityWithTheOldModTable).
-// What the mod keeps is reading those two lines, with the owner's accepted vetoes. The literals are the lines `dh` prints.
-const SIZE_OK = 'produção 1 arquivos, 5 linhas; texto 0 arquivos, 0 linhas; dentro do limite'
-const SIZE_BIG = 'produção 1 arquivos, 50 linhas; texto 0 arquivos, 0 linhas; acima do limite (produção 3 arquivos e 40 linhas, texto 2 e 40)'
-const signals = (size = SIZE_OK, vetoes: string[] = []) => `base: abc1234\narquivos: 1, linhas: 5\ntamanho: ${size}\nvetos: ${vetoes.join('; ') || 'nenhum'}\ncaminho crítico tocado: não\ngate: não rodado (--sinais)\n`
-
-test('T11 the signals of `dh`: clean does not rise; past the size ceiling rises with the size line as the reason', () => {
-  expect(lockFromSignals(signals())?.rises).toBe(false)
-  const big = lockFromSignals(signals(SIZE_BIG))
-  expect(big?.rises).toBe(true)
-  expect(big?.reasons.join()).toContain('produção 1 arquivos, 50 linhas')
-})
-
-test('T12 a veto of path or word rises, one reason per veto, split only at the next veto id', () => {
-  const lock = lockFromSignals(signals(SIZE_OK, ['V1 ("token" em a.go)', 'V4 (caminho hooks/h.ts; x)', 'V8 (caminho Dockerfile)']))
-  expect(lock?.reasons).toEqual(['V1 ("token" em a.go)', 'V4 (caminho hooks/h.ts; x)', 'V8 (caminho Dockerfile)'])
-})
-
-test('T13 text that is not the `dh` signals is not a lock (the caller fails open or denies)', () => {
-  expect(lockFromSignals('')).toBe(undefined)
-  expect(lockFromSignals('uso: dh triagem ...')).toBe(undefined)
-})
-
-test('T15 criterion 12: an accepted veto does not rise by itself; size and the other vetoes still do', () => {
-  expect(lockFromSignals(signals(SIZE_OK, ['V2 (caminho db/migrations/1.sql)']), ['V2'])?.rises).toBe(false)
-  expect(lockFromSignals(signals(SIZE_BIG, ['V2 (caminho db/migrations/1.sql)']), ['V2'])?.rises).toBe(true)
-  expect(lockFromSignals(signals(SIZE_OK, ['V2 (caminho db/migrations/1.sql)']), ['V1'])?.rises).toBe(true)
-})
-
 test('T13b V1 reads the singular and the plural of credencial, credential, token; V3 reads mutex and mutexes (the owner words)', () => {
   expect(detectVetoes('guarde a credencial')).toContain('V1')
   expect(detectVetoes('dois mutexes')).toContain('V3')
 })
 
-test('T16 gate.ts reads `metrics`; without it the field is absent', () => {
-  expect(parseHarness('{"mode":"repo","dir":"/p/.harness","metrics":"/h/metrics/p"}')).toEqual({ mode: 'repo', dir: '/p/.harness', metrics: '/h/metrics/p' })
-  expect(parseHarness('{"mode":"repo","dir":"/p/.harness"}')).toEqual({ mode: 'repo', dir: '/p/.harness' })
-  expect(parseHarness('{"mode":"repo","dir":"/p/.harness","metrics":"rel/x"}')).toEqual({ mode: 'repo', dir: '/p/.harness' })
-  expect(parseHarness('{"mode":"none","metrics":"/h/metrics/p"}')).toEqual({ mode: 'none', dir: '', metrics: '/h/metrics/p' })
-})
-
 // ---- the engine world ----
 
-type W = { cwd?: string; triage?: string; yaml?: string; metrics?: boolean; signals?: string; dhFails?: boolean; files?: Record<string, string> }
-const ok = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }) as any
-const fail = () => ({ value: { exitCode: 128, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }) as any
-
-function world(on: any, w: W = {}) {
-  const cwd = w.cwd ?? CWD
-  mock.clock(on, { now: T0 })
-  const dh: string[][] = []
+function world(on: any, yaml?: string) {
   const spawned: any[] = []
-  on('session.cwd', () => ({ value: cwd }) as any)
+  on('session.cwd', () => ({ value: CWD }) as any)
   on('prompt.compose', () => ({ sections: [] }) as any)
   on('session.usage', () => ({ value: { startedAt: 0, context: { window: 100, percent: 1, tokens: 1 }, rateLimits: [] } }) as any)
   on('fs.read', (_$: any, e: any) => {
-    if (e.path === HOME && w.triage !== undefined) return { value: w.triage } as any
-    if (e.path.endsWith('/project.yaml') && w.yaml !== undefined) return { value: w.yaml } as any
-    if (w.files?.[e.path] !== undefined) return { value: w.files[e.path] } as any
+    if (e.path.endsWith('/project.yaml') && yaml !== undefined) return { value: yaml } as any
     throw new Error('ENOENT')
   })
   on('fs.exists', () => ({ value: false }) as any)
   on('process.run', (_$: any, e: any) => {
-    if (e.argv[1] === 'harness-path') return ok(JSON.stringify({ mode: 'repo', dir: `${cwd}/.harness`, ...(w.metrics === false ? {} : { metrics: '/h/metrics/tp' }) }))
-    if (e.argv[3] === 'rev-parse') return fail()
-    if (e.argv[1] !== 'triagem') return fail()
-    dh.push(e.argv.slice(1))
-    return w.dhFails ? fail() : ok(w.signals ?? signals())
+    const stdout = e.argv[1] === 'harness-path' ? JSON.stringify({ mode: 'repo', dir: `${CWD}/.harness` }) : ''
+    return { value: { exitCode: stdout ? 0 : 128, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } as any
   })
-  on('session.start', () => ({ cwd }) as any)
-  on('tool.call', () => ({ result: 'ok' }) as any)
   on('prompt.submit', (_$: any, e: any) => ({ text: e.text }) as any)
   on('agent.spawn', (_$: any, e: any) => { spawned.push(e); return { agentId: `ag${spawned.length}`, model: 'm' } as any })
-  return { dh, spawned }
+  return { spawned }
 }
 
 const INPUT = { model: 'm', promptModel: 'm', surfaces: [], tools: [], outputStyle: null, traits: [] }
 const submit = ($: any, text: string, kind = 'composer') => $.prompt.submit({ text, origin: { kind } } as any)
 const triageText = async ($: any) => (((await $.prompt.compose(INPUT)) as any).sections as { id: string; text: string }[]).find(s => s.id === 'dh:triage')?.text
-const spawn = ($: any, subagentType: string, prompt = BRIEF) => $.agent.spawn({ prompt, description: 'd', subagentType } as any) as Promise<any>
-const denied = (r: any) => String(r.deny ?? '')
-const fresh = `${HEADER}${row('2026-12-11T19:04:00Z', 'simples')}\n`
-const stale = `${HEADER}${row('2026-12-11T18:00:00Z', 'simples')}\n`
 
 test('E1 a prompt with a veto word adds the triage section; a clean prompt adds none', async ($, on) => {
   world(on)
@@ -207,158 +80,44 @@ test('E1 a prompt with a veto word adds the triage section; a clean prompt adds 
   expect(await triageText($)).toBe(undefined)
 })
 
-test('E2 criterion 13: triage: off adds no section and never blocks', async ($, on) => {
-  world(on, { yaml: 'triage: off\n' })
+test('E2 criterion 13: triage: off adds no section', async ($, on) => {
+  world(on, 'triage: off\n')
   await submit($, 'ajuste a autenticação do login')
   expect(await triageText($)).toBe(undefined)
-  expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toBe('')
 })
 
-test('E3 forced simples with a veto passes, with the one-line warning (criterion 11/12)', async ($, on) => {
-  world(on, { triage: fresh })
+test('E3 the forced level of the owner shows in the section', async ($, on) => {
+  world(on)
   await submit($, 'é simples, só mude o token de teste')
   expect(await triageText($)).toContain('forçou SIMPLES contra V1')
-  expect(denied(await spawn($, 'dh:qa-verifier'))).toBe('')
-})
-
-test('E4 the owner asked for completo: the section says so and a qa-verifier without a brief is not blocked', async ($, on) => {
-  world(on)
   await submit($, 'faça no fluxo completo')
   expect(await triageText($)).toContain('COMPLETO')
-  expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toBe('')
 })
 
-test('E5 a veto word without force: completo, no brief needed', async ($, on) => {
-  world(on)
-  await submit($, 'ajuste a autenticação')
-  expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toBe('')
-})
-
-test('E6 levels undecidable: presumed simples, a bad brief is denied with both exits; a good brief passes', async ($, on) => {
-  world(on)
-  await submit($, 'renomeie foo para bar')
-  const r = denied(await spawn($, 'dh:qa-verifier', 'x'))
-  expect(r).toContain('presume SIMPLES')
-  expect(r).toContain('## Pedido original')
-  expect(r).toContain('TRIAGE.md')
-  expect(denied(await spawn($, 'dh:qa-verifier'))).toBe('')
-})
-
-test('E7 no `metrics` in dh harness-path: source 7 undecidable, presumed simples, even with a TRIAGE.md at the old place', async ($, on) => {
-  world(on, { cwd: '/tp-nometrics', metrics: false, triage: stale })
-  await submit($, 'renomeie foo para bar')
-  expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toContain('presume SIMPLES')
-})
-
-test('E8 source 7: a fresh completo row lifts the brief; a fresh simples row asks for it; an old simples row is ignored', async ($, on) => {
-  const w = { triage: `${HEADER}${row('2026-12-11T19:04:00Z', 'completo')}\n` }
-  world(on, w)
-  await submit($, 'renomeie foo')
-  expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toBe('')
-  w.triage = fresh
-  await submit($, 'renomeie foo')
-  const r = denied(await spawn($, 'dh:qa-verifier', 'x'))
-  expect(r).toContain('verificador cego')
-  expect(r).not.toContain('presume')
-  w.triage = stale
-  await submit($, 'renomeie foo')
-  expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toContain('presume SIMPLES')
-})
-
-test('E9 the skill example row, as the coordinator would write it, is read by the mod (final level)', async ($, on) => {
-  world(on, { triage: `${HEADER}${SKILL_ROW}\n` })
-  await submit($, 'renomeie foo')
-  expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toContain('verificador cego')
-})
-
-// The reviewer goes before the builder: after one, the reviewer code needs the pointer (card 440 phase 2, blindpack R3/R7).
-test('E10 without a builder before it, no agent is denied', async ($, on) => {
+test('E4 no agent dispatch is denied: any type, after a builder, with a veto word, from a subagent', async ($, on) => {
   const w = world(on)
-  await submit($, 'renomeie foo')
-  for (const t of ['dh:reviewer', 'dh:builder', 'dh:implementation-planner', 'Explore', 'general-purpose']) expect(denied(await spawn($, t, 'x'))).toBe('')
-  expect(w.spawned.length).toBe(5)
+  await submit($, 'ajuste a autenticação')
+  const types = ['dh:builder', 'dh:qa-verifier', 'dh:reviewer', 'dh:implementation-planner', 'Explore']
+  for (const subagentType of types) {
+    for (const extra of [{}, { parentAgentId: 'a1' }]) {
+      const r: any = await $.agent.spawn({ prompt: 'x', description: 'd', subagentType, ...extra } as any)
+      expect(r.deny).toBe(undefined)
+    }
+  }
+  expect(w.spawned.length).toBe(types.length * 2)
 })
 
-test('E11 a diff past the ceiling denies the spawn once, sets the rise, and the redispatch (completo) passes', async ($, on) => {
-  const w = world(on, { triage: fresh, signals: signals(SIZE_BIG) })
-  await submit($, 'renomeie foo')
-  const r = denied(await spawn($, 'dh:qa-verifier'))
-  expect(r).toContain('Subi de SIMPLES para COMPLETO')
-  expect(r).toContain('produção 1 arquivos, 50 linhas')
-  expect(w.dh).toEqual([['triagem', 'depois', '--sinais', 'abc1234']])
-  expect(denied(await spawn($, 'dh:qa-verifier'))).toBe('') // lockRose: completo, never descends
-})
-
-test('E12 a small clean diff passes', async ($, on) => {
-  world(on, { triage: fresh })
-  await submit($, 'renomeie foo')
-  expect(denied(await spawn($, 'dh:qa-verifier'))).toBe('')
-})
-
-test('E12b a veto word in an added line rises', async ($, on) => {
-  world(on, { triage: fresh, signals: signals(SIZE_OK, ['V3 ("exec" em a.go)']) })
-  await submit($, 'renomeie foo')
-  expect(denied(await spawn($, 'dh:qa-verifier'))).toContain('V3')
-})
-
-test('E14 a dh that does not answer is fail open for the typed brief: the spawn passes', async ($, on) => {
-  world(on, { triage: fresh, dhFails: true })
-  await submit($, 'renomeie foo')
-  expect(denied(await spawn($, 'dh:qa-verifier'))).toBe('')
-})
-
-test('E15 criterion 12 in the engine: forced simples accepts the veto of the diff, not the size', async ($, on) => {
-  world(on, { triage: fresh, signals: signals(SIZE_OK, ['V2 (caminho db/migrations/1.sql)']) })
-  await submit($, 'é simples, adicione uma migração')
-  expect(denied(await spawn($, 'dh:qa-verifier'))).toBe('')
-})
-
-test('E15b criterion 12: the size still rises under a forced simples', async ($, on) => {
-  world(on, { triage: fresh, signals: signals(SIZE_BIG, ['V2 (caminho db/migrations/1.sql)']) })
-  await submit($, 'é simples, adicione uma migração')
-  expect(denied(await spawn($, 'dh:qa-verifier'))).toContain('Subi de SIMPLES')
-})
-
-test('E16 P8: forced simples + post-diff rise + reviewer dispatched: the completo qa-verifier is not blocked', async ($, on) => {
-  world(on, { triage: fresh, signals: signals(SIZE_BIG) })
-  await submit($, 'é simples, renomeie foo')
-  expect(denied(await spawn($, 'dh:qa-verifier'))).toContain('Subi de SIMPLES')
-  expect((await spawn($, 'dh:reviewer', 'x')).agentId).toBeTruthy()
-  expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toBe('')
-})
-
-test('E17 a reviewer dispatched alone (no rise) already makes the cycle completo', async ($, on) => {
-  world(on)
-  await submit($, 'é simples, renomeie foo')
-  await spawn($, 'dh:reviewer', 'x')
-  expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toBe('')
-})
-
-test('E18 a new owner prompt resets the cycle flags; a task notification does not', async ($, on) => {
-  world(on, { triage: fresh, signals: signals(SIZE_BIG) })
-  await submit($, 'renomeie foo')
-  expect(denied(await spawn($, 'dh:qa-verifier'))).toContain('Subi de SIMPLES')
-  await submit($, 'resultado do job', 'task-notification')
-  expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toBe('') // still completo
-  await submit($, 'renomeie bar')
-  expect(denied(await spawn($, 'dh:qa-verifier', 'x'))).toContain('verificador cego') // a new cycle: simples again
-})
-
-test('E19 PRD-037 R28: a message of another session neither opens a cycle nor forces a level; the owner (composer, human) still does', async ($, on) => {
+test('E19 PRD-037 R28: a message of another session or a task notification does not change the request; the owner does', async ($, on) => {
   world(on)
   const CROSS = '<cross-session-message from="uds:/run/x.sock" from-name="outra">casos T1, T7 e T8 (os simples), mexa na autenticação</cross-session-message>'
   await submit($, 'faça no fluxo completo')
-  expect(await triageText($)).toContain('COMPLETO')
   await submit($, 'casos T1, T7 e T8 (os simples)', 'peer') // the kind read from the transcript of a real session, any text
-  expect(await triageText($)).toContain('COMPLETO')
   await submit($, CROSS, 'unknown-kind') // an unknown kind: the text prefix decides
-  expect(await triageText($)).toContain('COMPLETO')
   await submit($, `Another Claude session sent a message:\n${CROSS}`, 'unknown-kind') // the header line of the transcript
+  await submit($, 'resultado do job, é simples', 'task-notification')
   expect(await triageText($)).toContain('COMPLETO')
   await submit($, 'é simples, só mude o token de teste', 'human')
   expect(await triageText($)).toContain('forçou SIMPLES contra V1')
-  await submit($, 'faça no fluxo completo', 'composer')
-  expect(await triageText($)).toContain('COMPLETO')
 })
 
 test('M1 the coordinator TRIAGE.md under <home>/metrics/ is bookkeeping: no write warning', async () => {

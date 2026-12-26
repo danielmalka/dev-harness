@@ -335,8 +335,8 @@ func TestCriterioItemsAndAppend(t *testing.T) {
 	}
 }
 
-// The mod reads two lines of `--sinais` (hooks/lib/triage.ts, lockFromSignals): the literals here are the ones its tests use.
-func TestSinaisLinesTheModReads(t *testing.T) {
+// The coordinator reads these two lines of `--sinais` to decide the rise.
+func TestSinaisLines(t *testing.T) {
 	repo, _ := triagemRepo(t)
 	os.MkdirAll(filepath.Join(repo, "hooks"), 0o755)
 	os.WriteFile(filepath.Join(repo, "hooks", "h.ts"), []byte("x\n"), 0o644)
