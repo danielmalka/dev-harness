@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.3 — 2026-12-25
+
+- **Correção (`external-clis`)**: a comparação da chamada sem clone registra e compara o tipo (arquivo regular ou symlink, com o destino) e o bit de executável (o `x` do dono) dos caminhos modificados ou não rastreados e dos arquivos do instantâneo de bytes; diferença é `tree_changed` e a entrada original é restaurada. Antes, um `chmod` ou a troca por um link de mesmo conteúdo ali passava despercebida.
+- **Compatibilidade**: patch (ADR-017).
+
 ## 2.4.2 — 2026-12-25
 
 - **Correção (`external-clis`)**: o casamento do clone descartável compara conteúdo e bit de executável (o `x` do dono, como o git), não o modo completo. Um checkout 600/700 dava `isolation_unavailable` contra o clone 644/755 de mesmo conteúdo. A comparação antes x depois não mudou.

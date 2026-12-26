@@ -148,10 +148,11 @@ Depois case. Tudo isto deve valer:
   bits de permissão não são comparados aqui: o git não os registra, e o clone os recebe do
   umask (um checkout 600/700 vira um clone 644/755). Isto vale só para o casamento e não
   muda as comparações antes x depois: a da árvore viva numa chamada em clone confere também
-  o modo completo (`live-tree-freeze.md`, seções 1 e 2); a do clone (seção 3 do mesmo
-  arquivo) e a da chamada sem clone (`live-tree-compare.md`) conferem caminhos e conteúdo,
-  não o modo. Um symlink: o mesmo texto de link de `readlink`, nunca
-  um hash do alvo para o qual aponta. Um submódulo: o mesmo id de commit.
+  o modo completo (`live-tree-freeze.md`, seções 1 e 2); a da chamada sem clone
+  (`live-tree-compare.md`), caminhos, conteúdo, tipo e o bit de executável; a do clone
+  (seção 3 de `live-tree-freeze.md`), caminhos e conteúdo, não o modo.
+  Um symlink: o mesmo texto de link de `readlink`, nunca um hash do alvo para o qual aponta.
+  Um submódulo: o mesmo id de commit.
 - `git status --porcelain -uall` (nunca `--ignored`) imprime as mesmas linhas no
   clone (rodado com o prefixo do lado do clone acima) e na árvore viva, inclusive as duas letras de status XY, de modo que o
   clone reproduz o índice (parte preparada e parte não preparada), não só o
