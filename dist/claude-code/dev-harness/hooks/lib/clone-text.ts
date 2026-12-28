@@ -338,9 +338,8 @@ function liveHeredoc(text: string): boolean {
   }
   return false
 }
-// FIX-204. A leading `python3 -` / `node -` heredoc (quoted delimiter) whose body only edits text is data too. The body is
-// dropped only when it imports from the list and holds nothing that runs or builds code, even inside a string. A word that
-// can only reach a module through an import or an attribute (`os`, `system`, `modules`) counts in those places alone.
+// FIX-204. A leading `python3 -` / `node -` heredoc (quoted delimiter) is data when its body imports from the list and holds
+// nothing that runs or builds code, even in a string; `os`, `system`, `modules` count only as import or attribute.
 // shortcut: a name glued at run time (`x['constr' + 'uctor']`) is not seen; the check is for accidents, not evasion.
 const SCRIPT_OPEN = /^[ \t]*(?:cd [\w./~-]+[ \t]*&&[ \t]*)?(?:python3?|(node))(?:[ \t]+-(?:[ \t]+[\w./~:=,@%+-]+)*)?[ \t]*<<[ \t]*(['"])([\w.-]+)\2(?:[ \t]*(?:2>&1|[12]?>>?[ \t]*[\w./~-]+))?[ \t]*\n/
 const word = (alt: string) => new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})(?![\\p{L}\\p{N}_])`, 'u') // `execução` is not `exec`
@@ -353,9 +352,9 @@ const PY_USE = new RegExp(`\\.[\\s\\\\]*(?:sys|${OUTSIDE})(?![\\p{L}\\p{N}_])|(?
 const PY_CODING = /^(?:.*\n)?[ \t\f]*#.*coding[:=]/
 // Names the listed modules expose that are modules outside the list, or lead out of it.
 const PY_NOT_IMPORTED = word(`${OUTSIDE}|_\\w*|posixpath|ntpath|genericpath|codecs|functools|operator|types|glob|fnmatch|copyreg|abc|enum|grp|pwd|monitoring`)
-// Node globals that reach code or download (`module`, `global` by member), and `\u` escapes, which spell identifiers.
-const NODE_WORD = word('eval|Function|constructor|process|child_process|Reflect|globalThis')
-const NODE_USE = /\\u|(?<![\p{L}\p{N}_])(?:(?:global|module)\s*\??[.[]|fetch\s*\()/u
+// Node globals that reach code, a `fetch` call (a download), and `\u` escapes, which spell identifiers.
+const NODE_WORD = word('eval|Function|constructor|process|child_process|Reflect|globalThis|global|module')
+const NODE_USE = /\\u|(?<![\p{L}\p{N}_])fetch\s*\(/u
 const PY_MOD = '(?:re|json|sys|io|pathlib|textwrap|datetime|hashlib|collections|itertools|string|html|csv|difflib|unicodedata)'
 const PY_IMPORT = new RegExp(`^[ \\t]*(?:import ${PY_MOD}(?:[ \\t]*,[ \\t]*${PY_MOD})*|from ${PY_MOD} import [\\w, ]+)$`)
 const NODE_REQUIRE = /\s*\(\s*(['"])(?:node:)?(?:fs|path)\1\s*\)/y
@@ -369,8 +368,7 @@ function textOnly(body: string, node: boolean): boolean {
   return !NODE_WORD.test(b) && !NODE_USE.test(b) && !/\bimport\b/.test(b) &&
     [...b.matchAll(/\brequire\b/g)].every(m => { NODE_REQUIRE.lastIndex = m.index! + 7; return NODE_REQUIRE.test(b) })
 }
-// The script without its body, and what follows it, which gh-guard reads on its own. The body may have written a file, so
-// the rest is `inert` only when it has no substitution, escape or open quote and would not run one (`>f;` marks a write).
+// The script without its body: gh-guard reads the rest alone. `inert`: no substitution, escape or open quote, runs no file (`>f;`).
 export function textScript(cmd: string): { rest: string; inert: boolean } | undefined {
   const m = SCRIPT_OPEN.exec(cmd)
   if (!m) return
@@ -379,26 +377,28 @@ export function textScript(cmd: string): { rest: string; inert: boolean } | unde
   const rest = lines.slice(end + 1).join('\n')
   return { rest, inert: !rest.trim() || (!/\\|`|\$\(|\$\{[\s|]|[<>]\(/.test(rest) && !!lexSegments(rest) && !risky(`>f;\n${rest}`)) }
 }
-// FIX-204. `<rev>:<path>` as an argument of `git [-C <dir>]... show` names a local object, not `host:path`.
+// FIX-204. `<rev>:<path>` as an argument of `git [-C <dir>]... show` names a local object, not `host:path`. Only what can
+// change what `git` is undoes it (here, and a `.` that is not a path); `env git` or `xargs git` is no `git` segment.
+const SWAPS_GIT = /(?<![\w./-])(?:alias|function|hash|enable|eval|source|builtin|trap)(?![\w./-])|PATH\+?=|\w[ \t]*\([ \t]*\)/
 const REV_PATH = /^(?:(?!@\{)[\w.~^/@-])+:(?!\/\/)[\w./@+-]+$/
 function dropShowRevs(c: string): string {
   if (!c.includes('show')) return c
   const segs = lexSegments(c)
-  if (!segs || RUNNER.test(visible(c))) return c // a function, alias or new PATH may make `git` something else
+  if (!segs) return c
   let res = '', prev = 0
   for (const { w } of segs) {
     const r = w.map(x => c.slice(x.s, x.e))
     let k = cmdIndex(r)
+    if (r.includes('.') && !DOT_PATH.has(r[k]!)) return c
     if (k < 0 || r[k++] !== 'git') continue
     while (r[k] === '-C') k += 2
     if (r[k] !== 'show') continue
     for (k++; k < r.length; k++) if (REV_PATH.test(r[k]!.replace(/^(['"])(.*)\1$/, '$2')) && !/[<>]/.test(r[k - 1]!)) { res += c.slice(prev, w[k]!.s) + "''"; prev = w[k]!.e }
   }
-  return res + c.slice(prev)
+  res += c.slice(prev)
+  return SWAPS_GIT.test(visible(res)) ? c : res // read without the dropped names (`HEAD:eval`)
 }
-export function stripText(command: string): string {
-  return dropShowRevs(dropInertText(command))
-}
+export const stripText = (command: string): string => dropShowRevs(dropInertText(command))
 function dropInertText(command: string): string {
   if (hasComment(command)) return command
   const text = blankText(stripHeredocs(msgHeredocs(command)))

@@ -379,7 +379,7 @@ test('FIX-204: a script heredoc that can run or build code still asks', () => {
 test('FIX-204: a Portuguese or English document in the body is text, not code', () => {
   const doc = `## Os registros\n\nTodos os arquivos ficam no design system; os caminhos vêm do kit. A execução e a avaliação\nrodam em cada módulo global do process, e o sistema (system) não muda os nós.\n\nPara começar: ${URL} e veja https://github.com/o/r. Depois os testes compilam.\nLocals, builtins, popen, spawn e fork são só palavras aqui.`
   expect(cloneAsk(py(`p = 'd.md'\nopen(p, 'w', encoding='utf-8').write("""${doc}""")`))).toBe(undefined)
-  expect(cloneAsk(py(`require('fs').writeFileSync('d.md', 'os arquivos do design system, o module e a execução: ${URL}', { encoding: 'utf8' })`, "node - <<'E'"))).toBe(undefined)
+  expect(cloneAsk(py(`require('fs').writeFileSync('d.md', 'os arquivos do design system e a execução:${URL}', { encoding: 'utf8' })`, "node - <<'E'"))).toBe(undefined)
 })
 
 test('FIX-204: every attribute or imported name that leads out of the module list still asks', () => {
@@ -409,7 +409,24 @@ test('FIX-204: a rest that may run what the body wrote keeps the body analyzed',
 test('FIX-204: node free variables that reach code, or download, ask', () => {
   for (const x of ["module['_compile']('x', 'y')", 'module.paths', 'const c = module ["constructor"]', 'module?.require', "fetch('https://h/x.tgz')"])
     expect([x, cloneAsk(py(`${x}\n// ${URL}`, "node - <<'E'")) !== undefined]).toEqual([x, true])
-  expect(cloneAsk(py(`// each module, then git fetch\n${jsEdit}`, "node - <<'E'"))).toBe(undefined)
+  expect(cloneAsk(py(`// then git fetch\n${jsEdit}`, "node - <<'E'"))).toBe(undefined)
+})
+
+test('FIX-204: module and global ask as bare words, aliased or destructured', () => {
+  for (const x of ["const m = module; m['_compile']('x', 'y')", 'const { _compile: c } = module', "const g = global; const f = g.fetch; f('u')",
+    'const { fetch: f } = global', 'const { module: m } = this'])
+    expect([x, cloneAsk(py(`${x}\n// ${URL}`, "node - <<'E'")) !== undefined]).toEqual([x, true])
+})
+
+test('FIX-204: another interpreter in the command does not undo the git show exemption', () => {
+  const clone = 'git clone --no-hardlinks /a /tmp/c'
+  for (const cmd of [`${clone} && git show HEAD:a.md > /tmp/a.md && python3 x.py`, `${clone}; git show HEAD:make; make`, `${clone}; git add . ; git show HEAD:a.md | bash`,
+    `${clone}; git show HEAD:eval`]) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+  expect(cloneAsk('git clone https://h/o/r && git show HEAD:a.md && python3 check.py')).toBe('o/r')
+  // what can change what `git` is still keeps the argument analyzed
+  for (const head of ['git() { x; }', 'function git { x; }', 'alias git=x', 'PATH=/x:$PATH', 'export PATH+=:x', 'hash -p /x git', 'enable -f x git', 'eval "$X"',
+    'source ./f', '. ./f', 'true && . f', 'trap x DEBUG']) expect([head, cloneAsk(`${head}; git clone x; git show host:o/r`)]).toEqual([head, 'o/r'])
+  for (const front of ['env', 'command', 'xargs', 'GIT_EXEC_PATH=/x']) expect([front, cloneAsk(`git clone x; ${front} git show host:o/r`)]).toEqual([front, 'o/r'])
 })
 
 test('FIX-204: re.compile, simple arguments and other delimiters are still text', () => {
