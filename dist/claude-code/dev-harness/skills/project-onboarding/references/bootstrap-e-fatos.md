@@ -34,7 +34,7 @@ Fatos do sistema: .harness/FACTS.md (dica com evidência; o código vence).
 - A linha, no modo `global` (sem caminho: o arquivo fica fora do repositório):
 
 ```
-Fatos do sistema: mantidos pelo dev-harness fora deste repositório; caminho em "dh harness-path --json" (campo harness) mais FACTS.md.
+Fatos do sistema: mantidos pelo dev-harness fora deste repositório; caminho em "dh harness-path --json" (campo dir) mais FACTS.md.
 ```
 
 - Onde ela vai: no `AGENTS.md`, quando o projeto o tem; senão no `CLAUDE.md`, quando o projeto o tem; quando não há nenhum dos dois, o Coordenador pergunta se cria um `AGENTS.md` mínimo só com essa linha, e sem o sim do dono o setup não cria arquivo nenhum. Acrescente a linha ao fim do arquivo, sem reescrever nenhuma outra linha.

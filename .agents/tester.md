@@ -64,7 +64,7 @@ Gere a lista de fluxos a partir do aceite ou do PRD, execute cada fluxo no naveg
 ## Entradas mínimas
 
 - O aceite ou o PRD, com o id da tarefa.
-- A URL de entrada da aplicação, que já deve estar rodando (você não inicia nada), e o caminho do harness dir (`dh harness-path --json`, campo `harness`).
+- A URL de entrada da aplicação, que já deve estar rodando (você não inicia nada), e o caminho do harness dir (`dh harness-path --json`, campo `dir`).
 - Fatos, opcional: a linha `Fatos: <caminho do FACTS.md> · categorias: <lista> · só confirmado`. Use só os fatos com `Estado: confirmado`; o fato é dica, o código vence.
 
 ## Procedimento

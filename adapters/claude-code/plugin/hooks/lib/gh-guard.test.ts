@@ -58,7 +58,7 @@ const writes = [
   'git $(:; echo push)', 'git $(\necho push)', 'x=push; git $x', 'set -- push; git "$@"', 'for v in push; do git $v; done',
   'git -C $(pwd | cat) push', 'git `echo push`',
   // card 368 slice 3: quotes only cover an inert --jq or Accept value; anything outside, or unsafe inside, still denies
-  "gh api repos/x --jq '.a' ; git push", "gh api repos/x --jq '.a'; gh pr merge 1", "gh api repos/x --jq '.a' && echo y",
+  "gh api repos/x --jq '.a' ; git push", "gh api repos/x --jq '.a'; gh pr merge 1",
   "gh api repos/x --jq '.a' | cat", "gh api repos/x --jq '.a' > out", "gh api repos/x --jq '.a' < in", "gh api repos/x --jq '.a' & echo",
   "gh api repos/x --jq '.a' `id`", "gh api repos/x --jq '.a' $(id)", "gh api repos/x --jq '.a' $HOME", "gh api repos/x --jq '.a'\nid",
   'gh api repos/x --jq ".a $(id)"', 'gh api repos/x --jq ".a `id`"', 'gh api repos/x --jq ".a $x"', 'gh api repos/x --jq ".a \\x"',
@@ -134,6 +134,35 @@ const allowed = [
   'gh pr list | sort -k2 -t, -r', 'gh pr list | grep -e x -i', 'gh pr list | uniq -c', 'gh pr list | grep -v -n x', "gh pr list | jq -r '.[].title'",
   'gh pr list | tail -n 3', 'gh pr list | cut -c1-10 | sort -u', "gh pr view 1 --jq '.git.push'",
 ]
+
+// FIX-203: quoted search terms, sequences of reads, /dev/null and base64 -d are reads.
+const fix203Reads = [
+  'gh search repos "terminal multiplexer" --language Go --limit 15 --json fullName', "gh search code 'a; b && c' --jq '.[]'",
+  'gh search issues "x | y?" --limit 3', "gh search prs 'fix -w' --json title", 'gh search commits "x" -L 3',
+  'gh api repos/o/r --jq .sha; echo ----; gh api repos/o/r/readme --jq .content | base64 -d | head -200',
+  "gh search code --help >/dev/null; gh api repos/o/r --jq '{a:.b}'", 'gh pr view 1 && gh pr list',
+  "gh pr view 1; echo '== next; a' && gh pr view 2", "gh api repos/x --jq '.a' && echo y", 'cd x && gh pr view 1; gh pr list | head -3',
+  'gh pr view 1 2>/dev/null', 'gh pr view 1 >/dev/null', '2>/dev/null gh pr view 1', 'gh pr list 2>/dev/null | head -3',
+  'gh api repos/o/r --jq .content | base64 -D', 'gh api repos/o/r --jq .content | base64 --decode 2>/dev/null',
+]
+const fix203Writes = [
+  'gh pr view 1; gh pr merge 1', 'gh pr view 1 && gh api -X POST repos/o/r', 'gh pr view 1; gh api repos/o/r -f a=b',
+  'gh pr view 1; git push', 'echo ----; git push', "gh pr view 1; echo 'git push'", 'gh pr view 1; echo git push', 'gh pr view 1; echo $(gh pr merge 1)',
+  'gh pr view 1; echo "$(id)"', 'gh pr view 1; echo `id`', 'gh pr view 1;\ngh pr view 2', 'gh pr view 1 & gh pr view 2',
+  'gh pr view 1 || gh pr view 2', 'gh pr view 1; ls', 'gh pr view 1;', 'gh pr view 1;; gh pr view 2', 'gh pr view 1 && && gh pr view 2',
+  'gh pr view 1; cd x && gh pr view 2', 'gh pr view 1 # x', 'gh pr view 1; echo a > out', 'gh pr view 1; echo x | sh',
+  'gh pr view 1 > out', 'gh pr view 1 >/dev/nullx', 'gh pr view 1 > /dev/null', 'gh pr view 1 &>/dev/null', 'gh pr view 1 2>&1; ls',
+  'gh pr view 1 >>/dev/null', 'gh pr view 1 2>/dev/null/x', 'gh pr view 1 </dev/null', 'echo ">/dev/null"; gh pr merge 1',
+  "echo 'a'\\''; gh pr merge 1; echo 'b'", 'gh pr view 1; echo \\; gh pr merge 1', 'echo gh pr merge 1; echo x',
+  'gh api repos/o/r | base64', 'gh api repos/o/r | base64 -d file', 'gh api repos/o/r | base64 -d -o out', 'gh api repos/o/r | base64 --decode=1',
+  'gh search repos "x" --web', 'gh search repos x -w', 'gh search repos x "--web"', 'gh search repos x --web=true', 'gh search repos x -Lw',
+  'gh search foo "x"', 'gh search', "gh search 'repos' x", 'gh search repos "$(id)"', 'gh search repos x; gh repo delete o/r',
+]
+
+test('FIX-203: sequences of gh reads do not ask, anything else still does', () => {
+  for (const cmd of fix203Reads) expect([cmd, ghWriteVerb(cmd), cloneAsk(cmd)]).toEqual([cmd, undefined, undefined])
+  for (const cmd of fix203Writes) expect([cmd, typeof ghWriteVerb(cmd)]).toEqual([cmd, 'string'])
+})
 
 test('ghWriteVerb: write commands return a verb', () => {
   for (const cmd of writes) expect([cmd, typeof ghWriteVerb(cmd)]).toEqual([cmd, 'string'])

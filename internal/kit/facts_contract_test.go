@@ -17,7 +17,7 @@ const candidateFormat = "- F-000 · <frase> · Evidência: <caminho:linha>[, <ca
 
 const (
 	repoRefLine   = "Fatos do sistema: .harness/FACTS.md (dica com evidência; o código vence)."
-	globalRefLine = `Fatos do sistema: mantidos pelo dev-harness fora deste repositório; caminho em "dh harness-path --json" (campo harness) mais FACTS.md.`
+	globalRefLine = `Fatos do sistema: mantidos pelo dev-harness fora deste repositório; caminho em "dh harness-path --json" (campo dir) mais FACTS.md.`
 )
 
 func mustContain(t *testing.T, file string, wants ...string) {

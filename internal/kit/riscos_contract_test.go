@@ -1,6 +1,10 @@
 package kit
 
 import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -10,7 +14,7 @@ import (
 // test pins the two lines and the consent rule in the command and in the skill that must agree.
 const (
 	riscosRepoLine   = "Riscos do projeto: antes de planejar, decidir arquitetura, corrigir área sensível ou desempatar regras, consulte .harness/RISKS.md (incidentes e prevenção) e .harness/FACTS.md (só confirmado; o código vence)."
-	riscosGlobalLine = `Riscos do projeto: antes de planejar, decidir arquitetura, corrigir área sensível ou desempatar regras, consulte RISKS.md (incidentes e prevenção) e FACTS.md (só confirmado; o código vence) no harness dir (caminho em "dh harness-path --json", campo harness).`
+	riscosGlobalLine = `Riscos do projeto: antes de planejar, decidir arquitetura, corrigir área sensível ou desempatar regras, consulte RISKS.md (incidentes e prevenção) e FACTS.md (só confirmado; o código vence) no harness dir (caminho em "dh harness-path --json", campo dir).`
 )
 
 // section returns the text from the first line that starts with head up to the next line that starts with stop, so a
@@ -86,6 +90,34 @@ func TestSetupRiscosLineContract(t *testing.T) {
 			if n := strings.Count(text, line); n != 1 {
 				t.Errorf("%s must state the line exactly once, found %d: %q", f, n, line)
 			}
+		}
+	}
+}
+
+// FIX-203: the JSON of harness-path carries the harness dir in `dir`; no current text may name another field.
+// docs/adr, docs/prd and CHANGELOG are history.
+func TestHarnessPathFieldIsDir(t *testing.T) {
+	wrong := regexp.MustCompile("campo `?harness")
+	root := filepath.Join("..", "..")
+	for _, top := range []string{"AGENTS.md", "README.md", ".commands", ".skills", ".agents", "templates", "profiles", "adapters", "docs", "cmd", "internal"} {
+		err := filepath.WalkDir(filepath.Join(root, top), func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
+				if rel := filepath.ToSlash(path); strings.HasSuffix(rel, "docs/adr") || strings.HasSuffix(rel, "docs/prd") {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			b, err := os.ReadFile(path)
+			if err == nil && wrong.Match(b) {
+				t.Errorf("%s says the harness field; the field of dh harness-path --json is dir", path)
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
 	}
 }

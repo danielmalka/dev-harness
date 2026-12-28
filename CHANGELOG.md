@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.6 — 2026-12-27
+
+- **Correção (mod do Claude Code)**: a trava deixa de perguntar em leituras do `gh`: termo de `gh search` entre aspas; leituras juntas por `;` ou `&&`, com `echo` de texto simples entre elas; `>/dev/null`, `2>/dev/null` e `| base64 -d`. Qualquer outra parte na linha segue perguntando, e `gh search` com `--web` ou `-w` passa a perguntar.
+- **Correção (textos do kit)**: o campo do harness dir em `dh harness-path --json` é `dir`, não `harness`. Um projeto que já tem a linha antiga no `AGENTS.md` ou no `CLAUDE.md` precisa trocar `campo harness` por `campo dir` à mão, porque o `/dh:setup` não reescreve a linha.
+- **Compatibilidade**: patch (ADR-017). O `dh` não muda.
+
 ## 2.4.5 — 2026-12-26
 
 - **Mudança (mod do Claude Code)**: `gh` de escrita e `git push` por subagente do kit ou desconhecido, e menção a IA em commit e PR (opt-in, `ai_mention_guard`), deixam de ser negados e passam a perguntar ao dono (`ask`). Uma negação das regras de permissão continua negação.
