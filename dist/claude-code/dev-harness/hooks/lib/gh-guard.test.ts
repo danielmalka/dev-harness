@@ -164,6 +164,16 @@ test('FIX-203: sequences of gh reads do not ask, anything else still does', () =
   for (const cmd of fix203Writes) expect([cmd, typeof ghWriteVerb(cmd)]).toEqual([cmd, 'string'])
 })
 
+test('FIX-203: an Object property name never reads nor throws; only space and tab are trimmed', () => {
+  const cmds = ['gh pr view 1 >/dev/null\u00a0', 'gh pr view 1\u00a0']
+  for (const n of ['toString', 'constructor', '__proto__', 'valueOf', 'hasOwnProperty']) {
+    cmds.push(`gh ${n}`, `gh ${n} x`, `gh ${n} x; gh pr merge 1`, `gh pr view 1 | ${n}`, `gh pr view 1 | ${n} -x`)
+  }
+  for (const cmd of cmds) expect([cmd, typeof ghWriteVerb(cmd)]).toEqual([cmd, 'string'])
+  expect(cloneAsk('gh toString x; gh repo clone o/r')).toBe('o/r')
+  expect(ghWriteVerb(' \tgh pr view 1 >/dev/null \t')).toBe(undefined)
+})
+
 test('ghWriteVerb: write commands return a verb', () => {
   for (const cmd of writes) expect([cmd, typeof ghWriteVerb(cmd)]).toEqual([cmd, 'string'])
 })

@@ -283,6 +283,16 @@ test('27a a kit subagent with a remote write is asked, never denied; the reason 
   }
 })
 
+// FIX-203: a name inherited from Object used to throw in the classifier, and failOpen let the call through.
+test('27b2 a write next to an Object property name still asks', async ($, on) => {
+  world(on)
+  const check = checker(on)
+  await spawnAs($, 'dh:builder')
+  for (const cmd of ['gh toString x; gh pr merge 1', 'gh constructor x; gh api -X POST repos/o/r', 'gh toString x; gh repo clone o/r', 'gh constructor x', 'gh pr view 1 | constructor -x; git push']) {
+    expect([cmd, (await check($, cmd, 'ag1')).decision]).toEqual([cmd, 'ask'])
+  }
+})
+
 test('27c the main session (no agentId) and a non-kit subagent keep the engine decision', async ($, on) => {
   world(on)
   const check = checker(on)

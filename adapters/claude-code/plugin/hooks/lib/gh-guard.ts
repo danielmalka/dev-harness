@@ -49,7 +49,7 @@ function tokenize(raw: string): { t: string[]; q: boolean[] } | undefined {
   const t: string[] = [], q: boolean[] = []
   let cur = '', isQ = false, inTok = false, quote = ''
   const flush = () => { if (inTok) { t.push(cur); q.push(isQ) } cur = ''; isQ = false; inTok = false }
-  const s = raw.trim()
+  const s = raw.replace(/^[ \t]+/, '').replace(/(?<![ \t])[ \t]+$/, '') // only what the shell trims, never U+00A0
   for (let i = 0; i < s.length; i++) {
     const c = s[i]!
     if (quote) {
@@ -108,7 +108,7 @@ function isGhRead(raw: string): boolean {
     else if (rq[j] && !x.startsWith('--jq=')) return false
     else a.push(x)
   }
-  return !!READ[group] && (!a[0] || READ[group]!.includes(a[0]))
+  return Object.hasOwn(READ, group) && (!a[0] || READ[group]!.includes(a[0])) // `toString` is no group
 }
 
 // Card 371 A1 (owner, 2026-12-05): a read may start with `cd <dir> &&` and pipe into filters that only read stdin.
@@ -148,7 +148,7 @@ function lineParts(raw: string): string[][] | undefined {
 function isReadFilter(seg: string): boolean {
   const tk = tokenize(seg)
   if (tk && !tk.q[0] && tk.t[0] === 'base64') return tk.t.length === 2 && /^(-d|-D|--decode)$/.test(tk.t[1]!) // decode stdin only
-  const spec = tk && !tk.q[0] ? FILTERS[tk.t[0] ?? ''] : undefined
+  const spec = tk && !tk.q[0] && Object.hasOwn(FILTERS, tk.t[0] ?? '') ? FILTERS[tk.t[0]!] : undefined
   if (!tk || !spec) return false
   let pos = 0, usedE = false
   for (let j = 1; j < tk.t.length; j++) {
