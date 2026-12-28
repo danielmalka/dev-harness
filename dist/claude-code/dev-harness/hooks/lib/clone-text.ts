@@ -339,18 +339,35 @@ function liveHeredoc(text: string): boolean {
   return false
 }
 // FIX-204. A leading `python3 -` / `node -` heredoc (quoted delimiter) whose body only edits text is data too. The body is
-// dropped only when it imports from the list and holds none of the words that run or build code, even inside a string.
+// dropped only when it imports from the list and holds nothing that runs or builds code, even inside a string. A word that
+// can only reach a module through an import or an attribute (`os`, `system`, `modules`) counts in those places alone.
 // shortcut: a name glued at run time (`x['constr' + 'uctor']`) is not seen; the check is for accidents, not evasion.
 const SCRIPT_OPEN = /^[ \t]*(?:cd [\w./~-]+[ \t]*&&[ \t]*)?(?:python3?|(node))(?:[ \t]+-)?[ \t]*<<[ \t]*(['"])(\w+)\2(?:[ \t]*(?:2>&1|[12]?>>?[ \t]*[\w./~-]+))?[ \t]*\n/
-const RUNS_CODE = /<<|__|\r|\\u|coding[:=]|\._|\b(?:exec\w*|eval\w*|compile|getattr|setattr|globals|locals|vars|builtins|importlib|breakpoint|Formatter|get_field|[fg]_(?:back|builtins|globals|locals|frame)|tb_frame|Function|constructor|prototype|process|child_process|subprocess|system|popen|spawn\w*|fork\w*|os|modules|module|mainModule|global|globalThis|Reflect|binding)\b/
+const word = (alt: string) => new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})(?![\\p{L}\\p{N}_])`, 'u') // `execução` is not `exec`
+const RUNS_CODE = /<<|__|\r|\._/
+// Python: builtins that run code or reach a name by string, frame attributes, and two names no prose uses.
+const PY_WORD = word('exec|eval|getattr|setattr|globals|locals|vars|Formatter|get_field|subprocess|importlib|[fg]_(?:back|builtins|globals|locals|frame)|tb_frame')
+const OUTSIDE = 'os|posix|nt|subprocess|system|popen|spawn\\w*|fork\\w*|exec\\w*|modules|builtins|importlib|attrgetter|methodcaller'
+// Attribute or object use, a builtin call, a class pattern (it reads attributes with no dot) and the PEP 263 coding line.
+const PY_USE = new RegExp(`\\.[\\s\\\\]*(?:sys|${OUTSIDE})(?![\\p{L}\\p{N}_])|(?<![\\p{L}\\p{N}_])(?:os\\.[\\p{L}_]|(?:compile|breakpoint)\\s*\\(|case\\s+[\\w.]+\\s*\\()`, 'u')
+const PY_CODING = /^(?:.*\n)?[ \t\f]*#.*coding[:=]/
+// Names the listed modules expose that are modules outside the list, or lead out of it.
+const PY_NOT_IMPORTED = word(`${OUTSIDE}|_\\w*|posixpath|ntpath|genericpath|codecs|functools|operator|types|glob|fnmatch|copyreg|abc|enum|grp|pwd|monitoring`)
+// Node globals that reach code, and `\u` escapes, which spell identifiers.
+const NODE_WORD = word('eval|Function|constructor|process|child_process|Reflect|globalThis')
+const NODE_USE = /\\u|(?<![\p{L}\p{N}_])global\s*[.[]/u
 const PY_MOD = '(?:re|json|sys|io|pathlib|textwrap|datetime|hashlib|collections|itertools|string|html|csv|difflib|unicodedata)'
 const PY_IMPORT = new RegExp(`^[ \\t]*(?:import ${PY_MOD}(?:[ \\t]*,[ \\t]*${PY_MOD})*|from ${PY_MOD} import [\\w, ]+)$`)
 const NODE_REQUIRE = /\s*\(\s*(['"])(?:node:)?(?:fs|path)\1\s*\)/y
 function textOnly(body: string, node: boolean): boolean {
   const b = body.normalize('NFKC') // python reads a fullwidth `exec` as `exec`
   if (RUNS_CODE.test(b)) return false
-  if (!node) return b.split('\n').every(l => !/\bimport\b/.test(l) || PY_IMPORT.test(l))
-  return !/\bimport\b/.test(b) && [...b.matchAll(/\brequire\b/g)].every(m => { NODE_REQUIRE.lastIndex = m.index! + 7; return NODE_REQUIRE.test(b) })
+  if (!node) return !PY_WORD.test(b) && !PY_USE.test(b) && !PY_CODING.test(b) && b.split('\n').every(l => {
+    if (!/\bimport\b/.test(l)) return true
+    return PY_IMPORT.test(l) && !(l.trimStart().startsWith('from') && PY_NOT_IMPORTED.test(l.split(/\bimport\b/)[1]!))
+  })
+  return !NODE_WORD.test(b) && !NODE_USE.test(b) && !/\bimport\b/.test(b) &&
+    [...b.matchAll(/\brequire\b/g)].every(m => { NODE_REQUIRE.lastIndex = m.index! + 7; return NODE_REQUIRE.test(b) })
 }
 // The body may write a file, so what follows the heredoc is read as a command that wrote one (`>f`): any word there that
 // could run the file keeps the body. The rest is then repeated first, so that a remote it names is the one reported.

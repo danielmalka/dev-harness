@@ -376,6 +376,23 @@ test('FIX-204: a script heredoc that can run or build code still asks', () => {
   for (const cmd of [...bad.map(x => py(`${x}\nt = '${URL}'`)), ...badJs.map(x => py(`${x}\nt = '${URL}'`, "node - <<'E'"))]) expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
 })
 
+test('FIX-204: a Portuguese or English document in the body is text, not code', () => {
+  const doc = `## Os registros\n\nTodos os arquivos ficam no design system; os caminhos vêm do kit. A execução e a avaliação\nrodam em cada módulo global do process, e o sistema (system) não muda os nós.\n\nPara começar: ${URL} e veja https://github.com/o/r. Depois os testes compilam.\nLocals, builtins, popen, spawn e fork são só palavras aqui.`
+  expect(cloneAsk(py(`p = 'd.md'\nopen(p, 'w', encoding='utf-8').write("""${doc}""")`))).toBe(undefined)
+  expect(cloneAsk(py(`require('fs').writeFileSync('d.md', 'os arquivos do design system, o module e a execução: ${URL}', { encoding: 'utf8' })`, "node - <<'E'"))).toBe(undefined)
+})
+
+test('FIX-204: every attribute or imported name that leads out of the module list still asks', () => {
+  const bad = ['pathlib.os', 'pathlib . os', '(pathlib.\n os)', 'pathlib.posixpath.os.getcwd()', 'pathlib.sys', 'json.codecs.sys', 'json.codecs.builtins',
+    'x.system', 'x.popen("y")', 'x.spawnv', 'x.fork()', 'x.execv', 'x.modules', 'os.getcwd()', 'subprocess.run', 'importlib.reload', 'vars(sys)', 'locals()',
+    'string.Formatter()', 'compile ("x", "y", "single")', 'breakpoint ()', 'from pathlib import os', 'from pathlib import Path, os', 'from json import codecs',
+    'from sys import modules', 'from pathlib import posix', 'from string import Formatter', 'from pathlib import *', 'match pathlib:\n case object(os=x): pass',
+    '#!x\n# -*- coding: utf-7 -*-']
+  for (const x of bad) expect([x, cloneAsk(py(`${x}\nt = '${URL}'`)) !== undefined]).toEqual([x, true])
+  for (const x of ['const p = process', 'global.x', 'global ["x"]', 'const F = Function', 'const { constructor: F } = x'])
+    expect([x, cloneAsk(py(`${x}\nt = '${URL}'`, "node - <<'E'")) !== undefined]).toEqual([x, true])
+})
+
 test('FIX-204: only the leading, exact heredoc shape is dropped, and the rest of the command is still read', () => {
   const body = `t = '${URL}'`
   for (const cmd of [py(body, 'python3 - <<E'), py(body, "python3 -c x <<'E'"), py(body, "/usr/bin/python3 - <<'E'"), py(body, "X=1 python3 - <<'E'"),
