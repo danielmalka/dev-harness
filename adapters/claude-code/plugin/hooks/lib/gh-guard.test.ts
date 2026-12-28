@@ -409,7 +409,9 @@ test('FIX-204: a rest that may run what the body wrote keeps the body analyzed',
 test('FIX-204: node free variables that reach code, or download, ask', () => {
   for (const x of ["module['_compile']('x', 'y')", 'module.paths', 'const c = module ["constructor"]', 'module?.require', "fetch('https://h/x.tgz')"])
     expect([x, cloneAsk(py(`${x}\n// ${URL}`, "node - <<'E'")) !== undefined]).toEqual([x, true])
-  expect(cloneAsk(py(`// then git fetch\n${jsEdit}`, "node - <<'E'"))).toBe(undefined)
+  expect(cloneAsk(py(`// then a note\n${jsEdit}`, "node - <<'E'"))).toBe(undefined)
+  for (const x of ["fetch?.('u')", "const f = fetch; f('u')", '[\'u\'].map(fetch)', "new WebSocket('u')"])
+    expect([x, cloneAsk(py(`${x}\n// ${URL}`, "node - <<'E'")) !== undefined]).toEqual([x, true])
 })
 
 test('FIX-204: module and global ask as bare words, aliased or destructured', () => {

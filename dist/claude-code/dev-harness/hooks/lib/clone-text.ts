@@ -352,9 +352,9 @@ const PY_USE = new RegExp(`\\.[\\s\\\\]*(?:sys|${OUTSIDE})(?![\\p{L}\\p{N}_])|(?
 const PY_CODING = /^(?:.*\n)?[ \t\f]*#.*coding[:=]/
 // Names the listed modules expose that are modules outside the list, or lead out of it.
 const PY_NOT_IMPORTED = word(`${OUTSIDE}|_\\w*|posixpath|ntpath|genericpath|codecs|functools|operator|types|glob|fnmatch|copyreg|abc|enum|grp|pwd|monitoring`)
-// Node globals that reach code, a `fetch` call (a download), and `\u` escapes, which spell identifiers.
-const NODE_WORD = word('eval|Function|constructor|process|child_process|Reflect|globalThis|global|module')
-const NODE_USE = /\\u|(?<![\p{L}\p{N}_])fetch\s*\(/u
+// Node globals that reach code or download, and `\u` escapes, which spell identifiers.
+const NODE_WORD = word('eval|Function|constructor|process|child_process|Reflect|globalThis|global|module|fetch|WebSocket')
+const NODE_USE = /\\u/
 const PY_MOD = '(?:re|json|sys|io|pathlib|textwrap|datetime|hashlib|collections|itertools|string|html|csv|difflib|unicodedata)'
 const PY_IMPORT = new RegExp(`^[ \\t]*(?:import ${PY_MOD}(?:[ \\t]*,[ \\t]*${PY_MOD})*|from ${PY_MOD} import [\\w, ]+)$`)
 const NODE_REQUIRE = /\s*\(\s*(['"])(?:node:)?(?:fs|path)\1\s*\)/y
