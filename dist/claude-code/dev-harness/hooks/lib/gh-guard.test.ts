@@ -354,3 +354,131 @@ test('cloneAsk: a gh api endpoint built at run time and a release archive ask', 
   for (const cmd of ['T=tarball; gh api repos/o/r/$T', 'gh api "$E"', 'gh api $(cat e)', 'gh release download --archive=zip'])
     expect([cmd, !!ghAsked(cmd, 'a', 'dh:qa-verifier')]).toEqual([cmd, true])
 })
+
+// FIX-204: a python / node heredoc that only edits text, and the `<rev>:<path>` of `git show`, are no download.
+const URL = 'git clone https://github.com/o/r'
+const py = (body: string, head = "python3 - <<'E'", tail = '') => `${head}\n${body}\nE${tail}`
+const edit = `import re, pathlib\np = pathlib.Path('d.md')\np.write_text(re.sub('x', '${URL}', p.read_text()))`
+const jsEdit = `const fs = require('fs'), path = require("node:path")\nfs.writeFileSync(path.join('.', 'd.md'), '${URL}')`
+
+test('FIX-204: a text-only script heredoc that cites a clone does not ask', () => {
+  for (const cmd of [py(`p='d.md'; t=open(p).read()\nopen(p,'w').write(t.replace('x','${URL}'))`), py(edit), py(edit, 'python <<"E"'),
+    py(edit, "cd sub/dir && python3 - <<'E' > out.txt"), py(edit, "python3 - <<'E' 2>&1"), py(edit, "python3 - <<'E'", '\necho ok'),
+    py(jsEdit, "node - <<'E'"), py(jsEdit, "node <<'E'")]) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
+test('FIX-204: a script heredoc that can run or build code still asks', () => {
+  const bad = ['import subprocess', 'import os', 'from os import system', 'x = 1; import shutil', 'import re, socket', 'from pathlib import os',
+    "exec('x')", "eval('x')", "compile('x', 'y', 'exec')", "os.system('x')", "pathlib.os.system('x')", "getattr(re, 'x')", '__import__("os")',
+    "sys.modules['os']", 'globals()', 'sys._getframe()', "\uff45xec('x')", '# coding: utf-7', 'breakpoint()', 'x\rimport socket']
+  const badJs = ["require('child_process')", "require('node:child_process')", 'require(name)', "require('f' + 's')", 'const r = require', "import('x')",
+    "process.binding('x')", "new Function('x')()", "eval('x')", 'x.constructor', "module.require('vm')", 'globalThis.x', '\\u0065val(1)']
+  for (const cmd of [...bad.map(x => py(`${x}\nt = '${URL}'`)), ...badJs.map(x => py(`${x}\nt = '${URL}'`, "node - <<'E'"))]) expect([cmd, cloneAsk(cmd) !== undefined]).toEqual([cmd, true])
+})
+
+test('FIX-204: a Portuguese or English document in the body is text, not code', () => {
+  const doc = `## Os registros\n\nTodos os arquivos ficam no design system; os caminhos vêm do kit. A execução e a avaliação\nrodam em cada módulo global do process, e o sistema (system) não muda os nós.\n\nPara começar: ${URL} e veja https://github.com/o/r. Depois os testes compilam.\nLocals, builtins, popen, spawn e fork são só palavras aqui.`
+  expect(cloneAsk(py(`p = 'd.md'\nopen(p, 'w', encoding='utf-8').write("""${doc}""")`))).toBe(undefined)
+  expect(cloneAsk(py(`require('fs').writeFileSync('d.md', 'os arquivos do design system e a execução:${URL}', { encoding: 'utf8' })`, "node - <<'E'"))).toBe(undefined)
+})
+
+test('FIX-204: every attribute or imported name that leads out of the module list still asks', () => {
+  const bad = ['pathlib.os', 'pathlib . os', '(pathlib.\n os)', 'pathlib.posixpath.os.getcwd()', 'pathlib.sys', 'json.codecs.sys', 'json.codecs.builtins',
+    'x.system', 'x.popen("y")', 'x.spawnv', 'x.fork()', 'x.execv', 'x.modules', 'os.getcwd()', 'subprocess.run', 'importlib.reload', 'vars(sys)', 'locals()',
+    'string.Formatter()', 'compile ("x", "y", "single")', 'breakpoint ()', 'from pathlib import os', 'from pathlib import Path, os', 'from json import codecs',
+    'from sys import modules', 'from pathlib import posix', 'from string import Formatter', 'from pathlib import *', 'match pathlib:\n case object(os=x): pass',
+    '#!x\n# -*- coding: utf-7 -*-']
+  for (const x of bad) expect([x, cloneAsk(py(`${x}\nt = '${URL}'`)) !== undefined]).toEqual([x, true])
+  for (const x of ['const p = process', 'global.x', 'global ["x"]', 'const F = Function', 'const { constructor: F } = x'])
+    expect([x, cloneAsk(py(`${x}\nt = '${URL}'`, "node - <<'E'")) !== undefined]).toEqual([x, true])
+})
+
+test('FIX-204: what the rest of the command names on its own is the answer', () => {
+  for (const [rest, repo] of [['gh repo clone a/b', 'a/b'], ['gh api repos/a/b/tarball', 'a/b'], ['git clone https://h/a/b', 'a/b'], ['echo ok && gh repo clone a/b', 'a/b']])
+    expect([rest, cloneAsk(py(edit, "python3 - <<'E'", `\n${rest}`))]).toEqual([rest, repo])
+})
+
+test('FIX-204: a rest that may run what the body wrote keeps the body analyzed', () => {
+  for (const rest of ['echo "$(bash x.sh)"', 'out="$(bash x.sh)"; echo "$out"', 'echo "rc: $(python3 x.py)"', 'echo "$(make)"', 'echo "$(npm test)"', 'echo "$(./x.sh)"',
+    'echo `./x.sh`', 'v=`./x.sh`', "echo it\\'s; bash x.sh; echo it\\'s", 'cat <(./x.sh)', 'echo ok > >(./x.sh)', 'echo "${ ./x.sh; }"', "echo 'open", 'ls\\\n -l'])
+    expect([rest, cloneAsk(py(edit, "python3 - <<'E'", `\n${rest}`))]).toEqual([rest, 'o/r'])
+  for (const rest of ['echo ok', 'cat d.md | head -3', 'ls -l "my dir"; rm -f x'])
+    expect([rest, cloneAsk(py(edit, "python3 - <<'E'", `\n${rest}`))]).toEqual([rest, undefined])
+})
+
+test('FIX-204: node free variables that reach code, or download, ask', () => {
+  for (const x of ["module['_compile']('x', 'y')", 'module.paths', 'const c = module ["constructor"]', 'module?.require', "fetch('https://h/x.tgz')"])
+    expect([x, cloneAsk(py(`${x}\n// ${URL}`, "node - <<'E'")) !== undefined]).toEqual([x, true])
+  expect(cloneAsk(py(`// then a note\n${jsEdit}`, "node - <<'E'"))).toBe(undefined)
+  for (const x of ["fetch?.('u')", "const f = fetch; f('u')", '[\'u\'].map(fetch)', "new WebSocket('u')"])
+    expect([x, cloneAsk(py(`${x}\n// ${URL}`, "node - <<'E'")) !== undefined]).toEqual([x, true])
+})
+
+test('FIX-204: module and global ask as bare words, aliased or destructured', () => {
+  for (const x of ["const m = module; m['_compile']('x', 'y')", 'const { _compile: c } = module', "const g = global; const f = g.fetch; f('u')",
+    'const { fetch: f } = global', 'const { module: m } = this'])
+    expect([x, cloneAsk(py(`${x}\n// ${URL}`, "node - <<'E'")) !== undefined]).toEqual([x, true])
+})
+
+test('FIX-204: another interpreter in the command does not undo the git show exemption', () => {
+  const clone = 'git clone --no-hardlinks /a /tmp/c'
+  for (const cmd of [`${clone} && git show HEAD:a.md > /tmp/a.md && python3 x.py`, `${clone}; git show HEAD:make; make`, `${clone}; git add . ; git show HEAD:a.md | bash`,
+    `${clone}; git show HEAD:eval`]) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+  expect(cloneAsk('git clone https://h/o/r && git show HEAD:a.md && python3 check.py')).toBe('o/r')
+  // what can change what `git` is still keeps the argument analyzed
+  for (const head of ['git() { x; }', 'function git { x; }', 'alias git=x', 'PATH=/x:$PATH', 'export PATH+=:x', 'hash -p /x git', 'enable -f x git', 'eval "$X"',
+    'source ./f', '. ./f', 'true && . f', 'trap x DEBUG']) expect([head, cloneAsk(`${head}; git clone x; git show host:o/r`)]).toEqual([head, 'o/r'])
+  for (const front of ['env', 'command', 'xargs', 'GIT_EXEC_PATH=/x']) expect([front, cloneAsk(`git clone x; ${front} git show host:o/r`)]).toEqual([front, 'o/r'])
+})
+
+test('FIX-204: re.compile, simple arguments and other delimiters are still text', () => {
+  const body = `import re\np = re.compile('x')\nt = '${URL}'`
+  for (const cmd of [py(body), py(body, "python3 - docs/a.md --n=2 <<'E'"), `python3 - <<'EOF-1.x'\n${body}\nEOF-1.x`])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+  for (const cmd of [py(body, "python3 - \"a b\" <<'E'"), py(body, "python3 - $X <<'E'"), `python3 - <<-'E'\n${body}\nE`, py(`compile('x', 'y', 'exec')\n${body}`),
+    py(`x.posix_spawn('y')\n${body}`)]) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, 'o/r'])
+})
+
+test('FIX-204: git show takes a quoted argument and an @ in the revision', () => {
+  for (const arg of ['"HEAD:a.md"', "'HEAD:a.md'", 'release@main:a.md', 'user@host:x'])
+    expect([arg, cloneAsk(`git clone ./a /tmp/c && git show ${arg}`)]).toEqual([arg, undefined])
+  for (const arg of ['"$SHA:a.md"', '"host:o/r x"'])
+    expect([arg, cloneAsk(`git clone ./a /tmp/c && git show ${arg}`) !== undefined]).toEqual([arg, true])
+})
+
+test('FIX-204: only the leading, exact heredoc shape is dropped, and the rest of the command is still read', () => {
+  const body = `t = '${URL}'`
+  for (const cmd of [py(body, 'python3 - <<E'), py(body, "python3 -c x <<'E'"), py(body, "/usr/bin/python3 - <<'E'"), py(body, "X=1 python3 - <<'E'"),
+    py(body, "bash - <<'E'"), py(body, "echo; python3 - <<'E'"), py(body, "python3 - <<'E' | sh"), py(body, "python3 - <<'E' > >(sh)"),
+    py(body, "python3 - <<'E' && bash x.sh"), `python3 - <<'E'\n${body}`, py(body, "python3 - <<'E'", '\nbash x.sh'), py(body, "python3 - <<'E'", '\n./x.sh'),
+    py(body, "python3 - <<'E' > x.sh", '\nnpm test'), py(body, "python3 - <<'E'", '\ngit status')]) expect([cmd, cloneAsk(cmd)]).toEqual([cmd, 'o/r'])
+  expect(cloneAsk(py(edit, "python3 - <<'E'", '\ngit clone https://h/a/b'))).toBe('a/b')
+  expect(cloneAsk(py(edit, "python3 - <<'E'", '\ngit fetch host:a/b'))).toBe('a/b')
+})
+
+test('FIX-204: git show <rev>:<path> next to a local clone does not ask', () => {
+  for (const cmd of ['git clone --no-hardlinks /a/b /tmp/c && git show 48b0cc1:REVIEW.md > /tmp/r', 'git clone ./a /tmp/c; git -C /tmp/c show HEAD~1:src/x.ts',
+    'git -C "$D" -C sub show origin/main:docs/a.md | head -3; git clone ../a b', 'git show --stat v1.0^:go.mod && git clone /a/b c'])
+    expect([cmd, cloneAsk(cmd)]).toEqual([cmd, undefined])
+})
+
+test('FIX-204: a remote anywhere else still asks, with the right repository', () => {
+  const show = 'git show 48b0cc1:REVIEW.md'
+  for (const [cmd, repo] of [[`${show} && git clone https://h/o/r`, 'o/r'], [`git clone host:o/r && ${show}`, 'o/r'], [`git fetch host:o/r; ${show}; true`, 'o/r'],
+    [`${show} > /tmp/x && git pull https://h/o/r`, 'o/r'], [`${show}; gh repo clone o/r`, 'o/r'], ['git show HEAD:a; git clone "$X" host:o/r', 'o/r'],
+    ['git -c alias.show=clone show host:o/r', 'o/r'], ['git clone x; git log host:o/r', 'o/r'], ['git clone x; git show "host:$X"', '$x'],
+    ['git clone x; git show HEAD://h/o/r', 'o/r'], ['git clone x; git show a > host:o/r', 'o/r'], ['function git { x; }; git clone x; git show host:o/r', 'o/r'],
+    ["git clone x; bash -c 'git show host:o/r'", 'o/r'], ['git clone x; echo git show host:o/r', 'o/r']]) expect([cmd, cloneAsk(cmd!)]).toEqual([cmd, repo])
+})
+
+test('FIX-204: the two new readers stay linear', { timeoutMs: 30_000 }, () => {
+  const runs: [(n: number) => unknown, number][] = [
+    [n => cloneAsk(py('import re' + ' , re'.repeat(n) + ';\n' + 'require '.repeat(n))), 2000],
+    [n => cloneAsk(py('require' + ' '.repeat(n) + '\n'.repeat(n), "node - <<'E'")), 8000],
+    [n => cloneAsk("python3 - <<'E'" + ' '.repeat(n) + 'x\ngit clone x'), 8000],
+    [n => cloneAsk('python3 -' + ' a'.repeat(n) + ' x\ngit clone x'), 8000],
+    [n => cloneAsk('git clone x; ' + 'git show a:b '.repeat(n)), 2000],
+    [n => cloneAsk('git clone x; ' + 'git show a:b; '.repeat(n)), 2000],
+  ]
+  for (const [run, n] of runs) expect(scalesLinearly(run, n)).toBe(true)
+})

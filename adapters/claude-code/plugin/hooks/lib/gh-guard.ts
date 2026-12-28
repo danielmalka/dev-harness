@@ -1,7 +1,7 @@
 // PRD-027 2.3: a short rule on the command text, no parser. No I/O. Card 371 A1 (2026-12-05) adds the read pipeline below.
 // ponytail: accepted false positives and bypasses are listed in PRD 2.3 and 2.4. Ceiling: any text that names
 // `gh` or a git write word counts as a remote write unless it is a plain gh read or a plain grep; a kit subagent asks the owner for it.
-import { mapQuoted, stripText } from './clone-text.ts'
+import { mapQuoted, stripText, textScript } from './clone-text.ts'
 
 // Word boundaries (PRD 2.3): a word starts at the start or after a char that is not a letter, digit or `_`.
 const START = '(?<=^|[^A-Za-z0-9_])'
@@ -192,6 +192,12 @@ const repoOf = (a: string) => (a.replace(/[;&|)<>]+$/, '').replace(/^[\w.-]{2,}:
 // A download inside a string that a shell or evaluator runs (`bash -c '...'`, `eval`, `ssh h '...'`, `su -c`) is read without quotes.
 const SHELL_STRING = /(?<![\w.-])(?:eval|ssh|su|bash|sh|zsh|dash|ksh|fish)(?![\w.-])/
 export function cloneAsk(command: string, powershell = false): string | undefined {
+  // FIX-204: a text-only script is left out; the rest answers alone, and the whole command only if it may run the body's work.
+  const script = powershell ? undefined : textScript(command)
+  if (!script) return askOne(command, powershell)
+  return askOne(script.rest, false) ?? (script.inert ? undefined : askOne(command, false))
+}
+function askOne(command: string, powershell: boolean): string | undefined {
   if (!powershell) command = stripText(command)
   if (!powershell && /^\s*(grep|egrep|fgrep)\s/.test(command) && !/[;|&$()<>`\n]/.test(command)) return undefined
   const cont = powershell ? /`\r?\n/g : /\\\r?\n/g

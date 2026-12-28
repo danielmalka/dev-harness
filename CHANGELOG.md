@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.7 — 2026-12-28
+
+- **Correção (mod do Claude Code)**: a pergunta de clone remoto deixa de aparecer em dois casos, só no Bash: heredoc de delimitador entre aspas para `python3 -`, `python -` ou `node -` no começo do comando, cujo corpo só usa módulos de texto e arquivo, sem palavra que execute ou monte código; e o `<rev>:<caminho>` de `git [-C <dir>] show`, que era lido como remoto. O resto do comando segue analisado.
+- **Compatibilidade**: patch (ADR-017). O `dh` não muda.
+
 ## 2.4.6 — 2026-12-27
 
 - **Correção (mod do Claude Code)**: a trava deixa de perguntar em leituras do `gh`: termo de `gh search` entre aspas; leituras juntas por `;` ou `&&`, com `echo` de texto simples entre elas; `>/dev/null`, `2>/dev/null` e `| base64 -d`. Qualquer outra parte na linha segue perguntando, e `gh search` com `--web` ou `-w` passa a perguntar.
