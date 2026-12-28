@@ -36,6 +36,12 @@ function apiPositionals(rest: string[]): number {
   return n
 }
 
+// `>/dev/null` or `2>/dev/null` as a whole word only discards output; every other redirection stays out.
+const DEV_NULL = /2?>\/dev\/null(?= |$)/y
+// `--web` / `-w`, alone or in a cluster, opens a browser.
+const WEB = /^(--web|-[A-Za-z]*w)/
+const SEARCH_KIND = /^(code|commits|issues|prs|repos)$/
+
 // Shell-aware split: a space outside quotes ends a token; quotes are dropped and mark the token as quoted. Single quotes
 // are literal up to the next `'`; a double-quoted text must hold no `$`, backtick or backslash. Any other char outside
 // quotes, or a quote left open, is not a read (undefined).
@@ -43,12 +49,15 @@ function tokenize(raw: string): { t: string[]; q: boolean[] } | undefined {
   const t: string[] = [], q: boolean[] = []
   let cur = '', isQ = false, inTok = false, quote = ''
   const flush = () => { if (inTok) { t.push(cur); q.push(isQ) } cur = ''; isQ = false; inTok = false }
-  for (const c of raw.trim()) {
+  const s = raw.replace(/^[ \t]+/, '').replace(/(?<![ \t])[ \t]+$/, '') // only what the shell trims, never U+00A0
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!
     if (quote) {
       if (c === quote) quote = ''
       else if (quote === '"' && /[$`\\]/.test(c)) return undefined
       else cur += c
     } else if (c === ' ') flush()
+    else if (!inTok && (DEV_NULL.lastIndex = i, DEV_NULL.test(s))) i = DEV_NULL.lastIndex - 1
     else if (c === "'" || c === '"') { quote = c; isQ = inTok = true }
     else if (SAFE_CH.test(c)) { cur += c; inTok = true }
     else return undefined
@@ -69,7 +78,9 @@ function isGhRead(raw: string): boolean {
   while (isR(t[i])) { if (i + 1 >= t.length || q[i] || q[i + 1]) return false; i += 2 }
   const group = t[i]
   if (q[i] || t.some((x, k) => !q[k] && x.includes('?') && (group !== 'api' || !/^[^?-][^?]*\/[^?]*\?/.test(x)))) return false // `?` only in a `gh api` endpoint, never a bare glob
-  if (!group || group === '--version' || group === 'status' || group === 'search') return !q.some(Boolean)
+  if (!group || group === '--version' || group === 'status') return !q.some(Boolean)
+  // A search term may be quoted; the kind may not, and no token, quoted or not, may open the browser.
+  if (group === 'search') return SEARCH_KIND.test(t[i + 1] ?? '') && !q[i + 1] && !t.slice(i + 2).some(x => WEB.test(x))
   const rest = t.slice(i + 1), rq = q.slice(i + 1)
   if (group === 'api' || group === 'auth') {
     const api = group === 'api'
@@ -97,7 +108,7 @@ function isGhRead(raw: string): boolean {
     else if (rq[j] && !x.startsWith('--jq=')) return false
     else a.push(x)
   }
-  return !!READ[group] && (!a[0] || READ[group]!.includes(a[0]))
+  return Object.hasOwn(READ, group) && (!a[0] || READ[group]!.includes(a[0])) // `toString` is no group
 }
 
 // Card 371 A1 (owner, 2026-12-05): a read may start with `cd <dir> &&` and pipe into filters that only read stdin.
@@ -114,23 +125,30 @@ const FILTERS: Record<string, FilterSpec> = {
   jq: { values: '', banned: 'fL', maxPos: 1 },
 }
 
-// The `|` segments outside quotes; undefined on an open quote or an empty segment (`||`).
-function pipeSegments(raw: string): string[] | undefined {
-  const segs: string[] = []
-  let cur = '', quote = ''
-  for (const c of raw) {
+// The line as `;` / `&&` parts, each split into its `|` segments, outside quotes; undefined on an open quote or an
+// empty segment (`||`, `;;`, a trailing `;`). A lone `&` stays in its segment, where tokenize rejects it.
+function lineParts(raw: string): string[][] | undefined {
+  let part: string[] = [], cur = '', quote = ''
+  const parts = [part]
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i]!
     if (quote) { if (c === quote) quote = ''; cur += c }
     else if (c === "'" || c === '"') { quote = c; cur += c }
-    else if (c === '|') { segs.push(cur); cur = '' }
-    else cur += c
+    else if (c === '|') { part.push(cur); cur = '' }
+    else if (c === ';' || (c === '&' && raw[i + 1] === '&')) {
+      part.push(cur); cur = ''
+      parts.push(part = [])
+      if (c === '&') i++
+    } else cur += c
   }
-  segs.push(cur)
-  return quote || segs.some(x => !x.trim()) ? undefined : segs
+  part.push(cur)
+  return quote || parts.some(p => p.some(x => !x.trim())) ? undefined : parts
 }
 
 function isReadFilter(seg: string): boolean {
   const tk = tokenize(seg)
-  const spec = tk && !tk.q[0] ? FILTERS[tk.t[0] ?? ''] : undefined
+  if (tk && !tk.q[0] && tk.t[0] === 'base64') return tk.t.length === 2 && /^(-d|-D|--decode)$/.test(tk.t[1]!) // decode stdin only
+  const spec = tk && !tk.q[0] && Object.hasOwn(FILTERS, tk.t[0] ?? '') ? FILTERS[tk.t[0]!] : undefined
   if (!tk || !spec) return false
   let pos = 0, usedE = false
   for (let j = 1; j < tk.t.length; j++) {
@@ -149,11 +167,18 @@ function isReadFilter(seg: string): boolean {
   return pos <= (usedE ? 0 : spec.maxPos)
 }
 
-// A gh read, optionally after `cd <dir> &&` and piped into read filters. Only gh and the filters run, so a `git`
-// word in it is text (`gh pr view 1 | grep 'git push'`).
+const isEcho = (part: string[]) => {
+  const tk = part.length === 1 ? tokenize(part[0]!) : undefined
+  return !!tk && !tk.q[0] && tk.t[0] === 'echo' && !hit(part[0]!.toLowerCase()) // a quoted write still asks
+}
+
+// Gh reads, optionally after `cd <dir> &&`, joined by `;` or `&&` (plain `echo` allowed between them) and piped into
+// read filters. Only gh, echo and the filters run, so a `git` word in them is text (`gh pr view 1 | grep 'git push'`).
 function isReadPipeline(raw: string): boolean {
-  const segs = pipeSegments(raw.replace(CD, ''))
-  return !!segs && isGhRead(segs[0]!) && segs.slice(1).every(isReadFilter)
+  let read = false
+  const parts = lineParts(raw.replace(CD, ''))
+  const ok = !!parts && parts.every(p => isEcho(p) || (isGhRead(p[0]!) && p.slice(1).every(isReadFilter) && (read = true)))
+  return ok && read
 }
 
 // Issue #54: the repository a remote clone or download names, or undefined. The caller asks the owner (never denies).
@@ -256,6 +281,8 @@ function verbOf(text: string, ghHit: boolean): string {
   return ['gh', ...(words[0] === 'api' ? ['api'] : words.slice(0, 2))].join(' ')
 }
 
+const hit = (t: string) => GIT.test(t) && WRITE.some(x => x.re.test(t))
+
 // The matched verb ('gh pr merge', 'git push', 'gh'), or undefined when the command is not a remote write.
 // `powershell`: the backtick is an ignored escape there, so it is removed and no exception applies (PRD 2.3).
 export function ghWriteVerb(command: string, powershell = false): string | undefined {
@@ -263,7 +290,6 @@ export function ghWriteVerb(command: string, powershell = false): string | undef
   const cur = lc.replace(powershell ? /\\/g : /\\\\/g, '/').replace(powershell ? /['"`]/g : /[\\'"]/g, '')
   // Bash: also the text with every backslash removed, since a backtick substitution drops one backslash layer first.
   const texts = powershell ? [cur] : [lc.replace(/[\\'"]/g, ''), cur]
-  const hit = (t: string) => GIT.test(t) && WRITE.some(x => x.re.test(t))
   const gitHit = texts.some(hit)
   const text = texts.find(t => (gitHit ? hit(t) : GH.test(t)))
   if (text === undefined) return undefined

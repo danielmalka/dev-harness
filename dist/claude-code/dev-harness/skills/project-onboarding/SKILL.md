@@ -93,7 +93,7 @@ Como provar cada parte: ver REPO-MAP §7.
 - A linha, no modo `global`:
 
 ```
-Como provar cada parte: ver REPO-MAP §7 no harness dir (caminho em "dh harness-path --json", campo harness).
+Como provar cada parte: ver REPO-MAP §7 no harness dir (caminho em "dh harness-path --json", campo dir).
 ```
 
 - Onde ela vai: no `AGENTS.md`, quando o projeto o tem; senão no `CLAUDE.md`, quando o projeto o tem; quando não há nenhum dos dois, o Coordenador pergunta se cria um `AGENTS.md` mínimo só com essa linha, e sem o sim do dono o setup não cria arquivo nenhum. Acrescente a linha ao fim do arquivo, sem reescrever nenhuma outra linha.
@@ -113,7 +113,7 @@ Riscos do projeto: antes de planejar, decidir arquitetura, corrigir área sensí
 - A linha, no modo `global`:
 
 ```
-Riscos do projeto: antes de planejar, decidir arquitetura, corrigir área sensível ou desempatar regras, consulte RISKS.md (incidentes e prevenção) e FACTS.md (só confirmado; o código vence) no harness dir (caminho em "dh harness-path --json", campo harness).
+Riscos do projeto: antes de planejar, decidir arquitetura, corrigir área sensível ou desempatar regras, consulte RISKS.md (incidentes e prevenção) e FACTS.md (só confirmado; o código vence) no harness dir (caminho em "dh harness-path --json", campo dir).
 ```
 
 - Onde ela vai: no mesmo arquivo de instruções das outras duas linhas, ao fim, sem reescrever nenhuma outra linha.

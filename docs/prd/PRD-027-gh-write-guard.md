@@ -70,6 +70,8 @@ Exemplo: `gh api repos/o/r --jq -R --method=DELETE` é negado. `--jq` consome `-
 
 Um `--help` ou `-h` em um subcomando de escrita não é uma leitura. `gh pr merge --help` é negado.
 
+**Emenda de 2026-12-27 (2.4.6, FIX-203).** A linha de leitura da emenda de 2026-12-05 passa a aceitar também: leituras juntas por `;` ou `&&`, cada parte um pipeline de leitura ou um `echo` sozinho (um `echo` que cita `git` com uma palavra de escrita não entra), com ao menos uma leitura; `>/dev/null` e `2>/dev/null` exatos; o filtro `base64` só com `-d`, `-D` ou `--decode`; e termo entre aspas em `gh search`, cujo tipo é `code`, `commits`, `issues`, `prs` ou `repos`, sem `--web` nem `-w`. Onde o texto abaixo diz o contrário, vale esta emenda.
+
 Para o `git` não há lista de leituras. A trava sempre nega um comando `git` disparado, exceto o grep simples de 2.3.
 
 ### 2.3 A regra
