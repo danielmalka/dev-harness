@@ -338,7 +338,51 @@ function liveHeredoc(text: string): boolean {
   }
   return false
 }
+// FIX-204. A leading `python3 -` / `node -` heredoc (quoted delimiter) whose body only edits text is data too. The body is
+// dropped only when it imports from the list and holds none of the words that run or build code, even inside a string.
+// shortcut: a name glued at run time (`x['constr' + 'uctor']`) is not seen; the check is for accidents, not evasion.
+const SCRIPT_OPEN = /^[ \t]*(?:cd [\w./~-]+[ \t]*&&[ \t]*)?(?:python3?|(node))(?:[ \t]+-)?[ \t]*<<[ \t]*(['"])(\w+)\2(?:[ \t]*(?:2>&1|[12]?>>?[ \t]*[\w./~-]+))?[ \t]*\n/
+const RUNS_CODE = /<<|__|\r|\\u|coding[:=]|\._|\b(?:exec\w*|eval\w*|compile|getattr|setattr|globals|locals|vars|builtins|importlib|breakpoint|Formatter|get_field|[fg]_(?:back|builtins|globals|locals|frame)|tb_frame|Function|constructor|prototype|process|child_process|subprocess|system|popen|spawn\w*|fork\w*|os|modules|module|mainModule|global|globalThis|Reflect|binding)\b/
+const PY_MOD = '(?:re|json|sys|io|pathlib|textwrap|datetime|hashlib|collections|itertools|string|html|csv|difflib|unicodedata)'
+const PY_IMPORT = new RegExp(`^[ \\t]*(?:import ${PY_MOD}(?:[ \\t]*,[ \\t]*${PY_MOD})*|from ${PY_MOD} import [\\w, ]+)$`)
+const NODE_REQUIRE = /\s*\(\s*(['"])(?:node:)?(?:fs|path)\1\s*\)/y
+function textOnly(body: string, node: boolean): boolean {
+  const b = body.normalize('NFKC') // python reads a fullwidth `exec` as `exec`
+  if (RUNS_CODE.test(b)) return false
+  if (!node) return b.split('\n').every(l => !/\bimport\b/.test(l) || PY_IMPORT.test(l))
+  return !/\bimport\b/.test(b) && [...b.matchAll(/\brequire\b/g)].every(m => { NODE_REQUIRE.lastIndex = m.index! + 7; return NODE_REQUIRE.test(b) })
+}
+// The body may write a file, so what follows the heredoc is read as a command that wrote one (`>f`): any word there that
+// could run the file keeps the body. The rest is then repeated first, so that a remote it names is the one reported.
+function dropScriptBody(cmd: string): string {
+  const m = SCRIPT_OPEN.exec(cmd)
+  if (!m) return cmd
+  const lines = cmd.slice(m[0].length).split('\n'), end = lines.indexOf(m[3]!)
+  if (end < 0 || !textOnly(lines.slice(0, end).join('\n'), !!m[1])) return cmd
+  const rest = lines.slice(end + 1).join('\n')
+  return rest.trim() && risky(`>f;\n${rest}`) ? `${rest}\n${cmd}` : m[0] + lines.slice(end).join('\n')
+}
+// FIX-204. `<rev>:<path>` as an argument of `git [-C <dir>]... show` names a local object, not `host:path`.
+const REV_PATH = /^[\w.~^/-]+:(?!\/\/)[\w./@+-]+$/
+function dropShowRevs(c: string): string {
+  if (!c.includes('show')) return c
+  const segs = lexSegments(c)
+  if (!segs || RUNNER.test(visible(c))) return c // a function, alias or new PATH may make `git` something else
+  let res = '', prev = 0
+  for (const { w } of segs) {
+    const r = w.map(x => c.slice(x.s, x.e))
+    let k = cmdIndex(r)
+    if (k < 0 || r[k++] !== 'git') continue
+    while (r[k] === '-C') k += 2
+    if (r[k] !== 'show') continue
+    for (k++; k < r.length; k++) if (REV_PATH.test(r[k]!) && !/[<>]/.test(r[k - 1]!)) { res += c.slice(prev, w[k]!.s) + "''"; prev = w[k]!.e }
+  }
+  return res + c.slice(prev)
+}
 export function stripText(command: string): string {
+  return dropShowRevs(dropInertText(dropScriptBody(command)))
+}
+function dropInertText(command: string): string {
   if (hasComment(command)) return command
   const text = blankText(stripHeredocs(msgHeredocs(command)))
   return risky(text) || liveHeredoc(text) ? command : text

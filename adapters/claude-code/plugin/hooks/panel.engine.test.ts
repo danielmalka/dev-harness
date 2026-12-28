@@ -358,6 +358,16 @@ test('issue 54: tool.check asks naming the repo for a remote clone; reads are un
   expect((await check($, 'git clone ../local d')).decision).toBe('allow')
 })
 
+test('FIX-204: tool.check lets a text-only script heredoc and git show pass, and still asks for a remote beside them', async ($, on) => {
+  world(on)
+  const check = checker(on)
+  const script = "python3 - <<'E'\nopen('d.md','w').write('git clone https://github.com/o/r')\nE"
+  const show = 'git clone --no-hardlinks /a/b /tmp/c && git show 48b0cc1:REVIEW.md > /tmp/r'
+  for (const cmd of [script, show]) expect([cmd, (await check($, cmd)).decision]).toEqual([cmd, 'allow'])
+  for (const cmd of [script + '\ngit clone https://github.com/o/r', show + ' && git clone https://github.com/o/r'])
+    expect(await check($, cmd)).toMatchObject({ decision: 'ask', reason: expect.stringContaining('o/r') })
+})
+
 // SEC-042: the two locks of the tester subagent (write only under <harness dir>/tasks/<id>/evidence/; navigation by url).
 // The engine side of the file system, mocked: the listed dirs exist; `ev-link` inside `evidence/` is a link to `/outside`.
 const DIRS = ['/tr', '/tr/.harness', '/tr/.harness/tasks', '/tr/.harness/tasks/T1', '/tr/.harness/tasks/T1/evidence', '/outside']
