@@ -342,20 +342,20 @@ function liveHeredoc(text: string): boolean {
 // dropped only when it imports from the list and holds nothing that runs or builds code, even inside a string. A word that
 // can only reach a module through an import or an attribute (`os`, `system`, `modules`) counts in those places alone.
 // shortcut: a name glued at run time (`x['constr' + 'uctor']`) is not seen; the check is for accidents, not evasion.
-const SCRIPT_OPEN = /^[ \t]*(?:cd [\w./~-]+[ \t]*&&[ \t]*)?(?:python3?|(node))(?:[ \t]+-)?[ \t]*<<[ \t]*(['"])(\w+)\2(?:[ \t]*(?:2>&1|[12]?>>?[ \t]*[\w./~-]+))?[ \t]*\n/
+const SCRIPT_OPEN = /^[ \t]*(?:cd [\w./~-]+[ \t]*&&[ \t]*)?(?:python3?|(node))(?:[ \t]+-(?:[ \t]+[\w./~:=,@%+-]+)*)?[ \t]*<<[ \t]*(['"])([\w.-]+)\2(?:[ \t]*(?:2>&1|[12]?>>?[ \t]*[\w./~-]+))?[ \t]*\n/
 const word = (alt: string) => new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})(?![\\p{L}\\p{N}_])`, 'u') // `execução` is not `exec`
 const RUNS_CODE = /<<|__|\r|\._/
 // Python: builtins that run code or reach a name by string, frame attributes, and two names no prose uses.
 const PY_WORD = word('exec|eval|getattr|setattr|globals|locals|vars|Formatter|get_field|subprocess|importlib|[fg]_(?:back|builtins|globals|locals|frame)|tb_frame')
-const OUTSIDE = 'os|posix|nt|subprocess|system|popen|spawn\\w*|fork\\w*|exec\\w*|modules|builtins|importlib|attrgetter|methodcaller'
+const OUTSIDE = 'os|posix\\w*|nt|subprocess|system|popen|spawn\\w*|fork\\w*|exec\\w*|modules|builtins|importlib|attrgetter|methodcaller'
 // Attribute or object use, a builtin call, a class pattern (it reads attributes with no dot) and the PEP 263 coding line.
-const PY_USE = new RegExp(`\\.[\\s\\\\]*(?:sys|${OUTSIDE})(?![\\p{L}\\p{N}_])|(?<![\\p{L}\\p{N}_])(?:os\\.[\\p{L}_]|(?:compile|breakpoint)\\s*\\(|case\\s+[\\w.]+\\s*\\()`, 'u')
+const PY_USE = new RegExp(`\\.[\\s\\\\]*(?:sys|${OUTSIDE})(?![\\p{L}\\p{N}_])|(?<![\\p{L}\\p{N}_])(?:os\\.[\\p{L}_]|(?<!\\.)compile\\s*\\(|breakpoint\\s*\\(|case\\s+[\\w.]+\\s*\\()`, 'u')
 const PY_CODING = /^(?:.*\n)?[ \t\f]*#.*coding[:=]/
 // Names the listed modules expose that are modules outside the list, or lead out of it.
 const PY_NOT_IMPORTED = word(`${OUTSIDE}|_\\w*|posixpath|ntpath|genericpath|codecs|functools|operator|types|glob|fnmatch|copyreg|abc|enum|grp|pwd|monitoring`)
-// Node globals that reach code, and `\u` escapes, which spell identifiers.
+// Node globals that reach code or download (`module`, `global` by member), and `\u` escapes, which spell identifiers.
 const NODE_WORD = word('eval|Function|constructor|process|child_process|Reflect|globalThis')
-const NODE_USE = /\\u|(?<![\p{L}\p{N}_])global\s*[.[]/u
+const NODE_USE = /\\u|(?<![\p{L}\p{N}_])(?:(?:global|module)\s*\??[.[]|fetch\s*\()/u
 const PY_MOD = '(?:re|json|sys|io|pathlib|textwrap|datetime|hashlib|collections|itertools|string|html|csv|difflib|unicodedata)'
 const PY_IMPORT = new RegExp(`^[ \\t]*(?:import ${PY_MOD}(?:[ \\t]*,[ \\t]*${PY_MOD})*|from ${PY_MOD} import [\\w, ]+)$`)
 const NODE_REQUIRE = /\s*\(\s*(['"])(?:node:)?(?:fs|path)\1\s*\)/y
@@ -369,18 +369,18 @@ function textOnly(body: string, node: boolean): boolean {
   return !NODE_WORD.test(b) && !NODE_USE.test(b) && !/\bimport\b/.test(b) &&
     [...b.matchAll(/\brequire\b/g)].every(m => { NODE_REQUIRE.lastIndex = m.index! + 7; return NODE_REQUIRE.test(b) })
 }
-// The body may write a file, so what follows the heredoc is read as a command that wrote one (`>f`): any word there that
-// could run the file keeps the body. The rest is then repeated first, so that a remote it names is the one reported.
-function dropScriptBody(cmd: string): string {
+// The script without its body, and what follows it, which gh-guard reads on its own. The body may have written a file, so
+// the rest is `inert` only when it has no substitution, escape or open quote and would not run one (`>f;` marks a write).
+export function textScript(cmd: string): { rest: string; inert: boolean } | undefined {
   const m = SCRIPT_OPEN.exec(cmd)
-  if (!m) return cmd
+  if (!m) return
   const lines = cmd.slice(m[0].length).split('\n'), end = lines.indexOf(m[3]!)
-  if (end < 0 || !textOnly(lines.slice(0, end).join('\n'), !!m[1])) return cmd
+  if (end < 0 || !textOnly(lines.slice(0, end).join('\n'), !!m[1])) return
   const rest = lines.slice(end + 1).join('\n')
-  return rest.trim() && risky(`>f;\n${rest}`) ? `${rest}\n${cmd}` : m[0] + lines.slice(end).join('\n')
+  return { rest, inert: !rest.trim() || (!/\\|`|\$\(|\$\{[\s|]|[<>]\(/.test(rest) && !!lexSegments(rest) && !risky(`>f;\n${rest}`)) }
 }
 // FIX-204. `<rev>:<path>` as an argument of `git [-C <dir>]... show` names a local object, not `host:path`.
-const REV_PATH = /^[\w.~^/-]+:(?!\/\/)[\w./@+-]+$/
+const REV_PATH = /^(?:(?!@\{)[\w.~^/@-])+:(?!\/\/)[\w./@+-]+$/
 function dropShowRevs(c: string): string {
   if (!c.includes('show')) return c
   const segs = lexSegments(c)
@@ -392,12 +392,12 @@ function dropShowRevs(c: string): string {
     if (k < 0 || r[k++] !== 'git') continue
     while (r[k] === '-C') k += 2
     if (r[k] !== 'show') continue
-    for (k++; k < r.length; k++) if (REV_PATH.test(r[k]!) && !/[<>]/.test(r[k - 1]!)) { res += c.slice(prev, w[k]!.s) + "''"; prev = w[k]!.e }
+    for (k++; k < r.length; k++) if (REV_PATH.test(r[k]!.replace(/^(['"])(.*)\1$/, '$2')) && !/[<>]/.test(r[k - 1]!)) { res += c.slice(prev, w[k]!.s) + "''"; prev = w[k]!.e }
   }
   return res + c.slice(prev)
 }
 export function stripText(command: string): string {
-  return dropShowRevs(dropInertText(dropScriptBody(command)))
+  return dropShowRevs(dropInertText(command))
 }
 function dropInertText(command: string): string {
   if (hasComment(command)) return command

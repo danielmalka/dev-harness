@@ -364,7 +364,8 @@ test('FIX-204: tool.check lets a text-only script heredoc and git show pass, and
   const script = "python3 - <<'E'\nopen('d.md','w').write('git clone https://github.com/o/r')\nE"
   const show = 'git clone --no-hardlinks /a/b /tmp/c && git show 48b0cc1:REVIEW.md > /tmp/r'
   for (const cmd of [script, show]) expect([cmd, (await check($, cmd)).decision]).toEqual([cmd, 'allow'])
-  for (const cmd of [script + '\ngit clone https://github.com/o/r', show + ' && git clone https://github.com/o/r'])
+  expect((await check($, script + '\necho "$(bash d.md)"')).decision).toBe('ask') // the rest runs what the body wrote
+  for (const cmd of [script + '\ngit clone https://github.com/o/r',show + ' && git clone https://github.com/o/r'])
     expect(await check($, cmd)).toMatchObject({ decision: 'ask', reason: expect.stringContaining('o/r') })
 })
 
