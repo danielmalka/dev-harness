@@ -24,7 +24,7 @@ O relatório de diagnóstico de `project-onboarding`: inventário do kit (comand
 - Nunca instale, atualize nem configure nada; reporte só o que foi observado.
 - Nunca reporte uma camada como presente sem a saída observada que a mostra; o desconhecido continua desconhecido.
 - Não crie o harness dir nem qualquer registro aqui; `/dh-setup` cuida disso.
-- Só o Coordenador escreve `.harness/MEMORY.md`, `EPOCHAL.md` e `RISKS.md`.
+- Só o Coordenador escreve `<harness dir>/MEMORY.md`, `EPOCHAL.md` e `RISKS.md`.
 
 ## Próximo
 `dh link` quando `mode: none` mas já existe uma pasta global para este projeto; `/dh-setup` quando nada existe ou o perfil do projeto está ausente; caso contrário, o comando de trabalho da tarefa em curso.

@@ -6,7 +6,7 @@ argument-hint: ""
 metadata:
   roles: [coordinator]
   skills: [context-handoff]
-  writes: somente .harness/MEMORY.md e .harness/EPOCHAL.md
+  writes: somente <harness dir>/MEMORY.md e <harness dir>/EPOCHAL.md
 disable-model-invocation: true
 ---
 ## Papel
@@ -16,17 +16,17 @@ Atue como o `coordinator` do kit nesta sessão (leia a definição do agente `co
 Rode isto você mesmo; não despache nenhum especialista, porque estes registros têm um único escritor. Siga a seção "Consolidação a pedido explícito" abaixo, com a skill do kit `context-handoff` carregada para as regras ao redor.
 
 ## Pré-requisitos
-Nenhuma pergunta sobre outros escritores: a trava de escrita da memória (`context-handoff`, `dh memory hash` e `dh memory write --expect`) recusa a poda quando `.harness/MEMORY.md` mudou desde que foi lido. `.harness/MEMORY.md` deve existir e ter conteúdo operacional; pule o arquivamento e diga isso quando não tiver. Se uma execução anterior foi interrompida depois do arquivamento, localize e verifique esse lote antes de continuar.
+Nenhuma pergunta sobre outros escritores: a trava de escrita da memória (`context-handoff`, `dh memory hash` e `dh memory write --expect`) recusa a poda quando `<harness dir>/MEMORY.md` mudou desde que foi lido. `<harness dir>/MEMORY.md` deve existir e ter conteúdo operacional; pule o arquivamento e diga isso quando não tiver. Se uma execução anterior foi interrompida depois do arquivamento, localize e verifique esse lote antes de continuar.
 
 ## Saída
-Um lote acrescentado a `.harness/EPOCHAL.md`: uma cópia literal, claramente delimitada, de `.harness/MEMORY.md` com o id do lote `<AAAA-MM-DD>-<n>` e um timestamp ISO 8601 com deslocamento de fuso, datas e texto originais preservados, qualquer comentário datado mantido fora do bloco bruto. Releia o lote armazenado e compare-o com o original. Só depois dessa verificação, reduza `.harness/MEMORY.md` ao trabalho atual, decisões, bloqueios, evidência necessária, próximo passo e um breve histórico recente, e registre o id do lote e a hora da consolidação. Reporte o lote e o estado ativo restante.
+Um lote acrescentado a `<harness dir>/EPOCHAL.md`: uma cópia literal, claramente delimitada, de `<harness dir>/MEMORY.md` com o id do lote `<AAAA-MM-DD>-<n>` e um timestamp ISO 8601 com deslocamento de fuso, datas e texto originais preservados, qualquer comentário datado mantido fora do bloco bruto. Releia o lote armazenado e compare-o com o original. Só depois dessa verificação, reduza `<harness dir>/MEMORY.md` ao trabalho atual, decisões, bloqueios, evidência necessária, próximo passo e um breve histórico recente, e registre o id do lote e a hora da consolidação. Reporte o lote e o estado ativo restante.
 
 ## Limites
-- Em qualquer falha ou divergência, deixe `.harness/MEMORY.md` intacto e reporte a operação como incompleta.
+- Em qualquer falha ou divergência, deixe `<harness dir>/MEMORY.md` intacto e reporte a operação como incompleta.
 - Nunca acrescente de novo um lote já confirmado como armazenado, e nunca remova informação que não foi preservada.
-- Deixe `.harness/RISKS.md` intacto.
+- Deixe `<harness dir>/RISKS.md` intacto.
 - Não afirme atomicidade entre os dois arquivos, e nunca consolide em silêncio só porque a memória cresceu. Quando `MEMORY.md` passa de 40000 bytes, o Coordenador oferece este comando uma vez por sessão; a oferta é o único passo automático, e a consolidação só roda quando o dono pede.
-- Só o Coordenador escreve `.harness/MEMORY.md`, `EPOCHAL.md` e `RISKS.md`, e `MEMORY.md` só pela trava de escrita da memória.
+- Só o Coordenador escreve `<harness dir>/MEMORY.md`, `EPOCHAL.md` e `RISKS.md`, e `MEMORY.md` só pela trava de escrita da memória.
 
 ## Consolidação a pedido explícito
 Rode `consolidate-memory` por `/dh:consolidate-memory` só quando o dono pedir para arquivar.

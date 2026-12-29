@@ -18,16 +18,16 @@ Um PR de entrega abre com o PRD ou resumo, as decisões e qualquer ADR, e fecha 
 O ciclo de validação abaixo se aplica apenas quando o documento persistido é um destes três: `templates/PRD.md`, `templates/TASK.md`, `templates/ADR.md`. Qualquer outra saída deste comando — um tutorial, um runbook, um documento interno HTML autônomo, um handoff — não o dispara. Quando se aplica: depois que `docs-guide` persistir o documento, despache `document-validator`, modelo `opus`, exigindo a skill do kit `document-review`, com o documento como artefato em revisão e o seu material-fonte (arquivos, critérios de aceite, evidência de QA, decisões) como fonte. O validador é somente leitura e nunca edita o documento; o despacho fica exclusivamente com o Coordenador. Persista o relatório que ele devolve como `<document>.review.md`. Em `changes required`, despache `docs-guide` de novo só com os pontos bloqueantes listados e valide outra vez. Limite: duas rodadas de correção; a lista completa só roda quando o dono pede o painel neste pedido ou o documento toca segurança; o dono recebe o documento só depois de `approved` ou do limite de rodadas, com qualquer ponto deixado em aberto.
 
 ## Pré-requisitos
-O assunto e o material-fonte que ele documenta: arquivos, critérios de aceite, evidência de QA, decisões. Sem material-fonte, reporte a lacuna em vez de escrever por inferência. O caminho de escrita autorizado para o documento; sem ele, `docs-guide` devolve o texto na resposta e nada é escrito. Comandos e caminhos citados na documentação vêm de `.harness/project.yaml` ou da árvore; um comando não confirmado é marcado como não verificado.
+O assunto e o material-fonte que ele documenta: arquivos, critérios de aceite, evidência de QA, decisões. Sem material-fonte, reporte a lacuna em vez de escrever por inferência. O caminho de escrita autorizado para o documento; sem ele, `docs-guide` devolve o texto na resposta e nada é escrito. Comandos e caminhos citados na documentação vêm de `<harness dir>/project.yaml` ou da árvore; um comando não confirmado é marcado como não verificado.
 
 ## Saída
-O documento no formato que a sua skill define, persistido no caminho autorizado sob `.harness/` (para `pdocs` o caminho é o absoluto de `dh harness-path --json`, nunca digitado nem inferido; por exemplo `.harness/tasks/<id>/` para a documentação de uma tarefa), com o comportamento planejado e o comportamento implementado claramente distinguidos e toda checagem reportada como `passed`, `failed` ou `not-run`. `docs-guide` reporta de volta a você as atualizações de memória propostas; você as registra em `.harness/MEMORY.md`.
+O documento no formato que a sua skill define, persistido no caminho autorizado sob `<harness dir>/` (para `pdocs` o caminho é o absoluto de `dh harness-path --json`, nunca digitado nem inferido; por exemplo `<harness dir>/tasks/<id>/` para a documentação de uma tarefa), com o comportamento planejado e o comportamento implementado claramente distinguidos e toda checagem reportada como `passed`, `failed` ou `not-run`. `docs-guide` reporta de volta a você as atualizações de memória propostas; você as registra em `<harness dir>/MEMORY.md`.
 
 ## Limites
-- `docs-guide` nunca edita `.harness/MEMORY.md`, `EPOCHAL.md` nem `RISKS.md`; ele reporta as atualizações ao Coordenador.
+- `docs-guide` nunca edita `<harness dir>/MEMORY.md`, `EPOCHAL.md` nem `RISKS.md`; ele reporta as atualizações ao Coordenador.
 - Nunca documente um comportamento como implementado sem evidência de que ele existe; o planejado continua rotulado como planejado.
 - Este comando não edita arquivo de código-fonte do produto, de configuração nem de teste; use só caminhos relativos, exceto o caminho de `pdocs` acima.
-- Só o Coordenador escreve `.harness/MEMORY.md`, `EPOCHAL.md` e `RISKS.md`.
+- Só o Coordenador escreve `<harness dir>/MEMORY.md`, `EPOCHAL.md` e `RISKS.md`.
 
 ## Próximo
 `/dh:release` quando a documentação completa um pacote de entrega, ou `/dh:handoff` para encerrar a sessão.

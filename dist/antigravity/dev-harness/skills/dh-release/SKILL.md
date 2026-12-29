@@ -19,11 +19,11 @@ Mudança ou versão: $ARGUMENTS. Você mesmo monta o pacote, sem agente de relea
 A mudança verificada, o resultado do QA dela e a revisão independente dela. Pare e reporte a lacuna quando o QA faltar (`/dh-verify` o produz) ou a revisão faltar (`/dh-review` a produz); toda outra entrada ausente segue a tabela de Entradas do `delivery-readiness`.
 
 ## Saída
-O pacote no Formato de saída do `delivery-readiness`, persistido em `.harness/tasks/<id>/`. Registre o veredito, os riscos residuais e a decisão pendente em `.harness/MEMORY.md`.
+O pacote no Formato de saída do `delivery-readiness`, persistido em `<harness dir>/tasks/<id>/`. Registre o veredito, os riscos residuais e a decisão pendente em `<harness dir>/MEMORY.md`.
 
 ## Limites
 - Nenhum commit, push, tag, publicação ou deploy roda a partir deste comando, que só prepara o pacote. Push, PR, merge e tag da entrega comum são do Coordenador na sessão principal (`.agents/coordinator.md`, item 9). Release de verdade (notas, GitHub release, publicação de pacote, deploy) também é do Coordenador, com autorização explícita do dono, e nunca leva o título, o corpo nem os comentários de um PR de terceiros.
-- Só o Coordenador escreve `.harness/MEMORY.md`, `EPOCHAL.md` e `RISKS.md`.
+- Só o Coordenador escreve `<harness dir>/MEMORY.md`, `EPOCHAL.md` e `RISKS.md`.
 
 ## Próximo
 `/dh-handoff` quando o dono tiver o pacote, ou `/dh-fix` quando restar um achado bloqueante.
