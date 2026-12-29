@@ -158,7 +158,7 @@ Risco residual, levantado na revisão rodada 2 (observação, não achado bloque
 
 ## 9. Referências
 
-- `docs/novo-fluxo-prd.md` (espelho `docs/en/new-prd-flow.md`) — proposta consolidada em 2026-09-28 que origina este PRD.
+- `docs/novo-fluxo-prd.md` — proposta consolidada em 2026-09-28 que origina este PRD.
 - `CLAUDE.md` (decisões fixadas) — "Revisão enxuta" (2026-09-26), "Documentação dentro do PR" (2026-09-25), "Novo fluxo de PRD e tickets" e "Roteamento neste repositório" (2026-09-29) — as duas últimas registram as decisões do dono sobre este PRD, inclusive o roteamento de ticket de fonte do kit, feito fora deste plano.
 - `.agents/coordinator.md` — Procedimento item 5 (um escritor ativo por conjunto de arquivos), item 7 (QA então revisão de código, inalterado por este PRD), item 8 (teto de seis rodadas), Fluxos (docs dentro do lote), Revisão proporcional e avaliação paga (proporcionalidade de revisão de código que RF-08 reaproveita sem edição).
 - `.agents/product-discovery.md`, `.agents/document-validator.md`, `.agents/implementation-planner.md`, `.agents/backend-builder.md`, `.agents/frontend-builder.md`, `.agents/data-engineer.md`, `.agents/devops-engineer.md`, `.agents/qa-verifier.md`, `.agents/code-reviewer.md`, `.agents/docs-guide.md`, `.agents/harness-maintainer.md` — papéis reaproveitados por este PRD.

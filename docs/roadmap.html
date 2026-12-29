@@ -594,7 +594,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-29</b></span>
-          <span class="chip">status <b>2.4.8 · vivo</b></span>
+          <span class="chip">status <b>2.4.9 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -633,8 +633,16 @@ profiles/"] --> B["dh build"]
         testado.</p>
 
       <div class="card">
-        <h3>2.4.8 · fim das perguntas de clone, gh e push (FIX-205)</h3>
+        <h3>2.4.9 · sobras do cartão 102 (FIX-206)</h3>
         <p><strong>Status:</strong> em verificação (sem merge, tag nem release).</p>
+        <p><strong>Resumo:</strong> os comandos citam os registros no harness dir, os testes de <code>cmd/dh</code> param de sobrar pastas temporárias e os docs declaram Git 2.31 e a recusa de repositório aninhado.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.4.9.</p>
+        <p><strong>Testado?</strong> <code>go test ./...</code> e <code>dh validate</code>; sem sessão real e sem eval.</p>
+      </div>
+
+      <div class="card">
+        <h3>2.4.8 · fim das perguntas de clone, gh e push (FIX-205)</h3>
+        <p><strong>Status:</strong> verificado.</p>
         <p><strong>Resumo:</strong> o mod do Claude Code deixa de perguntar sobre clone ou download remoto, <code>gh</code> de escrita e <code>git push</code>; ficam como instrução em texto. O <code>dh facts check</code> reprovando ao fim de um fluxo passa a despachar o curador.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.4.8; emendas de 2026-12-29 no ADR-005 e no PRD-027.</p>
         <p><strong>Testado?</strong> testes do mod, <code>go test ./...</code> e <code>dh validate</code>; sem sessão real e sem eval.</p>
@@ -2520,7 +2528,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 2.4.8, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 2.4.9, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.9 — 2026-12-29
+
+- **Correção (comandos)**: os `/dh:*` passam a citar os registros em `<harness dir>/`, não em `.harness/` fixo.
+- **Correção (testes)**: os processos auxiliares de `cmd/dh` deixam de sobrar pastas `dh-cmd-test-*` na pasta temporária.
+- **Docs**: Git 2.31 como versão mínima no README; `docs/contrato.md` diz que `dh pacote-cego diff` recusa repositório git aninhado; referência morta removida do PRD-007.
+- **Compatibilidade**: patch (ADR-017). O comportamento do `dh` não muda.
+
 ## 2.4.8 — 2026-12-29
 
 - **Removidas (mod do Claude Code)**: a pergunta (`ask`) em clone ou download de repositório remoto e a pergunta em `gh` de escrita e `git push` por subagente, com o código que lia o comando (`gh-guard.ts`, `clone-text.ts`). As duas regras seguem só como instrução em texto. Decisão do dono, exceção ao congelamento.

@@ -22,6 +22,10 @@ func TestMain(m *testing.M) {
 	for _, k := range []string{"TMPDIR", "TMP", "TEMP"} {
 		os.Setenv(k, real)
 	}
+	// A helper child calls os.Exit inside m.Run, so it must not create a folder: it inherits the parent's DH_HOME.
+	if os.Getenv("DH_MEMORY_HELPER") == "1" {
+		os.Exit(m.Run())
+	}
 	d, err := os.MkdirTemp("", "dh-cmd-test-")
 	if err != nil {
 		panic(err)
