@@ -593,8 +593,8 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <h1>Roadmap · Dev Harness</h1>
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
-           <span class="chip">data <b>2026-12-28</b></span>
-          <span class="chip">status <b>2.4.7 · vivo</b></span>
+           <span class="chip">data <b>2026-12-29</b></span>
+          <span class="chip">status <b>2.4.8 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -633,8 +633,16 @@ profiles/"] --> B["dh build"]
         testado.</p>
 
       <div class="card">
-        <h3>2.4.7 · menos perguntas de remoto em texto (FIX-204)</h3>
+        <h3>2.4.8 · fim das perguntas de clone, gh e push (FIX-205)</h3>
         <p><strong>Status:</strong> em verificação (sem merge, tag nem release).</p>
+        <p><strong>Resumo:</strong> o mod do Claude Code deixa de perguntar sobre clone ou download remoto, <code>gh</code> de escrita e <code>git push</code>; ficam como instrução em texto. O <code>dh facts check</code> reprovando ao fim de um fluxo passa a despachar o curador.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.4.8; emendas de 2026-12-29 no ADR-005 e no PRD-027.</p>
+        <p><strong>Testado?</strong> testes do mod, <code>go test ./...</code> e <code>dh validate</code>; sem sessão real e sem eval.</p>
+      </div>
+
+      <div class="card">
+        <h3>2.4.7 · menos perguntas de remoto em texto (FIX-204)</h3>
+        <p><strong>Status:</strong> verificado.</p>
         <p><strong>Resumo:</strong> um heredoc de <code>python</code> ou <code>node</code> que só edita texto e o objeto local lido por <code>git show</code> deixam de ser vistos como repositório remoto.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.4.7.</p>
         <p><strong>Testado?</strong> testes do mod, <code>go test ./...</code> e <code>dh validate</code>; sem sessão real e sem eval.</p>
@@ -642,7 +650,7 @@ profiles/"] --> B["dh build"]
 
       <div class="card">
         <h3>2.4.6 · leituras do gh deixam de perguntar (FIX-203)</h3>
-        <p><strong>Status:</strong> em verificação (sem merge, tag nem release).</p>
+        <p><strong>Status:</strong> verificado.</p>
         <p><strong>Resumo:</strong> a trava aceita sequências de leituras do <code>gh</code>, termo de busca entre aspas, <code>/dev/null</code> e <code>base64 -d</code>; os textos do kit passam a citar o campo <code>dir</code>.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.4.6; emenda de 2026-12-27 no PRD-027.</p>
         <p><strong>Testado?</strong> testes do mod, <code>go test ./...</code> e <code>dh validate</code>; sem sessão real e sem eval.</p>
@@ -650,7 +658,7 @@ profiles/"] --> B["dh build"]
 
       <div class="card">
         <h3>2.4.5 · negações sobre gh e git viram pergunta (FIX-202)</h3>
-        <p><strong>Status:</strong> em verificação (sem merge, tag nem release).</p>
+        <p><strong>Status:</strong> verificado.</p>
         <p><strong>Resumo:</strong> o mod do Claude Code pergunta em vez de negar <code>gh</code> de escrita, <code>git push</code> e menção a IA; saem as travas de despacho, de <code>dh triagem</code> e do shell do curador.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.4.5; emendas de 2026-12-26 nos ADRs 005, 006, 020 e 021.</p>
         <p><strong>Testado?</strong> testes do mod, <code>go test ./...</code> e <code>dh validate</code>; sem sessão real e sem eval.</p>
@@ -658,7 +666,7 @@ profiles/"] --> B["dh build"]
 
       <div class="card">
         <h3>2.4.4 · fim da trava de commit por gate e por status (FIX-201)</h3>
-        <p><strong>Status:</strong> em verificação (sem merge, tag nem release).</p>
+        <p><strong>Status:</strong> verificado.</p>
         <p><strong>Resumo:</strong> o mod do Claude Code deixa de negar commit por gate ou por deriva de status; fica a trava de menção a IA.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.4.4; ADR-006, emenda de 2026-12-26.</p>
         <p><strong>Testado?</strong> testes do mod, <code>go test ./...</code> e <code>dh validate</code>; sem sessão real e sem eval.</p>
@@ -666,7 +674,7 @@ profiles/"] --> B["dh build"]
 
       <div class="card">
         <h3>2.4.3 · bit de executável na chamada sem clone (LIVE-TREE-MODE)</h3>
-        <p><strong>Status:</strong> em verificação (sem merge, tag nem release).</p>
+        <p><strong>Status:</strong> verificado.</p>
         <p><strong>Resumo:</strong> a comparação da chamada sem clone registra, compara e reverte o bit de executável.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.4.3.</p>
         <p><strong>Testado?</strong> só texto: <code>go test ./...</code> e <code>dh validate</code>; sem chamada real a CLI e sem eval.</p>
@@ -674,7 +682,7 @@ profiles/"] --> B["dh build"]
 
       <div class="card">
         <h3>2.4.2 · modo de arquivo no clone descartável (FIX-CLONE-MODE)</h3>
-        <p><strong>Status:</strong> em verificação (sem merge, tag nem release).</p>
+        <p><strong>Status:</strong> verificado.</p>
         <p><strong>Resumo:</strong> o casamento do clone compara conteúdo e bit de executável, como o git, e não o modo completo.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.4.2.</p>
         <p><strong>Testado?</strong> <code>go test ./...</code> e experimento num clone temporário (GNU; BSD/macOS não medido); sem chamada real a CLI e sem eval.</p>
@@ -682,7 +690,7 @@ profiles/"] --> B["dh build"]
 
       <div class="card">
         <h3>2.4.1 · leitura do revisor CLI (FIX-CODEX-READ)</h3>
-        <p><strong>Status:</strong> em verificação (sem merge, tag nem release).</p>
+        <p><strong>Status:</strong> verificado.</p>
         <p><strong>Resumo:</strong> o bloco "Ler é permitido" da <code>external-clis</code> inclui comandos somente leitura, para o revisor que só lê por shell.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.4.1.</p>
         <p><strong>Testado?</strong> <code>go test ./...</code>; sem chamada real ao <code>codex</code> e sem eval.</p>
@@ -690,7 +698,7 @@ profiles/"] --> B["dh build"]
 
       <div class="card">
         <h3>2.4.0 · enxugar e congelar (KIT-E5)</h3>
-        <p><strong>Status:</strong> em verificação (sem merge, tag nem release).</p>
+        <p><strong>Status:</strong> verificado.</p>
         <p><strong>Resumo:</strong> saem <code>/dh:plan-loop</code>, <code>/dh:dream</code>, <code>/dh:improve</code>, <code>dh decidir</code>, o agente <code>release-manager</code> e a trava de formato; congelamento de novidades até 2027-01-31.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.4.0; emendas dos ADR-005, ADR-011 e ADR-017.</p>
         <p><strong>Testado?</strong> <code>go test ./...</code> e os testes do mod; sem eval.</p>
@@ -698,7 +706,7 @@ profiles/"] --> B["dh build"]
 
       <div class="card">
         <h3>2.3.0 · automático mais solto, rodadas e dh version (PRD-044)</h3>
-        <p><strong>Status:</strong> em verificação (sem merge, tag nem release).</p>
+        <p><strong>Status:</strong> verificado.</p>
         <p><strong>Resumo:</strong> subcomando público <code>dh version</code>; entrevista em rodadas; <code>/dh:auto</code> segue após a segunda validação de documento e abre uma PR por grupo.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.3.0; <code>docs/prd/PRD-044-automatico-e-versao.md</code>.</p>
         <p><strong>Testado?</strong> <code>cmd/dh/version_test.go</code>, <code>internal/kit/interview_rounds_prose_test.go</code> e <code>internal/kit/auto_prose_test.go</code> (frases; sem eval).</p>
@@ -706,7 +714,7 @@ profiles/"] --> B["dh build"]
 
       <div class="card">
         <h3>2.2.0 · preparo para o time (PRD-043)</h3>
-        <p><strong>Status:</strong> em verificação (PR aberta; sem merge, tag nem release).</p>
+        <p><strong>Status:</strong> verificado.</p>
         <p><strong>Resumo:</strong> instalação do <code>dh</code> no <code>PATH</code> em Linux, macOS e Windows; CI nos três sistemas; release automática na tag <code>v*</code>; trava de menção a IA opcional (<code>ai_mention_guard</code>, padrão <code>off</code>); recusa do <code>;</code> no gate do Windows.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.2.0; <code>docs/prd/PRD-043-preparo-para-o-time.md</code>.</p>
         <p><strong>Testado?</strong> <code>.github/workflows/ci.yml</code> roda <code>go test ./...</code> nos três sistemas; a publicação da release só roda com a tag.</p>
@@ -730,7 +738,7 @@ profiles/"] --> B["dh build"]
 
       <div class="card">
         <h3>1.25.0 · travas de segurança do tester (SEC-042)</h3>
-        <p><strong>Status:</strong> em verificação (a rodada de segurança e o teste real, aceite 11, vêm depois do build).</p>
+        <p><strong>Status:</strong> aceito (o dono diz que não há pendência).</p>
         <p><strong>Resumo:</strong> duas travas no mod do Claude Code para o subagente <code>tester</code>: <code>Write</code> e <code>Edit</code> só em <code>tasks/&lt;id&gt;/evidence/</code> do harness dir (caminho real, com <code>..</code>, <code>~</code> e link resolvidos), e navegação que deixa o loopback livre, pergunta ao dono para host externo e nega <code>file:</code> e esquemas que não são http(s). <code>tools:</code> passa a lista explícita, sem <code>Grep</code>, <code>Glob</code>, <code>browser_evaluate</code>, <code>browser_run_code_unsafe</code> nem <code>browser_file_upload</code>; o comando do <code>/dh:doctor</code> fixa <code>@playwright/mcp@0.0.88</code>, perfil dedicado e <code>--output-dir &lt;harness dir&gt;/tasks</code>. Limite aceito: redirecionamento e clique dentro da página não passam pelo hook; fora do Claude Code as travas valem só em prosa.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 1.25.0; ADR-005; <code>docs/prd/PRD-042-papel-tester.md</code> (emenda 1.25.0); <code>adapters/claude-code/plugin/hooks/lib/tester-guard.ts</code>.</p>
       </div>
@@ -2512,7 +2520,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 2.4.7, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 2.4.8, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>

@@ -1,6 +1,6 @@
 ---
 name: facts-curation
-description: Use quando o `FACTS.md` de um projeto tiver candidatos para conferir, quando ele passar de 150 linhas ou de 12 KB, ou quando o dono pedir a curadoria dos fatos: o curador confere cada evidência no código, confirma, funde ou remove cada fato e registra a rodada. Não use para propor candidatos, para ler fatos durante uma tarefa nem para escrever a documentação do repositório.
+description: Use quando o `FACTS.md` de um projeto tiver candidatos para conferir, quando ele passar de 150 linhas ou de 12 KB, quando o `dh facts check` reprovar ao fim de um fluxo, ou quando o dono pedir a curadoria dos fatos: o curador confere cada evidência no código, confirma, funde ou remove cada fato e registra a rodada. Não use para propor candidatos, para ler fatos durante uma tarefa nem para escrever a documentação do repositório.
 author: malka
 metadata:
   provenance: authorial
@@ -15,7 +15,7 @@ O `FACTS.md` do harness dir acumula fatos curtos sobre o sistema, cada um com ev
 
 ## Quando usar
 
-- O Coordenador despacha a curadoria por um dos três gatilhos: o fim de um fluxo (`FEATURE APROVADA` ou merge) com 5 ou mais candidatos; o arquivo acima de 150 linhas ou de 12 KB; o pedido do dono.
+- O Coordenador despacha a curadoria por um dos quatro gatilhos: o fim de um fluxo (`FEATURE APROVADA` ou merge) com 5 ou mais candidatos; o arquivo acima de 150 linhas ou de 12 KB; o pedido do dono; o `dh facts check` reprovando ao fim de um fluxo (ex.: evidência apagada pela mudança), sem perguntar ao dono.
 - O despacho nomeia o `FACTS.md` na linha `Arquivos permitidos:` e traz o sha do `HEAD`.
 
 ## Quando não usar

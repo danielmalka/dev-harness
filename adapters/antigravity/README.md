@@ -1,6 +1,6 @@
 # Adapter do Antigravity (`agy`)
 
-> **Experimental**: gerado pelo `dh build`, sem travas de memória, de commit, do GitHub CLI nem de push, e com prova executada só em parte (T-912 do plano T-910). Pode mudar ou sair numa versão minor (ADR-017, ADR-019, PRD-036).
+> **Experimental**: gerado pelo `dh build`, sem travas de memória, e com prova executada só em parte (T-912 do plano T-910). Pode mudar ou sair numa versão minor (ADR-017, ADR-019, PRD-036).
 
 Carrega o kit no Antigravity CLI (`agy`, medido na 1.5.25). O pacote vem das mesmas fontes do pacote do Claude Code (`.agents/`, `.skills/`, `.commands/`, `templates/`, `profiles/`); ninguém o edita à mão.
 
@@ -49,7 +49,6 @@ Sem hooks nem mod, nada disto existe aqui; as regras valem só em prosa:
 
 - **Trava dos registros**: nada impede um subagente de editar `MEMORY.md`, `EPOCHAL.md`, `RISKS.md` ou `FACTS.md`.
 - **Pergunta sobre menção a IA**: nada pergunta antes de um `git commit` ou de uma PR com marca de IA.
-- **Pergunta sobre escrita remota**: um especialista pode rodar o GitHub CLI de escrita e `git push` sem pergunta do kit; só a regra em prosa o proíbe.
 - **Aviso de escrita grande, instantâneos de sessão e linha de status dos subagentes**.
 - **Harness dir na sessão**: o modo e a pasta não entram no prompt; resolva à mão com `dh harness-path --json`.
 - **Conferência cega** (ADR-021): vale a camada portátil, como no Claude Code desde a 2.4.5. O selo é graduado (decisão 8): `verificado (garantia: conferência do dh; origem do pedido declarada)` só quando o `qa-verifier` tem shell e rodou `dh pacote-cego conferir`; sem `dh` ou sem shell, `não rodada`.

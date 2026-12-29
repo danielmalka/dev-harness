@@ -4,12 +4,11 @@ import { applyEvent, iso, limitsFrom, type Ev, type Limits, type Snap } from './
 import {
   dhArgv, type Harness, harnessArgv, HARNESS_SECTION, harnessText, mentionsAi, MSG, native, parseHarness,
 } from './lib/gate.ts'
-import { ASK_MSG, GH_ASK_MSG, cloneAsk, ghAsked } from './lib/gh-guard.ts'
 import { isTesterType, navVerdict, outputPathDenied, skillVerdict, testerWriteDenied, UNVERIFIED_MSG } from './lib/tester-guard.ts'
 import { composeTriageSection, detectVetoes, type Force, isOwnerPrompt, parseForce, readTriageSetting, type Veto } from './lib/triage.ts'
 export { mentionsAi, harnessArgv, HARNESS_SECTION, harnessText, native, parseHarness, resolvePath }
 
-// PRD-027 R4: agentId -> subagentType from agent.spawn; the gh/git push question and the tester lock read it.
+// agentId -> subagentType from agent.spawn; the tester lock reads it.
 const agentTypes = new Map<string, string>()
 
 // Repository root of `dir` from git; `dir` itself when git does not answer.
@@ -149,23 +148,6 @@ async function aiGuardOn($: EngineInterface): Promise<boolean> {
   } catch {
     return false
   }
-}
-
-// What a shell call (Bash, Monitor, PowerShell) has to ask the owner, or undefined. A PowerShell call without a readable
-// command is asked for a kit subagent; a Monitor without one is not a shell command.
-async function shellAsk($: EngineInterface, tool: string, e: any): Promise<string | undefined> {
-  const cmd = e.input?.command
-  const readable = typeof cmd === 'string'
-  const ps = tool === 'PowerShell'
-  const why: string[] = []
-  const gh = readable || ps ? ghAsked(readable ? cmd : '', e.agentId, e.agentId ? agentTypes.get(e.agentId) : undefined, !readable, ps) : undefined
-  if (gh) why.push(GH_ASK_MSG(gh.verb, gh.unknown))
-  if (readable) {
-    const repo = cloneAsk(cmd, ps) // issue #54: any agent and the main session
-    if (repo !== undefined) why.push(ASK_MSG(repo))
-    if (tool === 'Bash' && mentionsAi(cmd) && await aiGuardOn($)) why.push(MSG.ai)
-  }
-  return why.join('\n') || undefined
 }
 
 // BUG-001 snapshot writer (engine events, no classic.*): per-session file, serialized writes.
@@ -365,15 +347,13 @@ export const register: Register = on => {
     return more.length ? { sections: [...r.sections, ...more] } : r
   }).catch(failOpen)
 
-  // PRD-027 and issue #54: a shell command that writes remotely (kit or unknown subagent), downloads a remote repository or
-  // mentions AI (opt-in) asks the owner. Never a deny, and a deny from the user's rules stays.
-  for (const tool of ['Bash', 'Monitor', 'PowerShell']) {
-    on('tool.check', { tool } as any, async ($, e: any, next) => {
-      const r = await next(e)
-      const why = r.decision === 'deny' ? undefined : await shellAsk($, tool, e)
-      return why ? { ...r, decision: 'ask' as const, reason: why } : r
-    }).catch(failOpen)
-  }
+  // A commit or PR that mentions AI (opt-in) asks the owner. Never a deny, and a deny from the user's rules stays.
+  on('tool.check', { tool: 'Bash' } as any, async ($, e: any, next) => {
+    const r = await next(e)
+    const cmd = e.input?.command
+    const ask = r.decision !== 'deny' && typeof cmd === 'string' && mentionsAi(cmd) && await aiGuardOn($)
+    return ask ? { ...r, decision: 'ask' as const, reason: MSG.ai } : r
+  }).catch(failOpen)
 
   // SEC-042 S1/S2: the tester's playwright calls. The denies (a `filename`/`path` the MCP server would write outside
   // `tasks/<id>/evidence/`, absolute literal only; a scheme that is not http(s) or an unparsable `url`) live in `tool.call`, so they hold
