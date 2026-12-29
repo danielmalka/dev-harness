@@ -43,5 +43,5 @@ Uma entrada por padrão que é ruído. Cada entrada diz "ignore este padrão nes
 
 Globs de caminho no estilo `.gitignore`. Um pull request que toca um caminho que casa para antes do merge, e o dono decide. Deixe a lista vazia para não ter parada.
 
-- `adapters/claude-code/plugin/hooks/**`: travas de runtime (memória, `tester`) e perguntas (`gh` e `git push`, clone, menção a IA).
+- `adapters/claude-code/plugin/hooks/**`: travas de runtime (memória, `tester`) e pergunta de menção a IA.
 - `.skills/external-clis/**`: isolamento dos revisores de CLI externos.

@@ -49,7 +49,7 @@ Condição de conclusão: uma fatia de fixture (`evals/fixtures/slice-01`) concl
 
 ## Travas manuais com o `dh`
 
-Rode estes comandos à mão no lugar do que o mod, o Coordenador e os comandos `/dh:*` fazem no adapter `claude-code`. Use o `dh` do pacote do Claude Code (acima). O despacho só pelo Coordenador e as perguntas de commit e de `gh` não têm comando: viram regra em prosa e conferência depois.
+Rode estes comandos à mão no lugar do que o mod, o Coordenador e os comandos `/dh:*` fazem no adapter `claude-code`. Use o `dh` do pacote do Claude Code (acima). O despacho só pelo Coordenador e a pergunta de commit não têm comando: viram regra em prosa e conferência depois.
 
 | No adapter `claude-code` | À mão, aqui |
 | --- | --- |
