@@ -271,3 +271,7 @@ Ordem: T-2701 e T-2702 podem rodar em paralelo (os conjuntos de escrita são dis
 ## Emenda (2026-12-26, 2.4.5)
 
 A negação de `gh` de escrita e `git push` por subagente do kit ou desconhecido virou pergunta (`ask` em `tool.check`) com o verbo. A sessão principal e subagentes fora do kit seguem como antes. Decisão do dono, exceção ao congelamento.
+
+## Emenda (2026-12-29, 2.4.8)
+
+A pergunta sobre `gh` de escrita, `git push` e clone ou download remoto saiu do mod, e com ela o `gh-guard.ts`. As regras valem só como instrução em texto. Decisão do dono, exceção ao congelamento.

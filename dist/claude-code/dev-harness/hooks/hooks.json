@@ -1,4 +1,4 @@
 {
-  "description": "Instantâneos de sessão e travas (memória, tester) e perguntas (gh/push, clone, menção a IA) do Dev Harness; chama git e dh; sem rede",
+  "description": "Instantâneos de sessão e travas (memória, tester) e pergunta de menção a IA do Dev Harness; chama git e dh; sem rede",
   "modules": ["./panel.ts"]
 }
