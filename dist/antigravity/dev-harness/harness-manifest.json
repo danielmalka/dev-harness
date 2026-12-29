@@ -3,8 +3,8 @@
   "version": "2.4.8",
   "license": "MIT",
   "generated": true,
-  "generated_at": "2026-12-29T21:34:47Z",
-  "content_sha256": "b97233754869441e2c479893f67584e5dc99b764dd2384e13d7fc708a58f39bb",
+  "generated_at": "2026-12-29T21:41:48Z",
+  "content_sha256": "e57691a4f2ce2cb47626d7d5d48b039950499192d3140ca72a16f27ed3e0412d",
   "source": "dh build",
   "runtime": {
     "primary": "antigravity",

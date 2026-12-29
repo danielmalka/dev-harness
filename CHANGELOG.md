@@ -3,6 +3,7 @@
 ## 2.4.8 — 2026-12-29
 
 - **Removidas (mod do Claude Code)**: a pergunta (`ask`) em clone ou download de repositório remoto e a pergunta em `gh` de escrita e `git push` por subagente, com o código que lia o comando (`gh-guard.ts`, `clone-text.ts`). As duas regras seguem só como instrução em texto. Decisão do dono, exceção ao congelamento.
+- **Curadoria do `FACTS.md`**: quarto gatilho, `dh facts check` reprovando ao fim de um fluxo despacha o curador sem perguntar ao dono.
 - **Ficam**: a pergunta de menção a IA em commit e PR (opt-in, `ai_mention_guard`), a escrita restrita dos registros e as travas do `tester`.
 - **Compatibilidade**: patch (ADR-017). O `dh` não muda.
 

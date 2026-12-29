@@ -635,7 +635,7 @@ profiles/"] --> B["dh build"]
       <div class="card">
         <h3>2.4.8 · fim das perguntas de clone, gh e push (FIX-205)</h3>
         <p><strong>Status:</strong> em verificação (sem merge, tag nem release).</p>
-        <p><strong>Resumo:</strong> o mod do Claude Code deixa de perguntar sobre clone ou download remoto, <code>gh</code> de escrita e <code>git push</code>; ficam como instrução em texto.</p>
+        <p><strong>Resumo:</strong> o mod do Claude Code deixa de perguntar sobre clone ou download remoto, <code>gh</code> de escrita e <code>git push</code>; ficam como instrução em texto. O <code>dh facts check</code> reprovando ao fim de um fluxo passa a despachar o curador.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.4.8; emendas de 2026-12-29 no ADR-005 e no PRD-027.</p>
         <p><strong>Testado?</strong> testes do mod, <code>go test ./...</code> e <code>dh validate</code>; sem sessão real e sem eval.</p>
       </div>

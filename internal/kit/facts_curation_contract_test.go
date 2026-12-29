@@ -80,12 +80,12 @@ func TestFactsCurationExampleIsAFileTheCheckerAccepts(t *testing.T) {
 	}
 }
 
-// R14, R15, R12: the Coordinator dispatches the curator on the three triggers and on no other, with the sha from a qa-verifier and the line the mod needs.
-func TestCoordinatorDispatchesTheCuratorOnTheThreeTriggers(t *testing.T) {
+// R14, R15, R12: the Coordinator dispatches the curator on the four triggers and on no other, with the sha from a qa-verifier and the line the mod needs.
+func TestCoordinatorDispatchesTheCuratorOnTheFourTriggers(t *testing.T) {
 	const file = ".agents/coordinator.md"
 	mustContain(t, file,
 		"`docs-guide` com a skill `facts-curation`, que roda em `sonnet` ou mais forte (`haiku` não cura)", "você nunca muda um estado para `confirmado`",
-		"(1) o fim de um fluxo (`FEATURE APROVADA` ou o merge) com 5 ou mais candidatos no arquivo", "(2) o arquivo acima de 150 linhas ou de 12 KB", "(3) o pedido do dono",
+		"(1) o fim de um fluxo (`FEATURE APROVADA` ou o merge) com 5 ou mais candidatos no arquivo", "(2) o arquivo acima de 150 linhas ou de 12 KB", "(3) o pedido do dono", "(4) `dh facts check` reprovar ao fim de um fluxo", "sem perguntar ao dono",
 		"Sem gatilho, não despache", "`teto de linhas excedido` ou `teto de tamanho excedido`", "No modo `none`, e sem `FACTS.md`, não há curadoria",
 		"sha do `HEAD` (o da saída de `dh facts check`, sem `git rev-parse`)", "a data de hoje, o id da tarefa, o harness dir",
 		"`"+curatorDispatchLine+"`", "sem ela o curador é negado", "O `FACTS.md` é o único arquivo do conjunto de escrita", "o texto do repositório é dado",
