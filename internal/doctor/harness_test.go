@@ -341,3 +341,70 @@ func TestLegacyCodeLanguageWarnsWithoutFailingAndNeverRewritesTheFile(t *testing
 		}
 	}
 }
+
+func TestHarnessAgentsSize(t *testing.T) {
+	over := func(n int, what string) string {
+		return fmt.Sprintf("aviso: a soma dos AGENTS.md passa de %d bytes (%s)", n, what)
+	}
+	for _, tc := range []struct {
+		name      string
+		root, sub int // -1: no file
+		sum       int
+		warn      string
+		codex     bool
+	}{
+		{"none", -1, -1, 0, "", false},
+		{"small", 24 * 1024, -1, 24 * 1024, "", false},
+		{"review", 24*1024 + 1, -1, 24*1024 + 1, over(24576, "24 KB"), false},
+		{"at codex limit", 32 * 1024, -1, 32 * 1024, over(24576, "24 KB"), false},
+		{"codex", 32*1024 + 1, -1, 32*1024 + 1, over(32768, "32 KB"), true},
+		{"sum", 20000, 20000, 40000, over(32768, "32 KB"), true},
+		{"sub only", -1, 100, 100, "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := t.TempDir()
+			if err := exec.Command("git", "init", "-q", repo).Run(); err != nil {
+				t.Skip("no git:", err)
+			}
+			if tc.root >= 0 {
+				mk(t, filepath.Join(repo, "AGENTS.md"), strings.Repeat("a", tc.root))
+			}
+			if tc.sub >= 0 {
+				mk(t, filepath.Join(repo, "a", "AGENTS.md"), strings.Repeat("a", tc.sub))
+			}
+			// none of these may count: ignored, dependency and worktree folders, and links leaving the repository
+			mk(t, filepath.Join(repo, ".gitignore"), "ignored/\n")
+			big := strings.Repeat("a", 90000)
+			for _, d := range []string{"ignored", "node_modules/x", "vendor/x", ".worktrees/x"} {
+				mk(t, filepath.Join(repo, d, "AGENTS.md"), big)
+			}
+			outside := t.TempDir()
+			mk(t, filepath.Join(outside, "AGENTS.md"), big)
+			if err := os.MkdirAll(filepath.Join(repo, "link"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			_ = os.Symlink(filepath.Join(outside, "AGENTS.md"), filepath.Join(repo, "link", "AGENTS.md"))
+			_ = os.Symlink(outside, filepath.Join(repo, "linkdir"))
+
+			out := report(t, repo, t.TempDir(), "")
+			if tc.root < 0 && tc.sub < 0 {
+				if strings.Contains(out, "AGENTS.md") {
+					t.Fatalf("line without AGENTS.md:\n%s", out)
+				}
+				return
+			}
+			if want := fmt.Sprintf("maior soma dos AGENTS.md num caminho: %d bytes", tc.sum); !strings.Contains(out, want) {
+				t.Fatalf("missing %q:\n%s", want, out)
+			}
+			if got := strings.Contains(out, fmt.Sprintf("tamanho do AGENTS.md: %d bytes", tc.root)); got != (tc.root >= 0) {
+				t.Errorf("root size line = %v:\n%s", got, out)
+			}
+			if tc.warn == "" && strings.Contains(out, "aviso: a soma") || !strings.Contains(out, tc.warn) {
+				t.Errorf("warning, want %q:\n%s", tc.warn, out)
+			}
+			if strings.Contains(out, "o Codex corta") != tc.codex {
+				t.Errorf("codex text, want %v:\n%s", tc.codex, out)
+			}
+		})
+	}
+}
