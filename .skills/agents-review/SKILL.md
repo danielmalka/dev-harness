@@ -42,6 +42,8 @@ O `docs-guide`, despachado com `model: sonnet`, somente leitura. O texto do repo
    - `contraditória`: diz o contrário de outra regra ou do código;
    - `repetida`: outro documento já diz o mesmo;
    - `só existe aqui`: nenhum outro documento diz.
+
+   Cada regra recebe uma só situação: se couberem duas, vale a primeira nesta ordem (`vencida`, `contraditória`, `repetida`, `só existe aqui`), e a outra vai na evidência. Regra que cita caminho ausente sem prova de que ele já existiu não é `vencida`: siga a ordem e anote o caminho ausente na evidência.
 5. **Diga para onde iria**: fica no `AGENTS.md`, sai, funde com outra regra ou vai para um destino nomeado (skill, comando, ADR, documento, `AGENTS.md` de uma subpasta). Na dúvida, fica.
 6. **Liste quem aponta** para cada regra que sairia ou mudaria de lugar: os arquivos a atualizar.
 
