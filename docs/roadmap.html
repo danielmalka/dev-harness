@@ -594,7 +594,7 @@ pre.mermaid svg { max-width: 100%; height: auto; }
         <p class="lead">Estado do kit por release, o que está planejado com PRD ou decisão fixada e o que ainda é ideia de discovery.</p>
         <div class="chips">
            <span class="chip">data <b>2026-12-29</b></span>
-          <span class="chip">status <b>2.5.0 · vivo</b></span>
+          <span class="chip">status <b>2.5.1 · vivo</b></span>
           <span class="chip">path <b>docs/roadmap.html</b></span>
         </div>
       </header>
@@ -633,8 +633,16 @@ profiles/"] --> B["dh build"]
         testado.</p>
 
       <div class="card">
-        <h3>2.5.0 · tamanho e avaliação dos AGENTS.md (FEAT-232)</h3>
+        <h3>2.5.1 · seguimento vai a agente novo (FIX-207)</h3>
         <p><strong>Status:</strong> em verificação (sem merge, tag nem release).</p>
+        <p><strong>Resumo:</strong> o Coordenador manda achados e pedidos de seguimento a um agente novo, e só retoma o mesmo com contexto informado até cerca de 60 mil tokens.</p>
+        <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.5.1.</p>
+        <p><strong>Testado?</strong> <code>go test ./...</code> e <code>dh validate</code>; sem sessão real e sem eval.</p>
+      </div>
+
+      <div class="card">
+        <h3>2.5.0 · tamanho e avaliação dos AGENTS.md (FEAT-232)</h3>
+        <p><strong>Status:</strong> verificado.</p>
         <p><strong>Resumo:</strong> o <code>dh doctor</code> mostra o tamanho dos <code>AGENTS.md</code> e avisa acima de 24 KB e de 32 KB; a skill nova <code>agents-review</code> avalia regra por regra, sem editar, com o sim do dono.</p>
         <p><strong>Relações:</strong> <code>CHANGELOG.md</code> 2.5.0.</p>
         <p><strong>Testado?</strong> <code>go test ./...</code> e <code>dh validate</code>; sem sessão real e sem eval.</p>
@@ -2536,7 +2544,7 @@ OTEL e Agent SDK — não planejar"]
 
       <h2 id="fontes"><span class="n">06</span>Fontes</h2>
       <ul>
-        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 2.5.0, base da seção Entregue.</li>
+        <li><code>CHANGELOG.md</code> — releases 0.1.0 a 2.5.1, base da seção Entregue.</li>
         <li><code>evals/baselines/2026-09-24-0.5.5-before.md</code> e <code>-after.md</code> — medição antes/depois
           do lote 0.6.0 (IMP-001/PLAN-005).</li>
         <li><code>evals/baselines/2026-09-24-{code-reviewer,security-reviewer,document-validator}-reviewer-before.md</code>
