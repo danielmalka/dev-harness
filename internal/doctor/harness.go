@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -62,6 +63,7 @@ func printHarnessFor(out io.Writer, cwd, home, settings string) {
 			printFactsSize(out, filepath.Join(res.Dir, harness.FactsFile))
 		}
 	}
+	printAgentsSize(out, repo)
 	printLegacy(out, home, res)
 	name, registered := cfg.Projects[repo]
 	if res.Mode == "repo" {
@@ -154,6 +156,115 @@ func printFactsSize(out io.Writer, path string) {
 	if len(data) > harness.FactsMaxBytes {
 		fmt.Fprintf(out, "aviso: o %s tem %d bytes, acima do teto de %d (12 KB): peça ao Coordenador a curadoria do arquivo\n", harness.FactsFile, len(data), harness.FactsMaxBytes)
 	}
+}
+
+// agentsReview and codexLimit are the AGENTS.md ceilings in bytes: the first suggests a review, the second is Codex's default cut, which applies to the sum.
+const (
+	agentsReview = 24 * 1024
+	codexLimit   = 32 * 1024
+)
+
+// printAgentsSize reports the root AGENTS.md size and the largest sum of AGENTS.md files on a path from the root down to a folder. It only warns.
+func printAgentsSize(out io.Writer, dir string) {
+	root, files := agentsFiles(dir)
+	sizes := map[string]int64{} // folder, relative to root, to the size of its AGENTS.md
+	for _, rel := range files {
+		real, err := filepath.EvalSymlinks(filepath.Join(root, rel))
+		if err != nil || !within(root, real) {
+			continue
+		}
+		if fi, err := os.Stat(real); err == nil && fi.Mode().IsRegular() {
+			sizes[filepath.Dir(rel)] = fi.Size()
+		}
+	}
+	var best int64
+	bestDir := ""
+	for d := range sizes {
+		var sum int64
+		for p := d; ; p = filepath.Dir(p) {
+			sum += sizes[p]
+			if p == "." {
+				break
+			}
+		}
+		if bestDir == "" || sum > best || (sum == best && d < bestDir) {
+			best, bestDir = sum, d
+		}
+	}
+	if bestDir == "" {
+		return
+	}
+	if n, ok := sizes["."]; ok {
+		fmt.Fprintf(out, "tamanho do AGENTS.md: %d bytes\n", n)
+	}
+	fmt.Fprintf(out, "maior soma dos AGENTS.md num caminho: %d bytes (até %s)\n", best, filepath.ToSlash(filepath.Join(bestDir, "AGENTS.md")))
+	switch {
+	case best > codexLimit:
+		fmt.Fprintf(out, "aviso: a soma dos AGENTS.md passa de %d bytes (32 KB): o Codex corta o que passar; peça ao Coordenador a avaliação (skill agents-review)\n", codexLimit)
+	case best > agentsReview:
+		fmt.Fprintf(out, "aviso: a soma dos AGENTS.md passa de %d bytes (24 KB): peça ao Coordenador a avaliação (skill agents-review)\n", agentsReview)
+	}
+}
+
+// agentsFiles lists the AGENTS.md paths of the project, relative to the returned root. In a repository git does the pruning (ignored folders,
+// nested worktrees and repositories); without one the tree is walked. Neither enters .git or symlinked folders.
+func agentsFiles(dir string) (string, []string) {
+	git := func(in string, args ...string) (string, error) {
+		c := exec.Command("git", args...)
+		c.Dir = in
+		b, err := c.Output()
+		return string(b), err
+	}
+	top, err := git(dir, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return dir, walkAgents(dir)
+	}
+	root := filepath.FromSlash(strings.TrimSpace(top))
+	if r, err := filepath.EvalSymlinks(root); err == nil {
+		root = r
+	}
+	list, err := git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(glob)**/AGENTS.md")
+	if err != nil {
+		return root, walkAgents(root)
+	}
+	var files []string
+	for _, f := range strings.Split(list, "\x00") {
+		if f != "" && !skippedDir(filepath.Dir(filepath.FromSlash(f))) {
+			files = append(files, filepath.FromSlash(f))
+		}
+	}
+	return root, files
+}
+
+// skippedDir is true when a folder of the relative path holds dependencies, worktrees or git data.
+func skippedDir(rel string) bool {
+	for _, part := range strings.Split(filepath.ToSlash(rel), "/") {
+		switch part {
+		case ".git", "node_modules", "vendor", ".worktrees":
+			return true
+		}
+	}
+	return false
+}
+
+// walkAgents is the listing without git; unreadable folders are left out.
+func walkAgents(root string) []string {
+	var files []string
+	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		rel, err := filepath.Rel(root, path)
+		switch {
+		case err != nil:
+		case d.IsDir() && path != root && skippedDir(rel):
+			return filepath.SkipDir
+		case !d.IsDir() && d.Name() == "AGENTS.md":
+			files = append(files, rel)
+		}
+		return nil
+	})
+	return files
 }
 
 // notIgnored is true only when git answers "not ignored" (exit 1); no git or no repo is silent.

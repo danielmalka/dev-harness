@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.0 — 2026-12-29
+
+- **Novo (`dh doctor`)**: mostra o tamanho do `AGENTS.md` da raiz e a maior soma dos `AGENTS.md` num caminho. Acima de 24 KB sugere a avaliação; acima de 32 KB diz também que o Codex corta o que passar. Só avisa. Sem git, percorre a árvore.
+- **Skill nova `agents-review`** (26 skills): com o sim do dono, o `docs-guide` (`sonnet`) lê os `AGENTS.md` e devolve, regra por regra, o que venceu, contradiz, repete ou só existe ali, e para onde iria. Não edita nada.
+- Exceção ao congelamento (dono, 2026-12-29).
+- **Compatibilidade**: minor (ADR-017). Status e código de saída do `dh doctor` não mudam.
+
 ## 2.4.9 — 2026-12-29
 
 - **Correção (comandos)**: os `/dh:*` passam a citar os registros em `<harness dir>/`, não em `.harness/` fixo.

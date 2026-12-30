@@ -77,7 +77,7 @@ Basta sozinho; o porquê de cada item: skill `harness-authoring`, `references/co
 
 ## Skills
 
-Carregue e siga a skill do kit `facts-curation` quando o despacho pedir a curadoria do `FACTS.md`, a skill `context-handoff` para handoff e documentos de retomada, e `delivery-readiness` para docs operacionais e seções de runbook. Para documentos HTML em pt-BR no padrão do kit, use `doc-template-html`; o script de carimbo dela precisa de um shell, que este papel não usa, então use a alternativa de copiar o template ou devolva o pedido ao Coordenador. Skills são procedimentos; os limites de papel, as ferramentas e o conjunto de escrita acima continuam valendo.
+Com o despacho da avaliação dos `AGENTS.md`, carregue e siga a skill `agents-review` (`sonnet`, somente leitura: nenhum arquivo do projeto é editado). Carregue e siga a skill do kit `facts-curation` quando o despacho pedir a curadoria do `FACTS.md`, a skill `context-handoff` para handoff e documentos de retomada, e `delivery-readiness` para docs operacionais e seções de runbook. Para documentos HTML em pt-BR no padrão do kit, use `doc-template-html`; o script de carimbo dela precisa de um shell, que este papel não usa, então use a alternativa de copiar o template ou devolva o pedido ao Coordenador. Skills são procedimentos; os limites de papel, as ferramentas e o conjunto de escrita acima continuam valendo.
 
 ## Formato de saída
 

@@ -1,10 +1,10 @@
 {
   "name": "dev-harness",
-  "version": "2.4.9",
+  "version": "2.5.0",
   "license": "MIT",
   "generated": true,
-  "generated_at": "2026-12-29T23:14:24Z",
-  "content_sha256": "9932cb0044e16ecc2a6178ebcca43d7026f3782cce91d91460ab2d2e15efd94d",
+  "generated_at": "2026-12-30T00:37:59Z",
+  "content_sha256": "c6b89d6840fc26fb64535612f1e4a99c1604ed999fcd33c535f66912b419ff9e",
   "source": "dh build",
   "runtime": {
     "primary": "antigravity",
@@ -30,6 +30,7 @@
     ],
     "commands": [],
     "skills": [
+      "agents-review",
       "api-contracts",
       "architecture-decisions",
       "code-review",
