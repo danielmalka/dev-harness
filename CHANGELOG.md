@@ -2,7 +2,7 @@
 
 ## 2.5.1 — 2026-12-29
 
-- **Coordenador**: achado de QA ou de revisão e pedido de seguimento vão a um agente novo, com pedido curto que aponta o relatório e os arquivos; o mesmo agente só é retomado com contexto informado até cerca de 60 mil tokens. Retomar relê todo o contexto a cada chamada. Exceção ao congelamento (dono, 2026-12-29).
+- **Coordenador**: achado de QA ou de revisão e pedido de seguimento vão a um agente novo, com pedido curto que aponta o relatório em disco ou lista os achados, mais os arquivos; o mesmo agente só é retomado quando a notificação de fim dele traz até cerca de 60 mil tokens. Retomar relê todo o contexto a cada chamada. Exceção ao congelamento (dono, 2026-12-29).
 - **Compatibilidade**: patch (ADR-017). O `dh` não muda.
 
 ## 2.5.0 — 2026-12-29

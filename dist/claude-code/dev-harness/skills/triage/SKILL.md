@@ -153,7 +153,7 @@ Grave o sha do MANIFEST na coluna "hash do brief", na linha do fim do ciclo: 64 
 
 ## Verificador que reprova
 
-1. A primeira reprovação volta ao `builder` uma vez.
+1. A primeira reprovação volta ao `builder` uma vez (novo ou o mesmo: item 8 do Coordenador).
 2. Um **novo** `qa-verifier` cego (outra instância) faz a segunda passagem: `fechar` roda de novo no mesmo pacote e o ponteiro leva o sha do MANIFEST novo. Nunca um `iniciar` novo: ele congelaria a árvore já mudada.
 3. A segunda reprovação sobe a completo sem perguntar ao dono; o histórico das falhas vai para o `TRIAGE.md`.
 
