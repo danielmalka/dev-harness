@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -205,9 +206,8 @@ func printAgentsSize(out io.Writer, dir string) {
 	}
 }
 
-// agentsFiles lists the AGENTS.md paths of the project, relative to the returned root. Git does the pruning: ignored folders, .git, nested
-// worktrees and repositories, and symlinked folders are never entered.
-// shortcut: without git or outside a repository only the root file is measured; walk the tree if such projects need the sum.
+// agentsFiles lists the AGENTS.md paths of the project, relative to the returned root. In a repository git does the pruning (ignored folders,
+// nested worktrees and repositories); without one the tree is walked. Neither enters .git or symlinked folders.
 func agentsFiles(dir string) (string, []string) {
 	git := func(in string, args ...string) (string, error) {
 		c := exec.Command("git", args...)
@@ -217,7 +217,7 @@ func agentsFiles(dir string) (string, []string) {
 	}
 	top, err := git(dir, "rev-parse", "--show-toplevel")
 	if err != nil {
-		return dir, []string{"AGENTS.md"}
+		return dir, walkAgents(dir)
 	}
 	root := filepath.FromSlash(strings.TrimSpace(top))
 	if r, err := filepath.EvalSymlinks(root); err == nil {
@@ -225,17 +225,46 @@ func agentsFiles(dir string) (string, []string) {
 	}
 	list, err := git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(glob)**/AGENTS.md")
 	if err != nil {
-		return root, []string{"AGENTS.md"}
+		return root, walkAgents(root)
 	}
 	var files []string
 	for _, f := range strings.Split(list, "\x00") {
-		slashed := "/" + f
-		if f == "" || strings.Contains(slashed, "/node_modules/") || strings.Contains(slashed, "/vendor/") || strings.Contains(slashed, "/.worktrees/") {
-			continue
+		if f != "" && !skippedDir(filepath.Dir(filepath.FromSlash(f))) {
+			files = append(files, filepath.FromSlash(f))
 		}
-		files = append(files, filepath.FromSlash(f))
 	}
 	return root, files
+}
+
+// skippedDir is true when a folder of the relative path holds dependencies, worktrees or git data.
+func skippedDir(rel string) bool {
+	for _, part := range strings.Split(filepath.ToSlash(rel), "/") {
+		switch part {
+		case ".git", "node_modules", "vendor", ".worktrees":
+			return true
+		}
+	}
+	return false
+}
+
+// walkAgents is the listing without git; unreadable folders are left out.
+func walkAgents(root string) []string {
+	var files []string
+	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		rel, err := filepath.Rel(root, path)
+		switch {
+		case err != nil:
+		case d.IsDir() && path != root && skippedDir(rel):
+			return filepath.SkipDir
+		case !d.IsDir() && d.Name() == "AGENTS.md":
+			files = append(files, rel)
+		}
+		return nil
+	})
+	return files
 }
 
 // notIgnored is true only when git answers "not ignored" (exit 1); no git or no repo is silent.

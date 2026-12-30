@@ -361,50 +361,88 @@ func TestHarnessAgentsSize(t *testing.T) {
 		{"sum", 20000, 20000, 40000, over(32768, "32 KB"), true},
 		{"sub only", -1, 100, 100, "", false},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			repo := t.TempDir()
-			if err := exec.Command("git", "init", "-q", repo).Run(); err != nil {
-				t.Skip("no git:", err)
-			}
-			if tc.root >= 0 {
-				mk(t, filepath.Join(repo, "AGENTS.md"), strings.Repeat("a", tc.root))
-			}
-			if tc.sub >= 0 {
-				mk(t, filepath.Join(repo, "a", "AGENTS.md"), strings.Repeat("a", tc.sub))
-			}
-			// none of these may count: ignored, dependency and worktree folders, and links leaving the repository
-			mk(t, filepath.Join(repo, ".gitignore"), "ignored/\n")
-			big := strings.Repeat("a", 90000)
-			for _, d := range []string{"ignored", "node_modules/x", "vendor/x", ".worktrees/x"} {
-				mk(t, filepath.Join(repo, d, "AGENTS.md"), big)
-			}
-			outside := t.TempDir()
-			mk(t, filepath.Join(outside, "AGENTS.md"), big)
-			if err := os.MkdirAll(filepath.Join(repo, "link"), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			_ = os.Symlink(filepath.Join(outside, "AGENTS.md"), filepath.Join(repo, "link", "AGENTS.md"))
-			_ = os.Symlink(outside, filepath.Join(repo, "linkdir"))
-
-			out := report(t, repo, t.TempDir(), "")
-			if tc.root < 0 && tc.sub < 0 {
-				if strings.Contains(out, "AGENTS.md") {
-					t.Fatalf("line without AGENTS.md:\n%s", out)
+		for _, withGit := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s git=%v", tc.name, withGit), func(t *testing.T) {
+				repo := t.TempDir()
+				if withGit {
+					if err := exec.Command("git", "init", "-q", repo).Run(); err != nil {
+						t.Skip("no git:", err)
+					}
+					// ignored folders only exist for git
+					mk(t, filepath.Join(repo, ".gitignore"), "ignored/\n")
+					mk(t, filepath.Join(repo, "ignored", "AGENTS.md"), strings.Repeat("a", 90000))
+				} else {
+					t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(repo))
 				}
-				return
-			}
-			if want := fmt.Sprintf("maior soma dos AGENTS.md num caminho: %d bytes", tc.sum); !strings.Contains(out, want) {
-				t.Fatalf("missing %q:\n%s", want, out)
-			}
-			if got := strings.Contains(out, fmt.Sprintf("tamanho do AGENTS.md: %d bytes", tc.root)); got != (tc.root >= 0) {
-				t.Errorf("root size line = %v:\n%s", got, out)
-			}
-			if tc.warn == "" && strings.Contains(out, "aviso: a soma") || !strings.Contains(out, tc.warn) {
-				t.Errorf("warning, want %q:\n%s", tc.warn, out)
-			}
-			if strings.Contains(out, "o Codex corta") != tc.codex {
-				t.Errorf("codex text, want %v:\n%s", tc.codex, out)
-			}
-		})
+				if tc.root >= 0 {
+					mk(t, filepath.Join(repo, "AGENTS.md"), strings.Repeat("a", tc.root))
+				}
+				if tc.sub >= 0 {
+					mk(t, filepath.Join(repo, "a", "AGENTS.md"), strings.Repeat("a", tc.sub))
+				}
+				// none of these may count: ignored, dependency and worktree folders, and links leaving the repository
+				big := strings.Repeat("a", 90000)
+				for _, d := range []string{".git/x", "node_modules/x", "vendor/x", ".worktrees/x"} {
+					mk(t, filepath.Join(repo, d, "AGENTS.md"), big)
+				}
+				outside := t.TempDir()
+				mk(t, filepath.Join(outside, "AGENTS.md"), big)
+				if err := os.MkdirAll(filepath.Join(repo, "link"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				_ = os.Symlink(filepath.Join(outside, "AGENTS.md"), filepath.Join(repo, "link", "AGENTS.md"))
+				_ = os.Symlink(outside, filepath.Join(repo, "linkdir"))
+
+				out := report(t, repo, t.TempDir(), "")
+				if tc.root < 0 && tc.sub < 0 {
+					if strings.Contains(out, "AGENTS.md") {
+						t.Fatalf("line without AGENTS.md:\n%s", out)
+					}
+					return
+				}
+				if want := fmt.Sprintf("maior soma dos AGENTS.md num caminho: %d bytes", tc.sum); !strings.Contains(out, want) {
+					t.Fatalf("missing %q:\n%s", want, out)
+				}
+				if got := strings.Contains(out, fmt.Sprintf("tamanho do AGENTS.md: %d bytes", tc.root)); got != (tc.root >= 0) {
+					t.Errorf("root size line = %v:\n%s", got, out)
+				}
+				if tc.warn == "" && strings.Contains(out, "aviso: a soma") || !strings.Contains(out, tc.warn) {
+					t.Errorf("warning, want %q:\n%s", tc.warn, out)
+				}
+				if strings.Contains(out, "o Codex corta") != tc.codex {
+					t.Errorf("codex text, want %v:\n%s", tc.codex, out)
+				}
+			})
+		}
+	}
+}
+
+// The AGENTS.md warning changes neither the status nor the exit code of the doctor, and nothing in the project is written.
+func TestAgentsSizeWarningOnlyWarns(t *testing.T) {
+	repo := t.TempDir()
+	path := filepath.Join(repo, "AGENTS.md")
+	content := strings.Repeat("a", 40000)
+	mk(t, path, content)
+	t.Setenv("DH_HOME", t.TempDir())
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(repo))
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(repo); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(wd) })
+	var out bytes.Buffer
+	status := Run(repo, &out)
+	if status != 0 || !strings.Contains(out.String(), "aviso: a soma dos AGENTS.md") || !strings.HasSuffix(out.String(), "status: aprovado\n") {
+		t.Fatalf("status %d:\n%s", status, out.String())
+	}
+	entries, err := os.ReadDir(repo)
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("project changed: %v %v", entries, err)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != content {
+		t.Fatalf("AGENTS.md changed: %v", err)
 	}
 }
